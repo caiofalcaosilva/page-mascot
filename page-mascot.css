@@ -1,0 +1,277 @@
+/*
+  page-mascot — estilos do bichinho. Tudo prefixado com "pm-" (classes e
+  variáveis CSS) de propósito, pra nunca colidir com o CSS do site onde
+  isso for colado. As variáveis abaixo são os valores padrão; dá pra
+  sobrescrever por CSS normal (depois de carregar este arquivo) ou pela
+  opção equivalente em PageMascot.init({ color, eyeColor, ... }).
+*/
+.pm-mascot {
+  --pm-color: #f15b45;
+  --pm-eye-color: #0e0d0d;
+  --pm-bubble-bg: #1a1a1a;
+  --pm-bubble-fg: #f2f2f2;
+  --pm-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --pm-size: 44px;
+
+  position: absolute;
+  left: 50%;
+  /* Repouso natural (transform:none) deixa só a metade de baixo pra fora
+     do elemento-âncora, por cima dele — escondido empurra pra baixo
+     (translateY positivo), cobrindo o resto atrás da âncora (z-index
+     negativo, herdado daqui); espiar solta esse translate, revelando a
+     metade que já estava posicionada aqui. */
+  top: calc(var(--pm-size) / -2);
+  width: var(--pm-size);
+  height: var(--pm-size);
+  margin-left: calc(var(--pm-size) / -2);
+  z-index: -1;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+}
+.pm-svg { width: 100%; height: 100%; overflow: visible; display: block; shape-rendering: crispEdges; }
+.pm-px { fill: var(--pm-color); }
+.pm-eye { fill: var(--pm-eye-color); }
+.pm-mouth { fill: var(--pm-eye-color); transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.15s ease; }
+.pm-torso { transform-box: fill-box; transform-origin: 50% 100%; }
+.pm-eyes { transform-box: fill-box; transform-origin: 50% 50%; }
+.pm-leg-left, .pm-leg-right { transform-box: fill-box; transform-origin: 50% 0%; }
+
+/* #11: expressões — mudam só a forma da boca (scale é seguro em
+   qualquer tamanho de viewBox, ao contrário de um translate em px). */
+.pm-mascot.pm-mood-happy .pm-mouth { transform: scale(1.2, 0.55) translateY(2px); }
+.pm-mascot.pm-mood-sad .pm-mouth { transform: scale(0.7, 1.5) translateY(5px); }
+.pm-mascot.pm-mood-surprised .pm-mouth { transform: scale(0.75, 1.9); }
+
+/* #2: "de saco cheio" depois de cutucado demais rápido demais — reusa
+   as sobrancelhas de raiva do arrasto. */
+.pm-mascot.pm-annoyed .pm-eyebrows { opacity: 1; }
+.pm-mascot.pm-annoyed .pm-eyebrow-left { transform: rotate(22deg); }
+.pm-mascot.pm-annoyed .pm-eyebrow-right { transform: rotate(-22deg); }
+
+/* #5: susto rápido quando algo fora dele é clicado. */
+.pm-mascot.pm-startled .pm-svg { animation: pm-startle 0.26s ease-out; }
+@keyframes pm-startle {
+  0%   { transform: translateY(0); }
+  40%  { transform: translateY(-7px); }
+  100% { transform: translateY(0); }
+}
+
+/* #4: dorme depois de muito tempo sem interação — pausa a animação de
+   andar no quadro em que estiver (sem resetar), olhos fecham via JS. */
+.pm-mascot.pm-resting .pm-leg-left,
+.pm-mascot.pm-resting .pm-leg-right,
+.pm-mascot.pm-resting .pm-torso {
+  animation-play-state: paused;
+}
+
+/* #12: fantasia sazonal — uma div simples acima da cabeça, escondida
+   por padrão. */
+.pm-costume {
+  position: absolute;
+  top: -22%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 46%;
+  height: 26%;
+  pointer-events: none;
+  display: none;
+  z-index: 1;
+}
+.pm-mascot.pm-costume-party .pm-costume {
+  display: block;
+}
+.pm-mascot.pm-costume-party .pm-costume::before {
+  /* Triângulo numa pseudo-camada própria: se o clip-path ficasse no
+     próprio .pm-costume, ele cortaria também o pompom (::after), que
+     fica fora da área recortada. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffd54a;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+}
+.pm-mascot.pm-costume-party .pm-costume::after {
+  content: "";
+  position: absolute;
+  top: -22%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: #fff;
+}
+.pm-mascot.pm-costume-winter .pm-costume {
+  display: block;
+  background: #e74c3c;
+  border-radius: 0 0 20% 20%;
+}
+.pm-mascot.pm-costume-winter .pm-costume::after {
+  content: "";
+  position: absolute;
+  top: -18%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* Sobrancelhas de raiva, só aparecem sendo arrastado (ver .pm-dragging
+   abaixo) — escondidas em repouso pra não poluir a carinha neutra. */
+.pm-eyebrows { opacity: 0; transition: opacity 0.12s ease; }
+.pm-eyebrow { fill: var(--pm-eye-color); transform-box: fill-box; }
+.pm-eyebrow-left { transform-origin: 100% 100%; }
+.pm-eyebrow-right { transform-origin: 0% 100%; }
+
+/* Braços (as protuberâncias laterais do corpo) — acenam de vez em
+   quando enquanto ele anda, não o tempo todo (ver schedule no JS).
+   Pivô na ponta presa ao tronco, não na ponta solta. */
+.pm-arm-left, .pm-arm-right { transform-box: fill-box; }
+.pm-arm-left { transform-origin: 100% 50%; }
+.pm-arm-right { transform-origin: 0% 50%; }
+.pm-mascot.pm-waving .pm-arm-left { animation: pm-wave-left 0.9s ease-in-out; }
+.pm-mascot.pm-waving .pm-arm-right { animation: pm-wave-right 0.9s ease-in-out 0.15s; }
+@keyframes pm-wave-left {
+  0%, 100% { transform: rotate(0deg); }
+  30%      { transform: rotate(-22deg); }
+  60%      { transform: rotate(10deg); }
+}
+@keyframes pm-wave-right {
+  0%, 100% { transform: rotate(0deg); }
+  30%      { transform: rotate(22deg); }
+  60%      { transform: rotate(-10deg); }
+}
+
+.pm-mascot.pm-facing-left .pm-svg { transform: scaleX(-1); }
+
+.pm-mascot.pm-hidden { transform: translateY(100%); }
+.pm-mascot.pm-peeking { animation: pm-peek 2.6s ease-in-out; }
+@keyframes pm-peek {
+  0%   { transform: translateY(100%); }
+  15%  { transform: translateY(0%); }
+  82%  { transform: translateY(0%); }
+  100% { transform: translateY(100%); }
+}
+/* Olhar esquerda/direita da espiada, o acompanhamento do mouse depois
+   de solto e o "olhar sozinho" de ócio são conduzidos via JS
+   (page-mascot.js), não por keyframe — mais confiável que uma
+   @keyframe disputando especificidade com o translate inline. */
+
+.pm-mascot.pm-out {
+  z-index: 999999;
+  pointer-events: auto;
+  cursor: grab;
+}
+.pm-mascot.pm-dragging { cursor: grabbing; }
+.pm-mascot.pm-dragging .pm-eyebrows { opacity: 1; }
+.pm-mascot.pm-dragging .pm-eyebrow-left { transform: rotate(22deg); }
+.pm-mascot.pm-dragging .pm-eyebrow-right { transform: rotate(-22deg); }
+
+/* Andar = pernas alternando pro lado, em passos discretos (steps, sem
+   interpolação) pra lembrar sprite de jogo antigo, não um tween suave.
+   Encolher/esticar (scale) fica reservado só pro pulo, mais abaixo. */
+.pm-mascot.pm-walking .pm-leg-left { animation: pm-step-left 0.3s steps(1, end) infinite; }
+.pm-mascot.pm-walking .pm-leg-right { animation: pm-step-right 0.3s steps(1, end) infinite; }
+@keyframes pm-step-left {
+  0%   { transform: translateX(-4px); }
+  50%  { transform: translateX(4px); }
+  100% { transform: translateX(-4px); }
+}
+@keyframes pm-step-right {
+  0%   { transform: translateX(4px); }
+  50%  { transform: translateX(-4px); }
+  100% { transform: translateX(4px); }
+}
+.pm-mascot.pm-walking .pm-torso { animation: pm-bob 0.3s steps(1, end) infinite; }
+@keyframes pm-bob {
+  0%   { transform: translateY(0); }
+  50%  { transform: translateY(-3px); }
+  100% { transform: translateY(0); }
+}
+
+.pm-mascot.pm-jumping { animation: pm-jump 0.45s ease-out; }
+@keyframes pm-jump {
+  0%   { transform: translateY(0) scale(1, 1); }
+  35%  { transform: translateY(-28px) scale(0.92, 1.12); }
+  65%  { transform: translateY(-28px) scale(1, 1); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* Saída da âncora: estouro pra cima no próprio lugar (o voo até o
+   primeiro poleiro já é um "pulo" comum, ver page-mascot.js) +
+   partículas. */
+.pm-mascot.pm-launching { animation: pm-launch 0.5s cubic-bezier(0.17, 0.84, 0.44, 1); }
+@keyframes pm-launch {
+  0%   { transform: translateY(0) scale(1, 1) rotate(0deg); }
+  25%  { transform: translateY(-80px) scale(0.75, 1.35) rotate(-8deg); }
+  55%  { transform: translateY(-55px) scale(1.15, 0.8) rotate(6deg); }
+  100% { transform: translateY(0) scale(1, 1) rotate(0deg); }
+}
+
+.pm-particle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--pm-color);
+  pointer-events: none;
+  z-index: 999998;
+  transform: translate(-50%, -50%);
+  animation: pm-particle-burst 0.55s ease-out forwards;
+}
+@keyframes pm-particle-burst {
+  0%   { transform: translate(-50%, -50%) translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) translate(var(--pm-dx), var(--pm-dy)) scale(0.3); opacity: 0; }
+}
+
+/* Balão de fala. */
+.pm-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -8px);
+  width: max-content;
+  max-width: 180px;
+  padding: 6px 9px;
+  background: var(--pm-bubble-bg);
+  border: 2px solid var(--pm-color);
+  color: var(--pm-bubble-fg);
+  font-family: var(--pm-font);
+  font-size: 11px;
+  line-height: 1.35;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  z-index: 1000000;
+}
+.pm-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 8px;
+  height: 8px;
+  margin-left: -5px;
+  margin-top: -5px;
+  background: var(--pm-color);
+}
+.pm-bubble.pm-visible {
+  opacity: 1;
+  transform: translate(-50%, -12px);
+}
+
+/* Elemento-âncora que a lib envolve em volta do objeto marcado como
+   gatilho — ver wrapAnchor() no JS. Sem isso o z-index negativo do
+   bichinho escondido vazaria pra fora do objeto (ou um overflow:hidden
+   do próprio objeto cortaria a espiada). */
+.pm-anchor {
+  position: relative;
+  isolation: isolate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-mascot { display: none; }
+}

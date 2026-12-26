@@ -1,0 +1,92 @@
+export type PageMascotLang = "pt" | "en" | "es";
+export type PageMascotCostume = "auto" | "none" | "party" | "winter";
+
+export interface PageMascotOptions {
+  /** Seletor CSS, Element, ou uma lista dos dois — o(s) gatilho(s). Obrigatório. */
+  trigger: string | Element | Array<string | Element>;
+  /** Tamanho em pixels do lado do sprite. Padrão: 44. */
+  size?: number;
+  /** Cor do corpo. Padrão: "#f15b45". */
+  color?: string;
+  /** Cor dos olhos/sobrancelhas/boca. Padrão: "#0e0d0d". */
+  eyeColor?: string;
+  /** Fundo do balão de fala. Padrão: "#1a1a1a". */
+  bubbleBg?: string;
+  /** Cor do texto do balão de fala. Padrão: "#f2f2f2". */
+  bubbleFg?: string;
+  /** Seletor CSS dos elementos cujas bordas servem de poleiro. Padrão: "a, button, [data-pm-landing]". */
+  landingSelectors?: string;
+  /** Liga/desliga todo o áudio. Padrão: true. */
+  sound?: boolean;
+  /** Liga/desliga só a música de fundo. Padrão: true. */
+  music?: boolean;
+  /** Volume geral, 0 a 1. Padrão: 1. */
+  volume?: number;
+  /** Notas (Hz) da música de fundo, tocadas em sequência e repetidas. */
+  musicNotes?: number[];
+  /** Idioma dos textos padrão (frases, saudações). Padrão: "pt". */
+  lang?: PageMascotLang;
+  /** Mensagem mostrada quando ele volta sozinho. */
+  goodbyeMessage?: string;
+  /** Frases ao ser cutucado/clicado. Sobrescreve o padrão do idioma inteiro. */
+  pokePhrases?: string[];
+  /** Frases mostradas enquanto é arrastado. Sobrescreve o padrão do idioma inteiro. */
+  dragPhrases?: string[];
+  /** false desliga a reação de pulinho+balão ao ser clicado (só emerge/return). Padrão: true. */
+  playful?: boolean;
+  /** Mostra um overlay com a borda em uso e o estado atual. Padrão: false. */
+  debug?: boolean;
+  /** Fantasia sazonal. "auto" decide pela data; "none" desliga. Padrão: "auto". */
+  costume?: PageMascotCostume;
+  /** Data (MM-DD) em que ele usa um chapéu de festa no modo "auto". */
+  birthday?: string;
+  /** Reduz a frequência da espiada em visitas repetidas (via localStorage). Padrão: true. */
+  rememberSeen?: boolean;
+  /** Sufixo usado nas chaves de localStorage, pra separar instâncias/páginas diferentes. Padrão: "default". */
+  storageKey?: string;
+}
+
+export interface PageMascotStats {
+  pokes: number;
+  drags: number;
+  emerges: number;
+}
+
+export interface PageMascotInstance {
+  /** Força ele a sair, como se tivesse clicado no gatilho. */
+  emerge(): void;
+  /** Força ele a voltar. */
+  hide(): void;
+  /** Remove tudo (timers, listeners, DOM) e desfaz o wrapper em volta do(s) gatilho(s). */
+  destroy(): void;
+  /** Contadores desde que a instância foi criada. */
+  getStats(): PageMascotStats;
+  /** Muda (ou consulta, se omitido) o mudo; persiste via localStorage. Retorna o novo estado. */
+  setMuted(muted?: boolean): boolean;
+  isMuted(): boolean;
+}
+
+export interface PageMascotStatic {
+  init(options: PageMascotOptions): PageMascotInstance | null;
+}
+
+declare const PageMascot: PageMascotStatic;
+export default PageMascot;
+
+declare global {
+  interface Window {
+    PageMascot: PageMascotStatic;
+  }
+
+  interface WindowEventMap {
+    "pagemascot:emerge": CustomEvent<{}>;
+    "pagemascot:hide": CustomEvent<{}>;
+    "pagemascot:poke": CustomEvent<{ annoyed: boolean }>;
+    "pagemascot:dragstart": CustomEvent<{}>;
+    "pagemascot:dragend": CustomEvent<{}>;
+    "pagemascot:sleep": CustomEvent<{}>;
+    "pagemascot:wake": CustomEvent<{}>;
+    "pagemascot:startle": CustomEvent<{}>;
+    "pagemascot:greet": CustomEvent<{}>;
+  }
+}

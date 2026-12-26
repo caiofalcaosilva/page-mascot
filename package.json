@@ -1,0 +1,33 @@
+{
+  "name": "page-mascot",
+  "version": "1.1.0",
+  "description": "Um bichinho pixelado, instalável em qualquer site, que mora atrás de um elemento da sua página e sai pra passear quando clicado.",
+  "main": "page-mascot.js",
+  "module": "page-mascot.esm.js",
+  "unpkg": "page-mascot.js",
+  "types": "page-mascot.d.ts",
+  "style": "page-mascot.css",
+  "files": [
+    "page-mascot.js",
+    "page-mascot.esm.js",
+    "page-mascot.css",
+    "page-mascot.d.ts",
+    "integrations",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "author": "Caio Falcão",
+  "keywords": [
+    "mascot",
+    "easter-egg",
+    "widget",
+    "ui",
+    "pixel-art",
+    "vanilla-js"
+  ],
+  "sideEffects": [
+    "page-mascot.js",
+    "page-mascot.esm.js"
+  ]
+}
