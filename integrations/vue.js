@@ -9,7 +9,7 @@
 //   import { ref } from "vue";
 //   import { usePageMascot } from "page-mascot/integrations/vue.js";
 //   const triggerRef = ref(null);
-//   usePageMascot(triggerRef, { skin: "ghost" });
+//   usePageMascot(triggerRef, { color: "#4287f5" });
 //   </script>
 //   <template><img ref="triggerRef" src="/avatar.png" /></template>
 import { onMounted, onBeforeUnmount, ref } from "vue";

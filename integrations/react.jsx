@@ -10,7 +10,7 @@
 //
 //   function Avatar() {
 //     var triggerRef = useRef(null);
-//     usePageMascot(triggerRef, { skin: "cat" });
+//     usePageMascot(triggerRef, { color: "#4287f5" });
 //     return <img ref={triggerRef} src="/avatar.png" />;
 //   }
 import { useEffect, useRef } from "react";

@@ -1,5 +1,6 @@
 export type PageMascotLang = "pt" | "en" | "es";
-export type PageMascotCostume = "auto" | "none" | "party" | "winter";
+export type PageMascotCostume = "auto" | "none" | "party" | "winter" | "halloween" | "valentine";
+export type PageMascotScrollMode = "snap" | "float";
 
 export interface PageMascotOptions {
   /** Seletor CSS, Element, ou uma lista dos dois — o(s) gatilho(s). Obrigatório. */
@@ -44,6 +45,14 @@ export interface PageMascotOptions {
   rememberSeen?: boolean;
   /** Sufixo usado nas chaves de localStorage, pra separar instâncias/páginas diferentes. Padrão: "default". */
   storageKey?: string;
+  /** Modo "arisco": foge se o cursor ficar perto demais por tempo demais. Padrão: false. */
+  shy?: boolean;
+  /** Como ele se reacomoda quando o scroll o tira da tela: "snap" (cai/pula, padrão) ou "float" (plana suavemente). Padrão: "snap". */
+  scrollMode?: PageMascotScrollMode;
+  /** Pisca título/favicon da aba quando ele tem algo a "dizer" e a aba está em segundo plano. Padrão: true. */
+  attentionAlert?: boolean;
+  /** Instâncias além desse total ficam disponíveis (clicáveis) mas saem da deambulação de enfeite (aceno, espelho, etc.). Padrão: 24. */
+  maxInstances?: number;
 }
 
 export interface PageMascotStats {
@@ -64,6 +73,14 @@ export interface PageMascotInstance {
   /** Muda (ou consulta, se omitido) o mudo; persiste via localStorage. Retorna o novo estado. */
   setMuted(muted?: boolean): boolean;
   isMuted(): boolean;
+  /** Mostra um texto específico num balão de fala, sob demanda. */
+  say(text: string, autoHideMs?: number): void;
+  /** Aciona uma reação a partir de um evento externo (ex.: "pedido confirmado" → "happy"). */
+  react(emotion: "happy" | "sad" | "surprised"): void;
+  /** O que ele está fazendo agora (mesmos valores dos estados internos, ex. "walking", "hidden"). */
+  getMood(): string;
+  /** Redimensiona com uma transição suave, sem recriar a instância. */
+  setSize(px: number): void;
 }
 
 export interface PageMascotStatic {
@@ -88,5 +105,10 @@ declare global {
     "pagemascot:wake": CustomEvent<{}>;
     "pagemascot:startle": CustomEvent<{}>;
     "pagemascot:greet": CustomEvent<{}>;
+    "pagemascot:flee": CustomEvent<{}>;
+    "pagemascot:dance": CustomEvent<{}>;
+    "pagemascot:peek": CustomEvent<{}>;
+    "pagemascot:catch": CustomEvent<{}>;
+    "pagemascot:react": CustomEvent<{ emotion: string }>;
   }
 }

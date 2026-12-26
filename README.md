@@ -82,10 +82,14 @@ momento.
 | `pokePhrases` / `dragPhrases` | `string[]` | depende do `lang` | Frases ao ser cutucado / arrastado. |
 | `playful` | `boolean` | `true` | `false` tira o pulinho+balão ao clicar nele (só emerge/return ficam). |
 | `debug` | `boolean` | `false` | Mostra a borda em uso e o estado atual na tela. |
-| `costume` | `"auto" \| "none" \| "party" \| "winter"` | `"auto"` | Fantasia sazonal; `"auto"` decide pela data. |
+| `costume` | `"auto" \| "none" \| "party" \| "winter" \| "halloween" \| "valentine"` | `"auto"` | Fantasia sazonal; `"auto"` decide pela data (ver tabela abaixo). |
 | `birthday` | `string` (`"MM-DD"`) | — | Data em que ele usa chapéu de festa no modo `"auto"`. |
 | `rememberSeen` | `boolean` | `true` | Reduz a frequência da espiada em visitas repetidas (via `localStorage`). |
 | `storageKey` | `string` | `"default"` | Sufixo das chaves de `localStorage`, pra separar instâncias. |
+| `shy` | `boolean` | `false` | Modo "arisco": se o cursor ficar perto demais por tempo demais, ele foge pro poleiro mais longe. |
+| `scrollMode` | `"snap" \| "float"` | `"snap"` | Como ele se reacomoda quando o scroll o tira da tela: `"snap"` cai/pula (padrão); `"float"` plana suavemente, sem queda nem giro. |
+| `attentionAlert` | `boolean` | `true` | Enquanto a aba está em segundo plano, pisca o título/favicon da página quando ele tem algo a "dizer" (ex: ao decidir voltar sozinho). |
+| `maxInstances` | `number` | `24` | Instâncias além desse total continuam clicáveis, mas saem da deambulação "de enfeite" (aceno, espelho, folha, etc.), pra páginas com muitos gatilhos não acumularem timers demais. |
 
 ## API
 
@@ -97,6 +101,10 @@ mascot.hide();             // força ele a voltar
 mascot.getStats();         // { pokes, drags, emerges }
 mascot.setMuted(true);      // muda (ou consulta, se omitido) o mudo; persiste
 mascot.isMuted();
+mascot.say("Oi, tudo bem?"); // fala algo específico, sob demanda
+mascot.react("happy");       // "happy" | "sad" | "surprised" — reação a um evento externo
+mascot.getMood();            // o que ele está fazendo agora (ex. "walking", "hidden")
+mascot.setSize(80);          // redimensiona com transição suave, sem recriar a instância
 mascot.destroy();           // remove tudo e desfaz o wrapper
 ```
 
@@ -115,7 +123,9 @@ document.addEventListener("pagemascot:poke", function (e) {
 
 Lista: `pagemascot:emerge`, `pagemascot:hide`, `pagemascot:poke` (`detail.annoyed`),
 `pagemascot:dragstart`, `pagemascot:dragend`, `pagemascot:sleep`,
-`pagemascot:wake`, `pagemascot:startle`, `pagemascot:greet`.
+`pagemascot:wake`, `pagemascot:startle`, `pagemascot:greet`, `pagemascot:flee`,
+`pagemascot:dance`, `pagemascot:peek`, `pagemascot:catch`,
+`pagemascot:react` (`detail.emotion`).
 
 ## Como funciona
 
@@ -128,7 +138,8 @@ Lista: `pagemascot:emerge`, `pagemascot:hide`, `pagemascot:poke` (`detail.annoye
   discretos (estilo sprite de jogo antigo); ao trocar de elemento, pula num
   arco — nunca atravessa o vão andando.
 - **Scroll**: se o scroll o deixa fora da tela, ele cai girando (se ficou
-  acima) ou pula (se ficou abaixo) até a área visível mais próxima.
+  acima) ou pula (se ficou abaixo) até a área visível mais próxima — ou, com
+  `scrollMode: "float"`, plana suavemente até lá, sem queda nem giro.
 - **Olhos**: seguem o cursor (mouse ou toque) enquanto solto; parado, olha
   sozinho pra onde quiser.
 - **Expressões**: a boca muda (feliz/triste/surpreso) conforme o que está
@@ -141,30 +152,109 @@ Lista: `pagemascot:emerge`, `pagemascot:hide`, `pagemascot:poke` (`detail.annoye
   onde caiu.
 - **Sustos**: de vez em quando, se algo fora dele for clicado na página, ele
   se assusta.
+- **Arisco** (opção `shy`): se o cursor ficar perto demais por tempo demais,
+  ele foge pro poleiro mais distante que achar, reclamando no balão.
 - **Dorme**: depois de muito tempo sem nenhuma interação, fecha os olhos e
   pausa; acorda ao primeiro movimento do mouse ou clique.
 - **Espelho**: ocasionalmente, por alguns segundos, o corpo todo acompanha
   sutilmente o mouse.
+- **Medo de altura**: de vez em quando, ele anda até a ponta de onde está
+  parado, se inclina pra frente e olha lá embaixo, depois volta ao normal e
+  comenta a altura num balão de fala.
 - **Volta voluntária**: de vez em quando, se o gatilho estiver visível, ele
   decide sozinho voltar — pula até lá, acena, mostra uma mensagem de
   despedida e desce (estilo cano do Mário) por trás do gatilho.
 - **Saudações contextuais**: às vezes, ao sair, cumprimenta conforme a hora do
   dia, ou comenta se ficou muito tempo fora.
-- **Fantasia sazonal**: no modo `"auto"`, veste um gorro de inverno perto do
-  fim/início de ano, ou um chapéu de festa na data de `birthday`.
+- **Fantasia sazonal**: no modo `"auto"`, veste uma fantasia de acordo com a
+  data (prioridade de cima pra baixo, a primeira que bater vence):
+
+  | Fantasia | Quando (modo `"auto"`) |
+  |---|---|
+  | `party` (chapéu de festa) | na data de `birthday`, se configurado |
+  | `halloween` (chapéu de bruxa) | 25 a 31 de outubro |
+  | `valentine` (coração) | 10 a 14 de fevereiro |
+  | `winter` (gorro de papai noel) | 15 de dezembro a 5 de janeiro |
+
+  Qualquer uma pode ser forçada o ano todo passando `costume` diretamente
+  (`"party"`, `"halloween"`, `"valentine"`, `"winter"` ou `"none"` pra
+  desligar).
 - **Múltiplas instâncias**: bichinhos de âncoras diferentes na mesma página se
   notam quando ficam perto um do outro e trocam um cumprimento.
 - **Clicar no gatilho de novo**: ele larga o que estiver fazendo, é "sugado"
   de volta girando, e desaparece por trás do gatilho.
 - **Áudio**: música e efeitos (incluindo passinhos ao andar) são sintetizados
   na hora, sem nenhum arquivo de terceiros; o mudo persiste entre visitas.
+- **Chama atenção com a aba em segundo plano** (opção `attentionAlert`,
+  ligada por padrão): se ele tem algo a "dizer" (por exemplo ao decidir
+  voltar sozinho) e a aba não está em foco, pisca o título e o favicon da
+  página até alguém voltar a vê-la.
+- **Easter egg**: digite o Konami Code (↑ ↑ ↓ ↓ ← → ← → B A) em qualquer
+  lugar da página — todo bichinho que estiver andando por aí para tudo e
+  dança.
 - Respeita `prefers-reduced-motion: reduce` (desativa o recurso inteiro) e
-  pausa sozinho quando a aba sai de foco.
+  pausa sozinho — inclusive os timers de deambulação, não só a animação —
+  quando a aba sai de foco.
+- **Tropeços e near-miss**: de vez em quando tropeça sozinho (charme), e dá
+  um sobressalto rápido se o cursor passar perto sem chegar a assustá-lo de
+  verdade (isso é o `shy`, separado).
+- **Pisca os olhos** periodicamente, boceja um instante antes de dormir, e
+  ronca baixinho (com uma bolha de sonho ocasional) enquanto descansa.
+- **Lugar favorito**: evita repetir o último elemento visitado e, de vez em
+  quando, prefere de propósito o elemento que mais visitou até agora.
+- Anda mais devagar/pesado quanto maior o `size` configurado.
+- **"Lendo"**: se parar perto de um elemento com bastante texto, às vezes a
+  pausa normal vira uma "leitura" mais longa, com os olhos varrendo de um
+  lado a outro.
+- **Elemento desabilitado**: se pousar em algo com `disabled`/`aria-disabled`,
+  reconhece que ali não dá pra interagir (tropeça, confuso).
+- **Robustez a mudanças no DOM**: se o conteúdo do próprio gatilho mudar,
+  reage com curiosidade; se o elemento onde está pisando for removido, se
+  espanta e escolhe outro; se o próprio gatilho for removido da página, ele
+  não fica órfão — se desmonta sozinho.
+- **Foco do teclado**: navegando com Tab, ele acompanha o elemento focado.
+- **Formulários**: comemora perto de um `submit`, fica preocupado quando a
+  validação nativa reprova um campo (`invalid`).
+- **Konami Code em debug**: com `debug: true`, um erro de JavaScript na
+  página o deixa preocupado por um instante.
+- **Hora do dia**: se a sessão atravessar de manhã pra tarde (etc.) ele
+  comenta de novo, além da saudação do momento em que saiu; perto do fim de
+  uma página comprida, comenta que "quase chegou" (uma vez por visita).
+- **Primeira visita**: se nunca tiver sido visto antes nesta página (ou
+  `storageKey`), uma saudação de apresentação mais longa, em vez da saudação
+  padrão.
+- **Aniversário** (opção `birthday`): além do chapéu de festa, uma saudação
+  especial só desse dia.
+- **Arrasta-e-solta de arquivo**: sai do caminho se perceber um `dragover`
+  rolando perto dele.
+- **Folha caidinha**: de vez em quando uma folha cai por perto — se ele
+  continuar parado bem embaixo quando ela chega ao chão, ele a "pega".
+- **Tema e hora do sistema**: os olhos mudam de cor conforme
+  `prefers-color-scheme` (claro/escuro) e viram "olhos de coruja" de
+  madrugada — independente da fantasia sazonal, que é por data.
+- **Clicar e segurar** (em vez de clicar rápido) é carinho, não cutucada —
+  reação diferente da cutucada normal.
+- **"Toca aqui"**: clicar nele logo depois de ele comemorar algo
+  (`react("happy")` ou a dança) vira um high five em vez da cutucada normal.
+- **Modo foto**: clicar nele duas vezes rápido congela a pose com um flash,
+  em vez do pulinho de cutucada.
+- **Confete** na dança do Konami Code e em `react("happy")`.
+- **Em grupo**: com vários bichinhos por perto, a saudação entre eles muda
+  (mais animada com 3+ ao mesmo tempo), um às vezes vai atrás de quem acabou
+  de cumprimentar, e na dança do Konami Code um deles "chama" primeiro — os
+  outros entram logo depois — além de tentarem não se sobrepor exatamente no
+  mesmo ponto da borda.
+- **Tom secundário**: as pernas usam um tom derivado automaticamente da cor
+  principal (`color`), em vez de tudo de uma cor só.
 
 ## Demo
 
-Abra `demo/index.html` num servidor local (por exemplo `npx live-server`) para
-ver um exemplo funcionando.
+**[Ver funcionando](https://caiofalcaosilva.github.io/page-mascot/demo/)**
+(GitHub Pages) — inclui um painel ao vivo pra trocar cor, fantasia, idioma
+etc. sem editar código.
+
+Ou localmente: abra `demo/index.html` num servidor local (por exemplo
+`npx live-server`).
 
 ## Licença
 
