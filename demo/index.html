@@ -197,6 +197,18 @@
           <input type="range" id="opt-size" min="28" max="96" value="44">
         </div>
         <div class="field">
+          <label for="opt-species">Espécie</label>
+          <select id="opt-species">
+            <option value="classic" selected>classic</option>
+            <option value="square">square</option>
+            <option value="circle">circle</option>
+            <option value="ghost">ghost</option>
+            <option value="magnetic">magnetic</option>
+            <option value="robot">robot</option>
+            <option value="baby-dino">baby-dino</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="opt-costume">Fantasia</label>
           <select id="opt-costume">
             <option value="auto" selected>auto (pela data)</option>
@@ -279,6 +291,7 @@
           color: document.getElementById("opt-color").value,
           eyeColor: document.getElementById("opt-eyeColor").value,
           size: Number(document.getElementById("opt-size").value),
+          species: document.getElementById("opt-species").value,
           costume: document.getElementById("opt-costume").value,
           lang: document.getElementById("opt-lang").value,
           scrollMode: document.getElementById("opt-scrollMode").value,

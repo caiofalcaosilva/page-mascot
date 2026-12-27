@@ -235,33 +235,277 @@
   // ---------------------------------------------------------------------
   // Aparência do bichinho — um único desenho (sem sistema de skins).
   // ---------------------------------------------------------------------
+  // Grade de pixels fiel a models/clowd.png (11×8), célula de 40 unidades:
+  // corpo arredondado (faixa dos braços na linha dos olhos, com 1 coluna
+  // de folga nas linhas de cima/baixo) + 2 pés separados de cada lado.
   var MASCOT_SVG =
-    '<svg class="pm-svg" viewBox="0 0 400 400">' +
+    '<svg class="pm-svg" viewBox="0 0 440 320">' +
     '<g class="pm-torso">' +
-    '<rect class="pm-px" x="70" y="90" width="260" height="62"/>' +
-    '<rect class="pm-px pm-arm-left" x="10" y="152" width="60" height="63"/>' +
-    '<rect class="pm-px" x="70" y="152" width="260" height="63"/>' +
-    '<rect class="pm-px pm-arm-right" x="330" y="152" width="60" height="63"/>' +
-    '<rect class="pm-px" x="70" y="215" width="260" height="61"/>' +
+    '<rect class="pm-px" x="40" y="0" width="360" height="80"/>' +
+    '<rect class="pm-px pm-arm-left" x="0" y="80" width="40" height="80"/>' +
+    '<rect class="pm-px" x="40" y="80" width="360" height="80"/>' +
+    '<rect class="pm-px pm-arm-right" x="400" y="80" width="40" height="80"/>' +
+    '<rect class="pm-px" x="40" y="160" width="360" height="80"/>' +
     '<g class="pm-eyebrows">' +
-    '<rect class="pm-eyebrow pm-eyebrow-left" x="96" y="104" width="44" height="12"/>' +
-    '<rect class="pm-eyebrow pm-eyebrow-right" x="260" y="104" width="44" height="12"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="76" y="64" width="48" height="12"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-right" x="316" y="64" width="48" height="12"/>' +
     "</g>" +
     '<g class="pm-eyes">' +
-    '<rect class="pm-eye" x="108" y="120" width="32" height="32"/>' +
-    '<rect class="pm-eye" x="260" y="120" width="32" height="32"/>' +
+    '<rect class="pm-eye" x="80" y="80" width="40" height="40"/>' +
+    '<rect class="pm-eye" x="320" y="80" width="40" height="40"/>' +
     "</g>" +
-    '<rect class="pm-mouth" x="172" y="156" width="56" height="12"/>' +
+    '<rect class="pm-mouth" x="190" y="134" width="60" height="12"/>' +
     "</g>" +
     '<g class="pm-leg-left">' +
-    '<rect class="pm-px" x="70" y="276" width="35" height="69"/>' +
-    '<rect class="pm-px" x="135" y="276" width="35" height="69"/>' +
+    '<rect class="pm-px" x="40" y="240" width="40" height="80"/>' +
+    '<rect class="pm-px" x="120" y="240" width="40" height="80"/>' +
     "</g>" +
     '<g class="pm-leg-right">' +
-    '<rect class="pm-px" x="230" y="276" width="35" height="69"/>' +
-    '<rect class="pm-px" x="295" y="276" width="35" height="69"/>' +
+    '<rect class="pm-px" x="280" y="240" width="40" height="80"/>' +
+    '<rect class="pm-px" x="360" y="240" width="40" height="80"/>' +
     "</g>" +
     "</svg>";
+
+  // ---------------------------------------------------------------------
+  // Outras espécies (opção "species") — cada uma com sua própria arte
+  // (grade de pixels fiel ao modelo original) e sua própria física de
+  // locomoção, plugada via o registro SPECIES logo abaixo. "classic" é a
+  // espécie padrão e continua usando MASCOT_SVG acima, sem nenhuma
+  // mudança de comportamento.
+  // ---------------------------------------------------------------------
+  var SQUARE_SVG =
+    '<svg class="pm-svg" viewBox="0 0 400 400">' +
+    '<g class="pm-torso">' +
+    '<rect class="pm-px" x="0" y="0" width="400" height="400"/>' +
+    '<g class="pm-eyes">' +
+    '<rect class="pm-eye" x="100" y="125" width="50" height="100"/>' +
+    '<rect class="pm-eye" x="250" y="125" width="50" height="100"/>' +
+    "</g>" +
+    "</g>" +
+    "</svg>";
+
+  // O disco gira numa camada própria (.pm-circle-spin), separada dos
+  // olhos (.pm-eyes) — assim o corpo roda sem fim enquanto os olhos
+  // ficam sempre retos pro observador, sem precisar de contra-rotação:
+  // eles simplesmente não herdam o transform do disco.
+  var CIRCLE_SVG =
+    '<svg class="pm-svg" viewBox="0 0 400 400">' +
+    '<g class="pm-torso">' +
+    '<g class="pm-circle-spin">' +
+    '<rect class="pm-px" x="100" y="0" width="200" height="25"/>' +
+    '<rect class="pm-px" x="50" y="25" width="300" height="25"/>' +
+    '<rect class="pm-px" x="25" y="50" width="350" height="50"/>' +
+    '<rect class="pm-px" x="0" y="100" width="400" height="200"/>' +
+    '<rect class="pm-px" x="25" y="300" width="350" height="50"/>' +
+    '<rect class="pm-px" x="50" y="350" width="300" height="25"/>' +
+    '<rect class="pm-px" x="100" y="375" width="200" height="25"/>' +
+    "</g>" +
+    '<g class="pm-eyes">' +
+    '<rect class="pm-eye" x="100" y="125" width="50" height="100"/>' +
+    '<rect class="pm-eye" x="250" y="125" width="50" height="100"/>' +
+    "</g>" +
+    "</g>" +
+    "</svg>";
+
+  // Grade de pixels fiel a models/ghost.png (10×12), célula de 40
+  // unidades. Duas camadas: "pm-ghost-outline" (contorno/máscara, cor
+  // fixa --pm-eye-color — nunca recolorível) por baixo, "pm-px" (corpo
+  // recolorível, --pm-color) por cima só onde a imagem mostra branco;
+  // onde não há "pm-px" cobrindo, o contorno escuro aparece por baixo
+  // (é assim que nascem os dois olhos e a franja ondulada da saia, sem
+  // precisar desenhar cada um como peça extra). A saia (linhas 7-11,
+  // barriga + franja em ziguezague) é um <g> à parte pra poder ondular
+  // sozinha, independente da cabeça/olhos.
+  var GHOST_SVG =
+    '<svg class="pm-svg" viewBox="0 0 400 480">' +
+    '<g class="pm-torso">' +
+    '<rect class="pm-ghost-outline" x="80" y="0" width="240" height="40"/>' +
+    '<rect class="pm-ghost-outline" x="40" y="40" width="320" height="40"/>' +
+    '<rect class="pm-ghost-outline" x="0" y="80" width="400" height="120"/>' +
+    '<rect class="pm-ghost-outline" x="40" y="200" width="360" height="80"/>' +
+    '<rect class="pm-px" x="80" y="40" width="240" height="40"/>' +
+    '<rect class="pm-px" x="40" y="80" width="320" height="80"/>' +
+    '<rect class="pm-px" x="80" y="160" width="120" height="120"/>' +
+    '<rect class="pm-px" x="240" y="160" width="40" height="120"/>' +
+    '<rect class="pm-px" x="320" y="160" width="40" height="120"/>' +
+    '<g class="pm-eyes">' +
+    '<rect class="pm-eye" x="200" y="160" width="40" height="120"/>' +
+    '<rect class="pm-eye" x="280" y="160" width="40" height="120"/>' +
+    "</g>" +
+    "</g>" +
+    '<g class="pm-ghost-skirt">' +
+    '<rect class="pm-ghost-outline" x="40" y="280" width="360" height="160"/>' +
+    '<rect class="pm-ghost-outline" x="80" y="440" width="40" height="40"/>' +
+    '<rect class="pm-ghost-outline" x="160" y="440" width="40" height="40"/>' +
+    '<rect class="pm-ghost-outline" x="240" y="440" width="40" height="40"/>' +
+    '<rect class="pm-ghost-outline" x="320" y="440" width="40" height="40"/>' +
+    '<rect class="pm-px" x="80" y="280" width="280" height="120"/>' +
+    '<rect class="pm-px" x="80" y="400" width="40" height="40"/>' +
+    '<rect class="pm-px" x="160" y="400" width="40" height="40"/>' +
+    '<rect class="pm-px" x="240" y="400" width="40" height="40"/>' +
+    '<rect class="pm-px" x="320" y="400" width="40" height="40"/>' +
+    "</g>" +
+    "</svg>";
+
+  // Grade de pixels fiel a models/magnetic.png (16×16), célula de 25
+  // unidades: ímã em ferradura, dois "polos" no topo (cada um com seu
+  // próprio par de olhos — duas carinhas de verdade, uma por polo,
+  // olhando juntas como se fossem ligadas pelo mesmo campo magnético),
+  // barra sólida unindo os dois embaixo, e duas pernas paralelas ocas
+  // terminando em 2 pontas de pé.
+  var MAGNETIC_SVG =
+    '<svg class="pm-svg" viewBox="0 0 400 400">' +
+    '<g class="pm-torso">' +
+    '<rect class="pm-px" x="25" y="0" width="150" height="50"/>' +
+    '<rect class="pm-px" x="225" y="0" width="150" height="50"/>' +
+    '<rect class="pm-px" x="25" y="50" width="25" height="25"/>' +
+    '<rect class="pm-px" x="75" y="50" width="50" height="25"/>' +
+    '<rect class="pm-px" x="150" y="50" width="25" height="25"/>' +
+    '<rect class="pm-px" x="225" y="50" width="25" height="25"/>' +
+    '<rect class="pm-px" x="275" y="50" width="50" height="25"/>' +
+    '<rect class="pm-px" x="350" y="50" width="25" height="25"/>' +
+    '<rect class="pm-px" x="25" y="75" width="150" height="75"/>' +
+    '<rect class="pm-px" x="225" y="75" width="150" height="75"/>' +
+    '<rect class="pm-px" x="25" y="175" width="350" height="50"/>' +
+    '<rect class="pm-px" x="25" y="225" width="50" height="25"/>' +
+    '<rect class="pm-px" x="325" y="225" width="50" height="25"/>' +
+    '<rect class="pm-px" x="25" y="250" width="50" height="50"/>' +
+    '<rect class="pm-px" x="100" y="250" width="200" height="50"/>' +
+    '<rect class="pm-px" x="325" y="250" width="50" height="50"/>' +
+    '<rect class="pm-px" x="25" y="300" width="50" height="75"/>' +
+    '<rect class="pm-px" x="100" y="300" width="50" height="75"/>' +
+    '<rect class="pm-px" x="250" y="300" width="50" height="75"/>' +
+    '<rect class="pm-px" x="325" y="300" width="50" height="75"/>' +
+    '<rect class="pm-px" x="100" y="375" width="50" height="25"/>' +
+    '<rect class="pm-px" x="250" y="375" width="50" height="25"/>' +
+    '<g class="pm-eyes">' +
+    '<rect class="pm-eye" x="50" y="50" width="25" height="25"/>' +
+    '<rect class="pm-eye" x="125" y="50" width="25" height="25"/>' +
+    '<rect class="pm-eye" x="250" y="50" width="25" height="25"/>' +
+    '<rect class="pm-eye" x="325" y="50" width="25" height="25"/>' +
+    "</g>" +
+    "</g>" +
+    "</svg>";
+
+  // Grade de pixels fiel a models/robot.png (16×16), célula de 25
+  // unidades: cabeça quadrada com moldura preta fixa ("pm-robot-outline",
+  // mesma técnica do ghost — acompanha --pm-eye-color, não --pm-color) +
+  // 2 olhos quadrados, pescoço/corpo com 2 pinos laterais, e 2 pés
+  // separados (um por perna, pra marchar com passos independentes).
+  var ROBOT_SVG =
+    '<svg class="pm-svg" viewBox="0 0 400 400">' +
+    '<g class="pm-torso">' +
+    '<rect class="pm-robot-outline" x="50" y="0" width="300" height="25"/>' +
+    '<rect class="pm-robot-outline" x="50" y="25" width="25" height="175"/>' +
+    '<rect class="pm-robot-outline" x="325" y="25" width="25" height="175"/>' +
+    '<rect class="pm-robot-outline" x="50" y="200" width="300" height="25"/>' +
+    '<rect class="pm-px" x="75" y="25" width="250" height="75"/>' +
+    '<rect class="pm-px" x="75" y="100" width="50" height="25"/>' +
+    '<rect class="pm-px" x="150" y="100" width="100" height="25"/>' +
+    '<rect class="pm-px" x="275" y="100" width="50" height="25"/>' +
+    '<rect class="pm-px" x="75" y="125" width="250" height="75"/>' +
+    '<g class="pm-eyes">' +
+    '<rect class="pm-eye" x="125" y="100" width="25" height="25"/>' +
+    '<rect class="pm-eye" x="250" y="100" width="25" height="25"/>' +
+    "</g>" +
+    '<rect class="pm-robot-outline" x="100" y="225" width="200" height="25"/>' +
+    '<rect class="pm-px" x="75" y="250" width="25" height="100"/>' +
+    '<rect class="pm-robot-outline" x="100" y="250" width="200" height="100"/>' +
+    '<rect class="pm-px" x="300" y="250" width="25" height="100"/>' +
+    "</g>" +
+    '<g class="pm-leg-left">' +
+    '<rect class="pm-px" x="100" y="350" width="50" height="50"/>' +
+    "</g>" +
+    '<g class="pm-leg-right">' +
+    '<rect class="pm-px" x="250" y="350" width="50" height="50"/>' +
+    "</g>" +
+    "</svg>";
+
+  // Grade de pixels fiel a models/baby-dino.png (16×16), célula de 25
+  // unidades: filhote de dino de perfil, olhando pra direita. Cabeça com
+  // 1 olho (o "buraco" da imagem vira um pm-eye de verdade, igual nas
+  // outras espécies), corpo arredondado, cauda fina à parte ("pm-tail",
+  // balança sozinha com atraso — ver babyDinoTailUpdate() mais abaixo)
+  // e 2 pernas separadas (pulinho ao andar, ver CSS pm-dino-bounce).
+  var BABY_DINO_SVG =
+    '<svg class="pm-svg" viewBox="0 0 400 400">' +
+    '<g class="pm-tail">' +
+    '<rect class="pm-px" x="0" y="100" width="25" height="25"/>' +
+    '<rect class="pm-px" x="0" y="125" width="25" height="25"/>' +
+    '<rect class="pm-px" x="0" y="150" width="50" height="25"/>' +
+    '<rect class="pm-px" x="0" y="175" width="75" height="25"/>' +
+    "</g>" +
+    '<g class="pm-torso">' +
+    '<rect class="pm-px" x="175" y="0" width="200" height="25"/>' +
+    '<rect class="pm-px" x="150" y="25" width="50" height="25"/>' +
+    '<rect class="pm-px" x="225" y="25" width="175" height="25"/>' +
+    '<rect class="pm-px" x="150" y="50" width="250" height="25"/>' +
+    '<rect class="pm-px" x="150" y="75" width="250" height="25"/>' +
+    '<rect class="pm-px" x="150" y="100" width="150" height="25"/>' +
+    '<rect class="pm-px" x="175" y="125" width="200" height="25"/>' +
+    '<rect class="pm-px" x="150" y="150" width="125" height="25"/>' +
+    '<rect class="pm-px" x="125" y="175" width="150" height="25"/>' +
+    '<rect class="pm-px" x="0" y="200" width="325" height="25"/>' +
+    '<rect class="pm-px" x="0" y="225" width="275" height="25"/>' +
+    '<rect class="pm-px" x="300" y="225" width="25" height="25"/>' +
+    '<rect class="pm-px" x="25" y="250" width="250" height="25"/>' +
+    '<rect class="pm-px" x="50" y="275" width="225" height="25"/>' +
+    '<rect class="pm-px" x="75" y="300" width="175" height="25"/>' +
+    '<rect class="pm-px" x="100" y="325" width="150" height="25"/>' +
+    '<g class="pm-eyes">' +
+    '<rect class="pm-eye" x="200" y="25" width="25" height="25"/>' +
+    "</g>" +
+    '<rect class="pm-mouth" x="300" y="90" width="70" height="10"/>' +
+    "</g>" +
+    '<g class="pm-leg-left">' +
+    '<rect class="pm-px" x="100" y="350" width="25" height="25"/>' +
+    '<rect class="pm-px" x="100" y="375" width="50" height="25"/>' +
+    "</g>" +
+    '<g class="pm-leg-right">' +
+    '<rect class="pm-px" x="200" y="350" width="25" height="25"/>' +
+    '<rect class="pm-px" x="200" y="375" width="50" height="25"/>' +
+    "</g>" +
+    "</svg>";
+
+  // feetRatio: fração da altura da caixa (de cima pra baixo) onde fica a
+  // "linha dos pés" de cada espécie — usada no lugar do 38/44 fixo do
+  // bichinho clássico (cujas pernas terminam a ~86% da altura). O square
+  // e o circle ocupam a caixa quase inteira (sem pernas destacadas),
+  // então os "pés" ficam bem na base (100%), senão afundariam
+  // visualmente no elemento em que pisam.
+  var SPECIES = {
+    classic: { svg: MASCOT_SVG, feetRatio: 38 / 44 },
+    // roll: true — ao trocar de elemento numa lacuna pequena e no mesmo
+    // nível, ele rola/tomba até lá em vez de fazer o arco aéreo comum
+    // (ver canRollAcross() mais abaixo).
+    square: { svg: SQUARE_SVG, feetRatio: 1, roll: true },
+    // bouncyJump: true — o pulo pelo ar (lacunas grandes demais pra
+    // rolar) vira um quique de bola, com 3 saltos de altura decrescente
+    // em vez do arco único e suave (ver jumpArcHeight() mais abaixo).
+    circle: { svg: CIRCLE_SVG, feetRatio: 1, roll: true, bouncyJump: true },
+    // Flutua livre (ver canRollAcross/jumpArcHeight/pickGhostFloatTarget
+    // mais abaixo): nunca pousa de fato num elemento-alvo, então
+    // feetRatio aqui só importa pro único momento em que ele fica em
+    // cima de um ponto fixo de verdade — parado junto da âncora, bem
+    // antes de "ir pra casa" (ver startPipeHome). O desenho (10×12,
+    // mais alto que largo) preenche a caixa de cima a baixo por inteiro
+    // quando encaixado nela, por isso feetRatio:1, igual square/circle.
+    ghost: { svg: GHOST_SVG, feetRatio: 1 },
+    // Sem roll nem bouncyJump: anda/pula normal, igual o clássico — só
+    // não tem a animação de perna alternada (pernas rígidas, ver
+    // ausência de regra .pm-bob escopada pra "magnetic" no CSS). A
+    // atração por outras instâncias e o "grudar" temporário vivem em
+    // pickMagneticTarget()/startMagnetStick() mais abaixo.
+    magnetic: { svg: MAGNETIC_SVG, feetRatio: 1 },
+    // Passos rígidos e secos (ver robotAdvance mais abaixo): sem roll
+    // nem bouncyJump, continua pulando normal entre elementos distantes.
+    robot: { svg: ROBOT_SVG, feetRatio: 1 },
+    // hoppyJump: true — pulos entre elementos viram 3 pulinhos pequenos
+    // e de altura igual (não decrescente, diferente do bouncyJump do
+    // circle — ver jumpArcHeight() mais abaixo), reforçando o lado
+    // "filhote saltitante". Sem roll: sempre pula/saltita, nunca rola.
+    "baby-dino": { svg: BABY_DINO_SVG, feetRatio: 1, hoppyJump: true },
+  };
 
   function resolveEl(x) {
     if (!x) return null;
@@ -447,6 +691,8 @@
     var scrollMode = opts.scrollMode === "float" ? "float" : "snap";
     var attentionAlert = opts.attentionAlert !== false;
     var maxInstances = opts.maxInstances || 24;
+    var species = SPECIES.hasOwnProperty(opts.species) ? opts.species : "classic";
+    var speciesDef = SPECIES[species];
 
     // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
     var anchors = triggers.map(function (el) {
@@ -469,10 +715,11 @@
     }
 
     var mascot = document.createElement("div");
-    mascot.className = "pm-mascot pm-hidden";
+    mascot.className = "pm-mascot pm-hidden pm-species-" + species;
     mascot.setAttribute("aria-hidden", "true");
     mascot.style.setProperty("--pm-size", size + "px");
-    mascot.innerHTML = '<div class="pm-bubble"></div><div class="pm-costume"><i class="pm-costume-trim"></i></div>' + MASCOT_SVG;
+    mascot.innerHTML =
+      '<div class="pm-bubble"></div><div class="pm-costume"><i class="pm-costume-trim"></i></div>' + speciesDef.svg;
     mascot.style.setProperty("--pm-color", color);
     // Tom secundário (pernas/sapato), derivado da cor principal — só pra
     // não ficar tudo de uma cor lisa só. Se "color" não for um hex (ex.
@@ -487,6 +734,9 @@
     var bubbleEl = mascot.querySelector(".pm-bubble");
     var mascotSvg = mascot.querySelector(".pm-svg");
     var eyesGroup = mascot.querySelector(".pm-eyes");
+    var speciesTorso = mascot.querySelector(".pm-torso");
+    var circleSpinEl = mascot.querySelector(".pm-circle-spin");
+    var dinoTailEl = mascot.querySelector(".pm-tail");
 
     // ---- #12: fantasia sazonal ----
     var COSTUMES = ["party", "winter", "halloween", "valentine"];
@@ -558,11 +808,15 @@
     var state = STATE.HIDDEN;
     var resting = false;
     var mirrorActive = false;
+    // Baby-dino fica "triste" se ficar tempo demais sem nenhum
+    // movimento de mouse (ver dinoNeglectWatchdog mais abaixo).
+    var dinoNeglected = false;
 
     // Distância, na altura da própria caixa do bichinho, do topo até a
     // linha dos pés no desenho — usada pra alinhar os pés com a borda
-    // que ele está "pisando". Escala com o tamanho configurado.
-    var FEET_OFFSET = 38 * (size / 44);
+    // que ele está "pisando". Escala com o tamanho configurado e com a
+    // proporção de cada espécie (feetRatio — ver registro SPECIES).
+    var FEET_OFFSET = speciesDef.feetRatio * size;
     // Quanto maior o bichinho, mais pesada a passada — sem isso, um
     // tamanho grande (opts.size) deslizava rápido demais pro próprio
     // peso visual do corpo.
@@ -598,6 +852,9 @@
     var lastLandingEl = null; // último elemento escolhido, pra não repetir
     var visitCounts = typeof WeakMap !== "undefined" ? new WeakMap() : null;
     var blinkTimer = null;
+    var robotScanTimer = null;
+    var glitchTimer = null;
+    var dinoRoarTimer = null;
     var zzzTimer = null;
     var zzzEl = null;
     var bubbleQueue = [];
@@ -704,6 +961,12 @@
       "pm-dancing",
       "pm-theme-dark",
       "pm-night-owl",
+      // A classe da espécie é fixa pra vida toda da instância, mas
+      // setClasses() reconstrói mascot.className do zero a cada
+      // transição de estado — sem estar aqui, ela se perderia no
+      // primeiro pulo/queda/etc. e o bichinho voltaria a ser o clássico
+      // visualmente (perderia a arte e a cor secundária certas).
+      "pm-species-" + species,
     ];
     function setClasses(extra) {
       var sticky = STICKY_CLASSES.filter(function (c) {
@@ -1052,6 +1315,10 @@
     // parado, olha sozinho pra onde quiser (#2 já cobre humor, aqui é
     // só o rastreamento normal) ----
     function eyeTrackEligible() {
+      // O robot não segue o cursor nem olha por conta própria do jeito
+      // orgânico das outras espécies — os olhos dele vivem num scanner
+      // automático à parte (ver scheduleRobotScan mais abaixo).
+      if (species === "robot") return false;
       return (state === STATE.WALKING || state === STATE.JUMPING || state === STATE.DRAGGING) && !resting;
     }
     var lastMouseX = 0;
@@ -1062,6 +1329,12 @@
       lastMouseY = e.clientY;
       if (resting) wakeFromResting();
       if (idleLookActive) stopIdleLook();
+      // Baby-dino é "carente": sai da tristeza assim que o cursor volta
+      // a se mexer (ver dinoNeglectWatchdog mais abaixo).
+      if (species === "baby-dino" && dinoNeglected) {
+        dinoNeglected = false;
+        setMouth("neutral");
+      }
       if (!eyeTrackEligible()) return;
       var r = mascot.getBoundingClientRect();
       var cx = r.left + r.width / 2;
@@ -1070,9 +1343,13 @@
       // em ~44px), então "1px" de transform vale só ~0.11px reais — os
       // números precisam ser bem maiores que o efeito final que se quer
       // na tela, e o teto é a margem até os olhos saírem do bloco da
-      // cabeça (~38 unidades de cada lado).
-      var ex = clamp((e.clientX - cx) * 0.25, -30, 30);
-      var ey = clamp((e.clientY - cy) * 0.25, -18, 18);
+      // cabeça (~38 unidades de cada lado). Baby-dino é mais "grudento":
+      // acompanha o cursor de mais perto (multiplicador e teto maiores).
+      var trackMul = species === "baby-dino" ? 0.35 : 0.25;
+      var trackCapX = species === "baby-dino" ? 36 : 30;
+      var trackCapY = species === "baby-dino" ? 22 : 18;
+      var ex = clamp((e.clientX - cx) * trackMul, -trackCapX, trackCapX);
+      var ey = clamp((e.clientY - cy) * trackMul, -trackCapY, trackCapY);
       eyesGroup.style.transition = "none";
       eyesGroup.style.transform = "translate(" + ex + "px," + ey + "px)";
       // ---- #9: modo espelho — além dos olhos, o corpo todo acompanha
@@ -1150,6 +1427,8 @@
       resting = true;
       cancelAnimationFrame(rafId);
       clearTimeout(patrolTimer);
+      if (species === "square") squareClearVisual();
+      if (species === "baby-dino") babyDinoClearTail();
       mascot.classList.add("pm-resting");
       eyesGroup.style.transition = "none";
       eyesGroup.style.transform = "scaleY(0.12)";
@@ -1163,7 +1442,7 @@
       mascot.classList.remove("pm-resting");
       eyesGroup.style.transform = "";
       if (state === STATE.WALKING) {
-        target = pickWaypointInEdge();
+        startPatrolSegment();
         mascot.classList.add("pm-walking");
         startLoop();
       }
@@ -1172,6 +1451,20 @@
     restingWatchdog = setInterval(function () {
       if (state === STATE.WALKING && !resting && performance.now() - lastMouseMove > 45000) {
         enterResting();
+      }
+      // Baby-dino é "carente": fica triste bem antes de cair no sono se
+      // ninguém mexer o mouse. Volta ao normal sozinho na próxima
+      // movimentação (ver onEyeTrackMouseMove).
+      if (
+        species === "baby-dino" &&
+        !dinoNeglected &&
+        !resting &&
+        state !== STATE.HIDDEN &&
+        state !== STATE.PEEKING &&
+        performance.now() - lastMouseMove > 20000
+      ) {
+        dinoNeglected = true;
+        setMouth("sad");
       }
     }, 2000);
 
@@ -1353,6 +1646,11 @@
         scheduleLeaf();
       }
       scheduleBlink();
+      if (species === "robot") {
+        scheduleRobotScan();
+        scheduleGlitch();
+      }
+      if (species === "baby-dino") scheduleDinoRoar();
     }
 
     // ---- escolher elementos e pontos nas bordas deles ----
@@ -1432,7 +1730,61 @@
       }
       return els[Math.floor(Math.random() * els.length)];
     }
+    // O ghost ignora elementos-alvo por completo — flutua pra qualquer
+    // ponto dentro do viewport visível agora (sem depender de scroll).
+    // minX/maxX passam por clampX (que já assume ausência de scroll
+    // horizontal, a mesma convenção usada no resto do arquivo); minY/maxY
+    // usam scrollY diretamente, já que rolagem vertical é o caso comum.
+    function pickGhostFloatTarget() {
+      standingEl = null;
+      var margin = size * 0.6;
+      var minX = clampX(margin);
+      var maxX = clampX(window.innerWidth - size - margin);
+      var minY = window.scrollY + margin;
+      var maxY = window.scrollY + window.innerHeight - size - margin;
+      if (maxY < minY) {
+        var mid = (minY + maxY) / 2;
+        minY = maxY = mid;
+      }
+      edge = { y: minY + Math.random() * (maxY - minY), minX: minX, maxX: maxX };
+      return pickWaypointInEdge();
+    }
+    // #atração-magnética: em vez de um elemento-alvo qualquer, mira num
+    // ponto perto de outra instância existente na página (de qualquer
+    // espécie). Retorna null se não houver nenhuma outra, pra quem
+    // chamou cair de volta no sorteio normal de elemento-alvo.
+    function pickMagneticTarget() {
+      var others = [];
+      for (var i = 0; i < REGISTRY.length; i++) {
+        if (REGISTRY[i] !== selfHandle) others.push(REGISTRY[i]);
+      }
+      if (!others.length) return null;
+      var op = others[Math.floor(Math.random() * others.length)].getPos();
+      standingEl = null;
+      var span = 70;
+      edge = { y: op.y, minX: clampX(op.x - span), maxX: clampX(op.x + span) };
+      return pickWaypointInEdge();
+    }
+    // Baby-dino é "carente": de vez em quando mira perto de onde o
+    // cursor está (em vez de um elemento qualquer), igual o magnetic
+    // mira perto de outra instância. lastMouseX/Y são coordenadas de
+    // viewport (clientX/clientY); somamos o scroll pra virar coordenada
+    // de página, que é o que "edge"/"pos" usam no resto do arquivo.
+    function pickBabyDinoTarget() {
+      standingEl = null;
+      var span = 70;
+      var my = lastMouseY + window.scrollY;
+      var mx = lastMouseX + window.scrollX;
+      edge = { y: my, minX: clampX(mx - span), maxX: clampX(mx + span) };
+      return pickWaypointInEdge();
+    }
     function pickJumpTarget() {
+      if (species === "ghost") return pickGhostFloatTarget();
+      if (species === "magnetic" && Math.random() < 0.6) {
+        var magTarget = pickMagneticTarget();
+        if (magTarget) return magTarget;
+      }
+      if (species === "baby-dino" && Math.random() < 0.55) return pickBabyDinoTarget();
       var chosen = pickLandingElement();
       var r = chosen ? rectPage(chosen) : null;
       if (!r) {
@@ -1455,6 +1807,7 @@
     // pro ponto mais próximo de onde foi largado) e na correção de
     // scroll (voltar pra área visível mais próxima, não qualquer uma).
     function pickNearestTarget() {
+      if (species === "ghost") return pickGhostFloatTarget();
       var els = candidates();
       if (!els.length) {
         standingEl = null;
@@ -1507,6 +1860,214 @@
       debugLabelEl.textContent = "state:" + state;
     }
 
+    // ---- locomoção "própria" por espécie ----
+    // Ponto único que decide como a posição avança a cada quadro andado.
+    // Pro bichinho clássico, continua sendo a reta de sempre (velocidade
+    // constante); outras espécies plugam seu próprio jeito de andar
+    // aqui, sem precisar duplicar o resto do laço (pausas, tropeço,
+    // "lendo", decisão de pular etc., que continuam os mesmos pra todo
+    // mundo).
+    function advanceGroundMove(dx, dist, dt) {
+      if (species === "square") {
+        squareAdvance(dx, dist, dt);
+        return;
+      }
+      if (species === "circle") {
+        circleAdvance(dx, dist, dt);
+        return;
+      }
+      if (species === "ghost") {
+        ghostAdvance(dx, dist, dt);
+        return;
+      }
+      if (species === "robot") {
+        robotAdvance(dx, dist, dt);
+        return;
+      }
+      pos.x += (dx / dist) * SPEED * dt;
+      pos.y = edge.y;
+      if (species === "baby-dino") babyDinoTailUpdate(dx, dt);
+    }
+    // Cauda do baby-dino: balança com atraso tipo pêndulo, reagindo à
+    // direção do movimento (não é física de verdade, só uma interpolação
+    // suave em direção a um ângulo-alvo — mesmo espírito das outras
+    // "físicas" do pacote). Só atua achando um ângulo-alvo oposto à
+    // direção andada; a volta ao repouso é a animação CSS idle (ver
+    // pm-dino-tail-idle), que assume assim que .pm-walking sai da classe.
+    var dinoTailAngle = 0;
+    function babyDinoTailUpdate(dx, dt) {
+      if (!dinoTailEl) return;
+      var targetAngle = dx > 0 ? -16 : 16;
+      dinoTailAngle += (targetAngle - dinoTailAngle) * Math.min(1, dt * 6);
+      dinoTailEl.style.transform = "rotate(" + dinoTailAngle.toFixed(2) + "deg)";
+    }
+    function babyDinoClearTail() {
+      if (!dinoTailEl) return;
+      dinoTailAngle = 0;
+      dinoTailEl.style.transform = "";
+    }
+    // Começa um novo trecho de caminhada dentro da borda atual — ponto
+    // único usado por todo lugar que retoma a patrulha (acordar, voltar
+    // de uma pausa, pousar de um pulo, etc.), pra cada espécie poder
+    // reagir ao início de um trecho nessa única passagem.
+    function startPatrolSegment() {
+      if (species === "square") squareBeginSegment();
+      if (species === "robot") robotBeginSegment();
+      target = pickWaypointInEdge();
+    }
+    // #rola-ou-pula: decide se uma troca de elemento pode ser feita
+    // rolando no chão (só pra espécies com roll:true, lacuna pequena e
+    // no mesmo nível) em vez do arco aéreo comum.
+    function canRollAcross(fromX, fromY, dest) {
+      // O ghost nunca "pula" de um elemento pro outro — ele flutua livre
+      // por qualquer ponto da tela, então toda troca de alvo continua
+      // dentro do próprio WALKING/ghostAdvance (ver mais abaixo), nunca
+      // vira um arco aéreo de verdade.
+      if (species === "ghost") return true;
+      if (!speciesDef.roll) return false;
+      return Math.abs(dest.y - fromY) < 40 && Math.abs(dest.x - fromX) < size * 5;
+    }
+
+    // ---- "square": sorteia um estilo de locomoção (tombo, deslize com
+    // squash-and-stretch, ou pulinhos) a cada novo trecho de caminhada ----
+    var squareStyle = null;
+    var squareElapsed = 0;
+    var squareTumblePhase = "pause"; // "pause" | "flip"
+    var squareTumblePhaseElapsed = 0;
+    var squareTumbleStepX0 = 0;
+    var squareTumbleStepSize = 0;
+    var squareTumbleDir = 1;
+    var SQUARE_TUMBLE_FLIP_S = 0.26;
+    var SQUARE_TUMBLE_PAUSE_S = 0.16;
+    function squareBeginSegment() {
+      squareStyle = randomFrom(["tumble", "slide", "bounce"]);
+      squareElapsed = 0;
+      squareTumblePhase = "pause";
+      squareTumblePhaseElapsed = 0;
+      mascotSvg.style.transform = "";
+      speciesTorso.style.transform = "";
+    }
+    function squareClearVisual() {
+      mascotSvg.style.transform = "";
+      speciesTorso.style.transform = "";
+    }
+    // Os olhos giram junto com o corpo (não se contra-rotacionam), por
+    // isso basta girar o .pm-svg inteiro — sem tratamento especial pros
+    // olhos. O flip de direção (scaleX, normalmente por CSS via
+    // .pm-facing-left) precisa entrar nessa mesma string porque um
+    // transform inline sempre ganha da classe CSS.
+    function squareFacingTransform(deg) {
+      var flip = mascot.classList.contains("pm-facing-left") ? -1 : 1;
+      return "scaleX(" + flip + ") rotate(" + deg + "deg)";
+    }
+    function squareAdvance(dx, dist, dt) {
+      var dir = dx > 0 ? 1 : -1;
+      squareElapsed += dt;
+      if (squareStyle === "tumble") {
+        if (squareTumblePhase === "pause") {
+          pos.y = edge.y;
+          mascotSvg.style.transform = squareFacingTransform(0);
+          squareTumblePhaseElapsed += dt;
+          if (squareTumblePhaseElapsed >= SQUARE_TUMBLE_PAUSE_S) {
+            squareTumblePhase = "flip";
+            squareTumblePhaseElapsed = 0;
+            squareTumbleDir = dir;
+            squareTumbleStepX0 = pos.x;
+            squareTumbleStepSize = Math.min(size, dist);
+          }
+        } else {
+          squareTumblePhaseElapsed += dt;
+          var tt = clamp(squareTumblePhaseElapsed / SQUARE_TUMBLE_FLIP_S, 0, 1);
+          var deg = squareTumbleDir * tt * 90;
+          var lift = Math.sin(tt * Math.PI) * size * 0.14;
+          pos.x = squareTumbleStepX0 + squareTumbleDir * tt * squareTumbleStepSize;
+          pos.y = edge.y - lift;
+          mascotSvg.style.transform = squareFacingTransform(deg);
+          if (tt >= 1) {
+            squareTumblePhase = "pause";
+            squareTumblePhaseElapsed = 0;
+          }
+        }
+        return;
+      }
+      if (squareStyle === "bounce") {
+        pos.x += dir * SPEED * 0.85 * dt;
+        var hopT = (squareElapsed % 0.36) / 0.36;
+        pos.y = edge.y - Math.abs(Math.sin(hopT * Math.PI)) * size * 0.22;
+      } else {
+        // "slide": squash-and-stretch ancorado na base (ver
+        // transform-origin de .pm-torso no CSS) — sem rotação nem salto.
+        pos.x += dir * SPEED * dt;
+        pos.y = edge.y;
+        var cycleT = (squareElapsed % 0.5) / 0.5;
+        var squash = Math.sin(cycleT * Math.PI * 2);
+        speciesTorso.style.transform = "scale(" + (1 + squash * 0.18) + "," + (1 - squash * 0.18) + ")";
+      }
+    }
+
+    // ---- "circle": gira continuamente proporcional à distância andada,
+    // feito rodinha de verdade (ângulo = distância / raio). Só o disco
+    // (.pm-circle-spin) gira — os olhos (.pm-eyes, fora dessa camada)
+    // ficam sempre retos pro observador, sem contra-rotação nenhuma. ----
+    var circleRotationDeg = 0;
+    function spinByDelta(dxMove) {
+      circleRotationDeg += (dxMove / (size / 2)) * (180 / Math.PI);
+      if (circleSpinEl) circleSpinEl.style.transform = "rotate(" + circleRotationDeg + "deg)";
+    }
+    function circleAdvance(dx, dist, dt) {
+      var move = (dx > 0 ? 1 : -1) * SPEED * dt;
+      pos.x += move;
+      pos.y = edge.y;
+      spinByDelta(move);
+    }
+
+    // ---- "ghost": desliza mais devagar (efeito flutuante) e soma um
+    // balanço vertical senoidal contínuo em cima de edge.y — nunca gruda
+    // numa linha fixa feito os outros, mesmo parado o bob não para
+    // (ver walkStep: o "dist < 3" que encerra o trecho olha só a
+    // distância em X, então o bob em Y não atrapalha a chegada). ----
+    var ghostBobPhase = 0;
+    function ghostAdvance(dx, dist, dt) {
+      pos.x += (dx > 0 ? 1 : -1) * SPEED * 0.7 * dt;
+      ghostBobPhase += dt;
+      pos.y = edge.y + Math.sin(ghostBobPhase * 2.2) * size * 0.12;
+    }
+
+    // ---- "robot": passos discretos e secos — para (pausa) num ponto
+    // fixo, dá um "passo" rápido (teleporta um pedaço curto), para de
+    // novo — nada de deslizar suave feito as outras espécies. ----
+    var robotStepPhase = "pause";
+    var robotStepElapsed = 0;
+    var robotStepX0 = 0;
+    var robotStepDir = 1;
+    var robotStepSize = 0;
+    var ROBOT_PAUSE_S = 0.2;
+    var ROBOT_STEP_S = 0.12;
+    function robotBeginSegment() {
+      robotStepPhase = "pause";
+      robotStepElapsed = 0;
+    }
+    function robotAdvance(dx, dist, dt) {
+      pos.y = edge.y;
+      robotStepElapsed += dt;
+      if (robotStepPhase === "pause") {
+        if (robotStepElapsed >= ROBOT_PAUSE_S) {
+          robotStepPhase = "step";
+          robotStepElapsed = 0;
+          robotStepDir = dx > 0 ? 1 : -1;
+          robotStepX0 = pos.x;
+          robotStepSize = Math.min(size * 0.4, dist);
+        }
+      } else {
+        var tt = clamp(robotStepElapsed / ROBOT_STEP_S, 0, 1);
+        pos.x = robotStepX0 + robotStepDir * tt * robotStepSize;
+        if (tt >= 1) {
+          robotStepPhase = "pause";
+          robotStepElapsed = 0;
+        }
+      }
+    }
+
     // ---- andar pela borda atual (linear, velocidade constante) ----
     function startLoop() {
       lastFrame = null;
@@ -1530,7 +2091,7 @@
           eyesGroup.style.transform = "";
           patrolTimer = setTimeout(function () {
             if (state !== STATE.WALKING || resting) return;
-            target = pickWaypointInEdge();
+            startPatrolSegment();
             mascot.classList.add("pm-walking");
             startLoop();
           }, 300);
@@ -1557,6 +2118,8 @@
 
       if (dist < 3) {
         mascot.classList.remove("pm-walking");
+        if (species === "square") squareClearVisual();
+        if (species === "baby-dino") babyDinoClearTail();
         // #20: se o lugar onde parou tem bastante texto, às vezes ele
         // para mais um pouco "lendo" em vez da pausa padrão.
         if (
@@ -1569,17 +2132,28 @@
           startReadingPause();
           return;
         }
-        // #2: tropeço aleatório, só charme — recupera sozinho.
-        if (!resting && Math.random() < 0.08) playStumble(true);
+        // #2: tropeço aleatório, só charme — recupera sozinho. Não faz
+        // sentido pro ghost, que flutua livre e nunca toca o chão.
+        if (!resting && species !== "ghost" && Math.random() < 0.08) playStumble(true);
         patrolTimer = setTimeout(function () {
           if (state !== STATE.WALKING || resting) return;
           patrolCount++;
           if (patrolCount >= patrolLimit) {
             patrolCount = 0;
             patrolLimit = 2 + Math.floor(Math.random() * 3);
-            startJumpTo(pickJumpTarget());
+            var fromX = pos.x;
+            var fromY = pos.y;
+            var dest = pickJumpTarget();
+            if (canRollAcross(fromX, fromY, dest)) {
+              target = dest;
+              if (species === "square") squareBeginSegment();
+              mascot.classList.add("pm-walking");
+              startLoop();
+            } else {
+              startJumpTo(dest);
+            }
           } else {
-            target = pickWaypointInEdge();
+            startPatrolSegment();
             mascot.classList.add("pm-walking");
             startLoop();
           }
@@ -1588,8 +2162,7 @@
       }
 
       faceTowards(dx);
-      pos.x += (dx / dist) * SPEED * dt;
-      pos.y = edge.y;
+      advanceGroundMove(dx, dist, dt);
       applyPos();
       updateDebug();
       rafId = requestAnimationFrame(walkStep);
@@ -1604,6 +2177,11 @@
     function startJumpTo(dest, onArrive, smooth) {
       cancelAnimationFrame(rafId);
       clearTimeout(patrolTimer);
+      // Se uma espécie com transform próprio (ex: square mid-tombo) for
+      // interrompida bem no meio de um trecho, sem isso o pulo inteiro
+      // herdaria esse transform torto/achatado até a próxima caminhada.
+      if (species === "square") squareClearVisual();
+      if (species === "baby-dino") babyDinoClearTail();
       jumpFrom.x = pos.x;
       jumpFrom.y = pos.y;
       target = dest;
@@ -1619,11 +2197,41 @@
       cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(jumpStep);
     }
+    // #bouncyJump: pulo pelo ar comum (um arco único e suave) vs. quique
+    // de bola (3 saltos de altura decrescente) — usado por species com
+    // bouncyJump:true (hoje só circle), pra lacunas grandes demais pra
+    // rolar (ver canRollAcross).
+    function jumpArcHeight(tt) {
+      var amp0 = jumpSmooth ? 12 : 46;
+      // O ghost nunca faz um arco de verdade — mesmo nos poucos
+      // caminhos que ainda usam STATE.JUMPING de verdade (ir pra casa,
+      // soltar depois de arrastado, recuperação de scroll), ele só
+      // balança suavemente pra cima e pra baixo, como se estivesse
+      // flutuando o percurso inteiro.
+      if (species === "ghost") return Math.sin(tt * Math.PI * 4) * size * 0.08;
+      // hoppyJump: 3 pulinhos de altura IGUAL (não decrescente) ao longo
+      // do mesmo voo — diferente do bouncyJump do circle, que simula uma
+      // bola perdendo força a cada quique.
+      if (speciesDef.hoppyJump) {
+        var hopCount = 3;
+        var hopIdx = Math.min(hopCount - 1, Math.floor(tt * hopCount));
+        var hopT = tt * hopCount - hopIdx;
+        return (jumpSmooth ? 10 : 30) * Math.sin(hopT * Math.PI);
+      }
+      if (!speciesDef.bouncyJump) return amp0 * Math.sin(tt * Math.PI);
+      var bounceCount = 3;
+      var segIdx = Math.min(bounceCount - 1, Math.floor(tt * bounceCount));
+      var segT = tt * bounceCount - segIdx;
+      var amp = amp0 * Math.pow(0.5, segIdx);
+      return amp * Math.sin(segT * Math.PI);
+    }
     function jumpStep(ts) {
       if (state !== STATE.JUMPING) return;
       var tt = clamp((ts - jumpStart) / jumpDuration, 0, 1);
-      var arc = (jumpSmooth ? 12 : 46) * Math.sin(tt * Math.PI);
-      pos.x = lerp(jumpFrom.x, target.x, tt);
+      var arc = jumpArcHeight(tt);
+      var newX = lerp(jumpFrom.x, target.x, tt);
+      if (species === "circle") spinByDelta(newX - pos.x);
+      pos.x = newX;
       pos.y = lerp(jumpFrom.y, target.y, tt) - arc;
       applyPos();
       updateDebug();
@@ -1639,12 +2247,40 @@
         }
         state = STATE.WALKING;
         setClasses("pm-out pm-walking");
-        target = pickWaypointInEdge();
+        if (species === "magnetic" && isNearOtherInstance(pos.x, pos.y, 90)) {
+          startMagnetStick();
+          return;
+        }
+        startPatrolSegment();
         startLoop();
         checkLandingReaction();
         return;
       }
       rafId = requestAnimationFrame(jumpStep);
+    }
+    // #atração-magnética: sempre que pousa perto o bastante de outra
+    // instância (por ter ido atrás dela de propósito, ou só por acaso),
+    // "gruda" ali tremendo de leve por um tempo antes de soltar e
+    // retomar a patrulha normal — não importa o motivo de ter chegado
+    // perto, é assim que o magnetismo reage.
+    function isNearOtherInstance(x, y, threshold) {
+      for (var i = 0; i < REGISTRY.length; i++) {
+        if (REGISTRY[i] === selfHandle) continue;
+        var op = REGISTRY[i].getPos();
+        if (Math.hypot(op.x - x, op.y - y) < threshold) return true;
+      }
+      return false;
+    }
+    function startMagnetStick() {
+      mascot.classList.add("pm-magnet-stuck");
+      clearTimeout(patrolTimer);
+      patrolTimer = setTimeout(function () {
+        mascot.classList.remove("pm-magnet-stuck");
+        if (state !== STATE.WALKING || resting) return;
+        startPatrolSegment();
+        mascot.classList.add("pm-walking");
+        startLoop();
+      }, 1800 + Math.random() * 1400);
     }
 
     // ---- cair girando até a área visível, quando o scroll o deixa acima ----
@@ -1654,6 +2290,8 @@
     function startFallTo(dest, smooth) {
       cancelAnimationFrame(rafId);
       clearTimeout(patrolTimer);
+      if (species === "square") squareClearVisual();
+      if (species === "baby-dino") babyDinoClearTail();
       jumpFrom.x = pos.x;
       jumpFrom.y = pos.y;
       target = dest;
@@ -1677,7 +2315,7 @@
         if (!fallSmooth) sfxLand();
         state = STATE.WALKING;
         setClasses("pm-out pm-walking");
-        target = pickWaypointInEdge();
+        startPatrolSegment();
         startLoop();
         checkLandingReaction();
         return;
@@ -1842,7 +2480,9 @@
     function scheduleEdgePeek() {
       clearTimeout(edgePeekTimer);
       edgePeekTimer = setTimeout(function () {
-        if (state === STATE.WALKING && !resting) startEdgePeek();
+        // Medo de altura não faz sentido pro ghost: ele flutua livre,
+        // nunca está "em cima" de um elemento com uma borda de verdade.
+        if (state === STATE.WALKING && !resting && species !== "ghost") startEdgePeek();
         scheduleEdgePeek();
       }, 15000 + Math.random() * 18000);
     }
@@ -1852,6 +2492,7 @@
       var toMin = Math.abs(pos.x - edge.minX);
       var toMax = Math.abs(pos.x - edge.maxX);
       var edgeX = toMin > toMax ? edge.minX : edge.maxX;
+      if (species === "square") squareBeginSegment();
       mascot.classList.add("pm-walking");
       edgePeekWalkStep(performance.now(), edgeX);
     }
@@ -1862,12 +2503,13 @@
       var dist = Math.abs(dx);
       if (dist < 3) {
         mascot.classList.remove("pm-walking");
+        if (species === "square") squareClearVisual();
+        if (species === "baby-dino") babyDinoClearTail();
         performEdgePeek();
         return;
       }
       faceTowards(dx);
-      pos.x += (dx / dist) * SPEED * dt;
-      pos.y = edge.y;
+      advanceGroundMove(dx, dist, dt);
       applyPos();
       updateDebug();
       rafId = requestAnimationFrame(function (nextTs) {
@@ -1883,7 +2525,7 @@
         mascot.classList.remove("pm-peeking-down");
         setMouth("neutral");
         queueBubble(randomFrom(dict.height), 2400);
-        target = pickWaypointInEdge();
+        startPatrolSegment();
         mascot.classList.add("pm-walking");
         startLoop();
       }, 1500);
@@ -1901,6 +2543,53 @@
         }
         scheduleBlink();
       }, 2500 + Math.random() * 4000);
+    }
+
+    // ---- robot: olhos varrem de um lado pro outro sozinhos (sensor de
+    // verdade, não olhar orgânico) + "glitch" visual ocasional ----
+    var robotScanDir = 1;
+    function scheduleRobotScan() {
+      clearTimeout(robotScanTimer);
+      robotScanTimer = setTimeout(function () {
+        if (state !== STATE.HIDDEN && state !== STATE.PEEKING && !resting) {
+          robotScanDir *= -1;
+          eyesGroup.style.transition = "transform 0.6s ease-in-out";
+          eyesGroup.style.transform = "translateX(" + robotScanDir * 28 + "px)";
+        }
+        scheduleRobotScan();
+      }, 650 + Math.random() * 250);
+    }
+    function scheduleGlitch() {
+      clearTimeout(glitchTimer);
+      glitchTimer = setTimeout(function () {
+        if (state !== STATE.HIDDEN && state !== STATE.PEEKING && !resting && Math.random() < 0.5) {
+          mascot.classList.add("pm-glitching");
+          setTimeout(function () {
+            mascot.classList.remove("pm-glitching");
+          }, 220);
+        }
+        scheduleGlitch();
+      }, 6000 + Math.random() * 9000);
+    }
+
+    // ---- baby-dino: chilro/rugido fofo ocasional, sem motivo aparente —
+    // boca abre + som sintetizado curto ----
+    function sfxChirp() {
+      sweep(320, 820, 0.09, 0.13);
+      tone(480, 0.07, "square", 0.1, 0.08);
+    }
+    function scheduleDinoRoar() {
+      clearTimeout(dinoRoarTimer);
+      dinoRoarTimer = setTimeout(function () {
+        if (state !== STATE.HIDDEN && state !== STATE.PEEKING && !resting && Math.random() < 0.5) {
+          mascot.classList.add("pm-roaring");
+          sfxChirp();
+          setTimeout(function () {
+            mascot.classList.remove("pm-roaring");
+          }, 260);
+        }
+        scheduleDinoRoar();
+      }, 7000 + Math.random() * 10000);
     }
 
     // ---- #40: se a sessão atravessar de manhã pra tarde (etc.), um
@@ -2015,6 +2704,8 @@
     function startReturn() {
       cancelAnimationFrame(rafId);
       clearTimeout(patrolTimer);
+      if (species === "square") squareClearVisual();
+      if (species === "baby-dino") babyDinoClearTail();
       document.removeEventListener("mousemove", onDragMove);
       document.removeEventListener("mouseup", onDragEnd);
       hideBubble();
@@ -2085,6 +2776,8 @@
     function triggerPhotoMode() {
       cancelAnimationFrame(rafId);
       clearTimeout(patrolTimer);
+      if (species === "square") squareClearVisual();
+      if (species === "baby-dino") babyDinoClearTail();
       state = STATE.WALKING;
       mascot.classList.add("pm-posing");
       setMouth("happy");
@@ -2100,7 +2793,7 @@
         mascot.classList.remove("pm-posing");
         if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
         if (state === STATE.WALKING) {
-          target = pickWaypointInEdge();
+          startPatrolSegment();
           mascot.classList.add("pm-walking");
           startLoop();
         }
@@ -2120,6 +2813,8 @@
       lastClickAt = nowTs;
       cancelAnimationFrame(rafId);
       clearTimeout(patrolTimer);
+      if (species === "square") squareClearVisual();
+      if (species === "baby-dino") babyDinoClearTail();
       moved = false;
       pettingNow = false;
       dragStart = { x: e.clientX, y: e.clientY };
@@ -2210,6 +2905,8 @@
         if (resting) wakeFromResting();
         cancelAnimationFrame(rafId);
         clearTimeout(patrolTimer);
+        if (species === "square") squareClearVisual();
+        if (species === "baby-dino") babyDinoClearTail();
         moved = false;
         pettingNow = false;
         dragStart = { x: touch.clientX, y: touch.clientY };
@@ -2303,6 +3000,8 @@
       if (state !== STATE.WALKING || resting) return;
       cancelAnimationFrame(rafId);
       clearTimeout(patrolTimer);
+      if (species === "square") squareClearVisual();
+      if (species === "baby-dino") babyDinoClearTail();
       mascot.classList.remove("pm-walking");
       mascot.classList.add("pm-dancing");
       setMouth("happy");
@@ -2315,7 +3014,7 @@
         mascot.classList.remove("pm-dancing");
         setMouth("neutral");
         if (state === STATE.WALKING) {
-          target = pickWaypointInEdge();
+          startPatrolSegment();
           mascot.classList.add("pm-walking");
           startLoop();
         }
@@ -2492,7 +3191,7 @@
       setSize: function (px) {
         if (typeof px !== "number" || px <= 0) return;
         size = px;
-        FEET_OFFSET = 38 * (size / 44);
+        FEET_OFFSET = speciesDef.feetRatio * size;
         SPEED = 105 / Math.max(1, Math.sqrt(size / 44));
         mascot.style.transition = "width 0.3s ease, height 0.3s ease";
         mascot.style.setProperty("--pm-size", size + "px");
@@ -2516,6 +3215,9 @@
         clearTimeout(musicTimer);
         clearTimeout(idleLookTimer);
         clearTimeout(blinkTimer);
+        clearTimeout(robotScanTimer);
+        clearTimeout(glitchTimer);
+        clearTimeout(dinoRoarTimer);
         clearTimeout(zzzTimer);
         clearTimeout(leafTimer);
         clearTimeout(periodCheckTimer);

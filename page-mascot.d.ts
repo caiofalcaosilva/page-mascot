@@ -1,6 +1,7 @@
 export type PageMascotLang = "pt" | "en" | "es";
 export type PageMascotCostume = "auto" | "none" | "party" | "winter" | "halloween" | "valentine";
 export type PageMascotScrollMode = "snap" | "float";
+export type PageMascotSpecies = "classic" | "square" | "circle" | "ghost" | "magnetic" | "robot" | "baby-dino";
 
 export interface PageMascotOptions {
   /** Seletor CSS, Element, ou uma lista dos dois — o(s) gatilho(s). Obrigatório. */
@@ -53,6 +54,8 @@ export interface PageMascotOptions {
   attentionAlert?: boolean;
   /** Instâncias além desse total ficam disponíveis (clicáveis) mas saem da deambulação de enfeite (aceno, espelho, etc.). Padrão: 24. */
   maxInstances?: number;
+  /** Qual criatura mostrar — cada uma com sua própria arte e física de locomoção. Padrão: "classic". */
+  species?: PageMascotSpecies;
 }
 
 export interface PageMascotStats {

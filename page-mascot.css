@@ -35,6 +35,85 @@
 .pm-mouth { fill: var(--pm-eye-color); transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.15s ease; }
 .pm-torso { transform-box: fill-box; transform-origin: 50% 100%; }
 .pm-eyes { transform-box: fill-box; transform-origin: 50% 50%; }
+/* circle: o disco gira numa camada própria, centrada nele mesmo — os
+   olhos (.pm-eyes, acima) ficam fora dela de propósito, por isso não
+   herdam a rotação e continuam sempre retos pro observador. */
+.pm-circle-spin { transform-box: fill-box; transform-origin: 50% 50%; }
+/* ghost: contorno/máscara numa cor fixa (acompanha a cor dos olhos, não
+   a cor do corpo) — é por baixo dele que aparecem os "buracos" (olhos,
+   franja da saia) nos pontos onde .pm-px não cobre por cima. O corpo
+   inteiro fica semi-transparente (efeito fantasma de verdade), mas só o
+   sprite — o balão de fala/fantasia, fora de .pm-svg, continuam opacos. */
+.pm-ghost-outline { fill: var(--pm-eye-color); }
+.pm-mascot.pm-species-ghost .pm-svg { opacity: 0.8; }
+/* a saia ondula sozinha sempre, independente de andar ou não — reforça
+   o efeito flutuante mesmo parado. */
+.pm-ghost-skirt {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: pm-ghost-skirt-wave 1.6s ease-in-out infinite;
+}
+@keyframes pm-ghost-skirt-wave {
+  0%, 100% { transform: skewX(-4deg) scaleY(1); }
+  50%      { transform: skewX(4deg) scaleY(0.97); }
+}
+/* magnetic: treme de leve enquanto está "grudado" perto de outra
+   instância (ver startMagnetStick no JS), como tensão magnética. */
+.pm-mascot.pm-magnet-stuck .pm-torso { animation: pm-magnet-tremble 0.1s steps(2, end) infinite; }
+@keyframes pm-magnet-tremble {
+  0%, 100% { transform: translateX(-2px); }
+  50%      { transform: translateX(2px); }
+}
+/* robot: moldura numa cor fixa (acompanha a cor dos olhos, igual o
+   ghost), corpo/pinos/pés continuam recoloríveis por --pm-color. */
+.pm-robot-outline { fill: var(--pm-eye-color); }
+/* marcha rígida: as duas pernas alternam instantaneamente (steps, sem
+   suavização nenhuma) enquanto anda — reforça o passo mecânico que
+   robotAdvance já faz em JS (parar, teleportar um pedaço, parar...). */
+.pm-mascot.pm-species-robot.pm-walking .pm-leg-left {
+  animation: pm-robot-stomp-a 0.32s steps(2, end) infinite;
+}
+.pm-mascot.pm-species-robot.pm-walking .pm-leg-right {
+  animation: pm-robot-stomp-b 0.32s steps(2, end) infinite;
+}
+@keyframes pm-robot-stomp-a {
+  0%, 50%  { transform: translateY(0); }
+  51%, 100% { transform: translateY(-4px); }
+}
+@keyframes pm-robot-stomp-b {
+  0%, 50%  { transform: translateY(-4px); }
+  51%, 100% { transform: translateY(0); }
+}
+/* "falha" elétrica momentânea, só visual (ver scheduleGlitch no JS). */
+.pm-mascot.pm-glitching .pm-svg { animation: pm-glitch 0.22s steps(1, end) 2; }
+@keyframes pm-glitch {
+  0%   { transform: translate(0, 0); filter: none; opacity: 1; }
+  20%  { transform: translate(-3px, 1px); filter: hue-rotate(40deg); }
+  40%  { transform: translate(3px, -1px); }
+  60%  { transform: translate(-2px, 0); opacity: 0.7; }
+  80%  { transform: translate(2px, 1px); }
+  100% { transform: translate(0, 0); filter: none; opacity: 1; }
+}
+/* baby-dino: pulinho mais "fofo" ao andar (bounce maior que o pm-bob
+   padrão do clássico), cauda com balanço parado (JS assume durante o
+   andar — ver babyDinoTailUpdate — daí o :not(.pm-walking) abaixo), e
+   boca abrindo no chilro ocasional (ver scheduleDinoRoar no JS). */
+.pm-mascot.pm-species-baby-dino.pm-walking .pm-torso {
+  animation: pm-dino-bounce 0.3s steps(1, end) infinite;
+}
+@keyframes pm-dino-bounce {
+  0%, 50%  { transform: translateY(0); }
+  51%, 100% { transform: translateY(-10px); }
+}
+.pm-species-baby-dino .pm-tail { transform-box: fill-box; transform-origin: 100% 100%; }
+.pm-mascot.pm-species-baby-dino:not(.pm-walking) .pm-tail {
+  animation: pm-dino-tail-idle 2.4s ease-in-out infinite;
+}
+@keyframes pm-dino-tail-idle {
+  0%, 100% { transform: rotate(-6deg); }
+  50%      { transform: rotate(6deg); }
+}
+.pm-mascot.pm-roaring .pm-mouth { transform: scale(1.3, 2.4) !important; }
 .pm-leg-left, .pm-leg-right { transform-box: fill-box; transform-origin: 50% 0%; }
 /* #18: tom secundário derivado da cor principal, só nas pernas — pra
    não ficar tudo de uma cor lisa só (ver shadeColor() no JS). */
@@ -443,7 +522,11 @@
   50%  { transform: translateX(-4px); }
   100% { transform: translateX(4px); }
 }
-.pm-mascot.pm-walking .pm-torso { animation: pm-bob 0.3s steps(1, end) infinite; }
+/* Só a espécie clássica usa esse bob genérico — outras espécies (ex:
+   square) controlam o próprio transform do corpo via JS a cada quadro,
+   e uma animação CSS corrente sempre ganha de um transform inline, então
+   brigaria com isso se não fosse restrita aqui. */
+.pm-mascot.pm-species-classic.pm-walking .pm-torso { animation: pm-bob 0.3s steps(1, end) infinite; }
 @keyframes pm-bob {
   0%   { transform: translateY(0); }
   50%  { transform: translateY(-3px); }

@@ -90,6 +90,19 @@ momento.
 | `scrollMode` | `"snap" \| "float"` | `"snap"` | Como ele se reacomoda quando o scroll o tira da tela: `"snap"` cai/pula (padrão); `"float"` plana suavemente, sem queda nem giro. |
 | `attentionAlert` | `boolean` | `true` | Enquanto a aba está em segundo plano, pisca o título/favicon da página quando ele tem algo a "dizer" (ex: ao decidir voltar sozinho). |
 | `maxInstances` | `number` | `24` | Instâncias além desse total continuam clicáveis, mas saem da deambulação "de enfeite" (aceno, espelho, folha, etc.), pra páginas com muitos gatilhos não acumularem timers demais. |
+| `species` | `"classic" \| "square"` | `"classic"` | Qual criatura mostrar. Cada uma tem sua própria arte e física de locomoção (ver "Espécies" abaixo); as demais opções (cor, fantasia, humor, fala, som...) continuam valendo pra todas. |
+
+## Espécies
+
+| Espécie | Locomoção |
+|---|---|
+| `classic` | Anda normal, pernas alternando, e pula em arco de um elemento pro outro. |
+| `square` | Um bloco sem pernas — a cada trecho de caminhada, sorteia um jeito diferente de se mover: tomba de lado em saltos de 90°, desliza se achatando/esticando (squash-and-stretch), ou avança aos pulinhos. Entre elementos próximos e no mesmo nível, rola até lá em vez de pular pelo ar; só faz o arco aéreo comum quando a lacuna é grande demais pra rolar. |
+| `circle` | Uma bolinha que rola de verdade — gira continuamente, proporcional à distância andada, igual uma roda. Os olhos nunca giram, sempre retos pro observador. Entre elementos próximos e no mesmo nível, rola até lá; quando a lacuna é grande demais pra rolar, pula pelo ar quicando (3 saltos de altura decrescente, como uma bola de verdade) em vez do arco único e suave do clássico. |
+| `ghost` | Flutua livre pela tela — ignora os elementos-alvo (`landingSelectors`) por completo e vaga por qualquer ponto do viewport visível, sempre com um leve balanço vertical contínuo, nunca andando nem pulando de verdade. Semi-transparente, e a saia ondulada da base balança sozinha o tempo todo, parado ou em movimento. Continua voltando pro gatilho de vez em quando, e ao ser solto depois de arrastado, continua flutuando livre a partir dali. |
+| `magnetic` | Ímã em ferradura com duas carinhas (uma por polo). Anda normal, sem alternância de perna (pernas rígidas). Quando há mais de uma instância na página, de vez em quando é atraído por outra (de qualquer espécie) em vez de ir pra um elemento qualquer; ao chegar perto o bastante de outra instância — por atração ou por acaso — "gruda" ali tremendo de leve por alguns segundos antes de soltar e voltar à patrulha normal. |
+| `robot` | Passos rígidos e secos: para, dá um passo curto e seco, para de novo — nunca anda suave. Não segue o cursor nem olha por conta própria; em vez disso, os olhos varrem de um lado pro outro sozinhos, feito um sensor. De vez em quando trava num "glitch" visual rápido e momentâneo, puramente estético. Moldura (cabeça/corpo) numa cor fixa, igual à cor dos olhos; o resto do corpo continua recolorível normalmente. |
+| `baby-dino` | Filhote de dino de perfil, com cauda fina que balança com atraso (tipo pêndulo) ao andar, e volta a balançar sozinha, devagar, quando parado. Caminha com um pulinho mais pronunciado que o clássico, e cruza qualquer lacuna entre elementos com 2-3 pulinhos pequenos e de altura igual (não um arco único, nem o quique decrescente do `circle`). De vez em quando solta um chilro/rugido fofo, sem motivo aparente. É "carente": acompanha o cursor de mais perto que as outras espécies, de vez em quando mira a patrulha perto de onde o cursor está, e fica triste se ninguém mexer o mouse por um tempo — volta ao normal sozinho assim que o cursor se move de novo. |
 
 ## API
 
