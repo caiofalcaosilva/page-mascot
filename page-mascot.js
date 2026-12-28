@@ -277,10 +277,15 @@
     '<svg class="pm-svg" viewBox="0 0 400 400">' +
     '<g class="pm-torso">' +
     '<rect class="pm-px" x="0" y="0" width="400" height="400"/>' +
+    '<g class="pm-eyebrows">' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="90" y="100" width="70" height="15"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-right" x="240" y="100" width="70" height="15"/>' +
+    "</g>" +
     '<g class="pm-eyes">' +
     '<rect class="pm-eye" x="100" y="125" width="50" height="100"/>' +
     '<rect class="pm-eye" x="250" y="125" width="50" height="100"/>' +
     "</g>" +
+    '<rect class="pm-mouth" x="175" y="260" width="50" height="12"/>' +
     "</g>" +
     "</svg>";
 
@@ -300,10 +305,15 @@
     '<rect class="pm-px" x="50" y="350" width="300" height="25"/>' +
     '<rect class="pm-px" x="100" y="375" width="200" height="25"/>' +
     "</g>" +
+    '<g class="pm-eyebrows">' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="90" y="100" width="70" height="15"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-right" x="240" y="100" width="70" height="15"/>' +
+    "</g>" +
     '<g class="pm-eyes">' +
     '<rect class="pm-eye" x="100" y="125" width="50" height="100"/>' +
     '<rect class="pm-eye" x="250" y="125" width="50" height="100"/>' +
     "</g>" +
+    '<rect class="pm-mouth" x="175" y="260" width="50" height="12"/>' +
     "</g>" +
     "</svg>";
 
@@ -326,12 +336,23 @@
     '<rect class="pm-px" x="80" y="40" width="240" height="40"/>' +
     '<rect class="pm-px" x="40" y="80" width="320" height="80"/>' +
     '<rect class="pm-px" x="80" y="160" width="120" height="120"/>' +
+    // Cobrem exatamente o footprint dos 2 "pm-eye" logo abaixo — sem
+    // isso, o contorno escuro (pm-ghost-outline) aparecia como um
+    // segundo par de olhos fixo assim que o de verdade se movia pra
+    // acompanhar o cursor (ele não cobre mais o buraco que deixa).
+    '<rect class="pm-px" x="200" y="160" width="40" height="120"/>' +
     '<rect class="pm-px" x="240" y="160" width="40" height="120"/>' +
+    '<rect class="pm-px" x="280" y="160" width="40" height="120"/>' +
     '<rect class="pm-px" x="320" y="160" width="40" height="120"/>' +
+    '<g class="pm-eyebrows">' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="195" y="142" width="50" height="14"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-right" x="275" y="142" width="50" height="14"/>' +
+    "</g>" +
     '<g class="pm-eyes">' +
     '<rect class="pm-eye" x="200" y="160" width="40" height="120"/>' +
     '<rect class="pm-eye" x="280" y="160" width="40" height="120"/>' +
     "</g>" +
+    '<rect class="pm-mouth" x="235" y="250" width="50" height="18"/>' +
     "</g>" +
     '<g class="pm-ghost-skirt">' +
     '<rect class="pm-ghost-outline" x="40" y="280" width="360" height="160"/>' +
@@ -353,45 +374,88 @@
   // olhando juntas como se fossem ligadas pelo mesmo campo magnético),
   // barra sólida unindo os dois embaixo, e duas pernas paralelas ocas
   // terminando em 2 pontas de pé.
+  // Grade de pixels fiel a models/magnetic.png (16×16), célula de 25
+  // unidades. Não é uma ferradura só — são 2 "U"s de cabeça pra baixo
+  // encaixados: o MAIOR (colunas 1-14, não chega até o chão) são os
+  // braços; o MENOR (colunas 4-11, uma fileira mais fundo que os braços,
+  // chega até o chão) são as pernas. Cada parte (cabeça esquerda, cabeça
+  // direita, gola/ombro, braço esquerdo, braço direito, perna esquerda,
+  // perna direita) é seu próprio grupo com flutuação independente (ver
+  // .pm-mascot.pm-species-magnetic no CSS) — "flutuando magneticamente
+  // umas nas outras", em vez de um corpo rígido só. Tudo ainda mora
+  // dentro de .pm-torso, que segue cuidando dos estados compartilhados
+  // (dançar, tropeçar, dormir, espiar, bocejar, tremer "grudado").
   var MAGNETIC_SVG =
     '<svg class="pm-svg" viewBox="0 0 400 400">' +
     '<g class="pm-torso">' +
+    '<g class="pm-magnet-head pm-magnet-head-a">' +
     '<rect class="pm-px" x="25" y="0" width="150" height="50"/>' +
-    '<rect class="pm-px" x="225" y="0" width="150" height="50"/>' +
+    // Cobrem o footprint dos 2 "pm-eye" desta cabeça — sem isso, o
+    // espaço ficava transparente assim que os olhos de verdade se
+    // moviam pra acompanhar o cursor, abrindo um buraco.
     '<rect class="pm-px" x="25" y="50" width="25" height="25"/>' +
+    '<rect class="pm-px" x="50" y="50" width="25" height="25"/>' +
     '<rect class="pm-px" x="75" y="50" width="50" height="25"/>' +
+    '<rect class="pm-px" x="125" y="50" width="25" height="25"/>' +
     '<rect class="pm-px" x="150" y="50" width="25" height="25"/>' +
-    '<rect class="pm-px" x="225" y="50" width="25" height="25"/>' +
-    '<rect class="pm-px" x="275" y="50" width="50" height="25"/>' +
-    '<rect class="pm-px" x="350" y="50" width="25" height="25"/>' +
     '<rect class="pm-px" x="25" y="75" width="150" height="75"/>' +
-    '<rect class="pm-px" x="225" y="75" width="150" height="75"/>' +
-    '<rect class="pm-px" x="25" y="175" width="350" height="50"/>' +
-    '<rect class="pm-px" x="25" y="225" width="50" height="25"/>' +
-    '<rect class="pm-px" x="325" y="225" width="50" height="25"/>' +
-    '<rect class="pm-px" x="25" y="250" width="50" height="50"/>' +
-    '<rect class="pm-px" x="100" y="250" width="200" height="50"/>' +
-    '<rect class="pm-px" x="325" y="250" width="50" height="50"/>' +
-    '<rect class="pm-px" x="25" y="300" width="50" height="75"/>' +
-    '<rect class="pm-px" x="100" y="300" width="50" height="75"/>' +
-    '<rect class="pm-px" x="250" y="300" width="50" height="75"/>' +
-    '<rect class="pm-px" x="325" y="300" width="50" height="75"/>' +
-    '<rect class="pm-px" x="100" y="375" width="50" height="25"/>' +
-    '<rect class="pm-px" x="250" y="375" width="50" height="25"/>' +
+    '<g class="pm-eyebrows">' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="45" y="28" width="35" height="14"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-right" x="120" y="28" width="35" height="14"/>' +
+    "</g>" +
     '<g class="pm-eyes">' +
     '<rect class="pm-eye" x="50" y="50" width="25" height="25"/>' +
     '<rect class="pm-eye" x="125" y="50" width="25" height="25"/>' +
+    "</g>" +
+    '<rect class="pm-mouth" x="75" y="90" width="50" height="10"/>' +
+    "</g>" +
+    '<g class="pm-magnet-head pm-magnet-head-b">' +
+    '<rect class="pm-px" x="225" y="0" width="150" height="50"/>' +
+    '<rect class="pm-px" x="225" y="50" width="25" height="25"/>' +
+    '<rect class="pm-px" x="250" y="50" width="25" height="25"/>' +
+    '<rect class="pm-px" x="275" y="50" width="50" height="25"/>' +
+    '<rect class="pm-px" x="325" y="50" width="25" height="25"/>' +
+    '<rect class="pm-px" x="350" y="50" width="25" height="25"/>' +
+    '<rect class="pm-px" x="225" y="75" width="150" height="75"/>' +
+    '<g class="pm-eyebrows">' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="245" y="28" width="35" height="14"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-right" x="320" y="28" width="35" height="14"/>' +
+    "</g>" +
+    '<g class="pm-eyes">' +
     '<rect class="pm-eye" x="250" y="50" width="25" height="25"/>' +
     '<rect class="pm-eye" x="325" y="50" width="25" height="25"/>' +
+    "</g>" +
+    '<rect class="pm-mouth" x="275" y="90" width="50" height="10"/>' +
+    "</g>" +
+    '<g class="pm-collar">' +
+    '<rect class="pm-px" x="25" y="175" width="350" height="50"/>' +
+    "</g>" +
+    '<g class="pm-arm-left">' +
+    '<rect class="pm-px" x="25" y="225" width="50" height="150"/>' +
+    "</g>" +
+    '<g class="pm-arm-right">' +
+    '<rect class="pm-px" x="325" y="225" width="50" height="150"/>' +
+    "</g>" +
+    '<g class="pm-leg-left">' +
+    '<rect class="pm-px" x="100" y="250" width="100" height="50"/>' +
+    '<rect class="pm-px" x="100" y="300" width="50" height="75"/>' +
+    '<rect class="pm-px" x="100" y="375" width="50" height="25"/>' +
+    "</g>" +
+    '<g class="pm-leg-right">' +
+    '<rect class="pm-px" x="200" y="250" width="100" height="50"/>' +
+    '<rect class="pm-px" x="250" y="300" width="50" height="75"/>' +
+    '<rect class="pm-px" x="250" y="375" width="50" height="25"/>' +
     "</g>" +
     "</g>" +
     "</svg>";
 
   // Grade de pixels fiel a models/robot.png (16×16), célula de 25
-  // unidades: cabeça quadrada com moldura preta fixa ("pm-robot-outline",
-  // mesma técnica do ghost — acompanha --pm-eye-color, não --pm-color) +
-  // 2 olhos quadrados, pescoço/corpo com 2 pinos laterais, e 2 pés
-  // separados (um por perna, pra marchar com passos independentes).
+  // unidades: cabeça quadrada com moldura ("pm-robot-outline", recolorível
+  // como um tom mais escuro da cor principal — ver --pm-color-2 no CSS,
+  // não mais presa ao preto) + 2 olhos quadrados, pescoço/corpo com 2
+  // pinos laterais (braços, "pm-arm-left"/"pm-arm-right" — acenam junto
+  // com os outros bichinhos, ver .pm-waving no CSS), e 2 pés separados
+  // (um por perna, pra marchar com passos independentes).
   var ROBOT_SVG =
     '<svg class="pm-svg" viewBox="0 0 400 400">' +
     '<g class="pm-torso">' +
@@ -400,17 +464,31 @@
     '<rect class="pm-robot-outline" x="325" y="25" width="25" height="175"/>' +
     '<rect class="pm-robot-outline" x="50" y="200" width="300" height="25"/>' +
     '<rect class="pm-px" x="75" y="25" width="250" height="75"/>' +
+    '<g class="pm-eyebrows">' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="115" y="76" width="45" height="14"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-right" x="240" y="76" width="45" height="14"/>' +
+    "</g>" +
     '<rect class="pm-px" x="75" y="100" width="50" height="25"/>' +
+    // Cobrem o footprint dos 2 "pm-eye" — sem isso, o contorno
+    // (pm-robot-outline) aparecia como um segundo par de olhos fixo
+    // assim que os de verdade se moviam (seguindo o cursor).
+    '<rect class="pm-px" x="125" y="100" width="25" height="25"/>' +
     '<rect class="pm-px" x="150" y="100" width="100" height="25"/>' +
+    '<rect class="pm-px" x="250" y="100" width="25" height="25"/>' +
     '<rect class="pm-px" x="275" y="100" width="50" height="25"/>' +
     '<rect class="pm-px" x="75" y="125" width="250" height="75"/>' +
     '<g class="pm-eyes">' +
     '<rect class="pm-eye" x="125" y="100" width="25" height="25"/>' +
     '<rect class="pm-eye" x="250" y="100" width="25" height="25"/>' +
     "</g>" +
+    '<rect class="pm-mouth" x="150" y="135" width="100" height="10"/>' +
     '<rect class="pm-robot-outline" x="100" y="225" width="200" height="25"/>' +
-    '<rect class="pm-px" x="75" y="250" width="25" height="100"/>' +
     '<rect class="pm-robot-outline" x="100" y="250" width="200" height="100"/>' +
+    "</g>" +
+    '<g class="pm-arm-left">' +
+    '<rect class="pm-px" x="75" y="250" width="25" height="100"/>' +
+    "</g>" +
+    '<g class="pm-arm-right">' +
     '<rect class="pm-px" x="300" y="250" width="25" height="100"/>' +
     "</g>" +
     '<g class="pm-leg-left">' +
@@ -452,10 +530,27 @@
     '<rect class="pm-px" x="50" y="275" width="225" height="25"/>' +
     '<rect class="pm-px" x="75" y="300" width="175" height="25"/>' +
     '<rect class="pm-px" x="100" y="325" width="150" height="25"/>' +
+    // Cobre o footprint do "pm-eye" — sem isso, o espaço ficava
+    // transparente assim que o olho de verdade se movia (rastreando o
+    // cursor ou no chilro), abrindo um buraco.
+    '<rect class="pm-px" x="200" y="25" width="25" height="25"/>' +
+    // A própria imagem de referência já tem uma boca: um recorte vazio
+    // no contorno sólido, bem na altura do queixo (275,225). Cobrimos
+    // esse recorte com o corpo (senão fica um buraco permanente) e
+    // desenhamos o "pm-mouth" de verdade exatamente ali por cima — em
+    // vez de inventar uma boca solta perto do olho, como antes. Um
+    // pouco mais alta que o recorte original (220-255 em vez de só
+    // 225-250) pra sobrar espaço: a boca "mastiga" sozinha (CSS anima
+    // sua posição Y) e precisa de folga pra subir/descer sem expor o
+    // fundo por baixo.
+    '<rect class="pm-px" x="275" y="220" width="25" height="35"/>' +
+    '<g class="pm-eyebrows">' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="188" y="5" width="48" height="12"/>' +
+    "</g>" +
     '<g class="pm-eyes">' +
     '<rect class="pm-eye" x="200" y="25" width="25" height="25"/>' +
     "</g>" +
-    '<rect class="pm-mouth" x="300" y="90" width="70" height="10"/>' +
+    '<rect class="pm-mouth" x="275" y="225" width="25" height="25"/>' +
     "</g>" +
     '<g class="pm-leg-left">' +
     '<rect class="pm-px" x="100" y="350" width="25" height="25"/>' +
@@ -733,7 +828,20 @@
 
     var bubbleEl = mascot.querySelector(".pm-bubble");
     var mascotSvg = mascot.querySelector(".pm-svg");
-    var eyesGroup = mascot.querySelector(".pm-eyes");
+    // magnetic tem 2 cabeças, cada uma com seu próprio ".pm-eyes" (só os 2
+    // olhos daquela cabeça, pra não estragar a caixa do blink — ver nota
+    // em MAGNETIC_SVG); todo mundo mais tem só 1. setEyesTransform/
+    // setEyesTransition aplicam em todos de uma vez, então olhar pro
+    // cursor/piscar/espiar/dançar continuam idênticos nas duas cabeças
+    // sem nenhuma mudança nesses outros lugares — só idleLookStep() trata
+    // o magnetic diferente, pra cada cabeça vagar sozinha (ver lá).
+    var eyesGroups = mascot.querySelectorAll(".pm-eyes");
+    function setEyesTransform(tr) {
+      for (var i = 0; i < eyesGroups.length; i++) eyesGroups[i].style.transform = tr;
+    }
+    function setEyesTransition(tr) {
+      for (var i = 0; i < eyesGroups.length; i++) eyesGroups[i].style.transition = tr;
+    }
     var speciesTorso = mascot.querySelector(".pm-torso");
     var circleSpinEl = mascot.querySelector(".pm-circle-spin");
     var dinoTailEl = mascot.querySelector(".pm-tail");
@@ -852,7 +960,6 @@
     var lastLandingEl = null; // último elemento escolhido, pra não repetir
     var visitCounts = typeof WeakMap !== "undefined" ? new WeakMap() : null;
     var blinkTimer = null;
-    var robotScanTimer = null;
     var glitchTimer = null;
     var dinoRoarTimer = null;
     var zzzTimer = null;
@@ -1271,25 +1378,25 @@
     }
     function startPeekLook() {
       clearPeekLookTimers();
-      eyesGroup.style.transition = "transform 0.25s ease-out";
+      setEyesTransition("transform 0.25s ease-out");
       peekLookTimers.push(
         setTimeout(function () {
-          eyesGroup.style.transform = "translateX(-30px)";
+          setEyesTransform("translateX(-30px)");
         }, 380)
       );
       peekLookTimers.push(
         setTimeout(function () {
-          eyesGroup.style.transform = "translateX(0)";
+          setEyesTransform("translateX(0)");
         }, 1150)
       );
       peekLookTimers.push(
         setTimeout(function () {
-          eyesGroup.style.transform = "translateX(30px)";
+          setEyesTransform("translateX(30px)");
         }, 1550)
       );
       peekLookTimers.push(
         setTimeout(function () {
-          eyesGroup.style.transform = "translateX(0)";
+          setEyesTransform("translateX(0)");
         }, 2150)
       );
     }
@@ -1315,10 +1422,6 @@
     // parado, olha sozinho pra onde quiser (#2 já cobre humor, aqui é
     // só o rastreamento normal) ----
     function eyeTrackEligible() {
-      // O robot não segue o cursor nem olha por conta própria do jeito
-      // orgânico das outras espécies — os olhos dele vivem num scanner
-      // automático à parte (ver scheduleRobotScan mais abaixo).
-      if (species === "robot") return false;
       return (state === STATE.WALKING || state === STATE.JUMPING || state === STATE.DRAGGING) && !resting;
     }
     var lastMouseX = 0;
@@ -1343,40 +1446,73 @@
       // em ~44px), então "1px" de transform vale só ~0.11px reais — os
       // números precisam ser bem maiores que o efeito final que se quer
       // na tela, e o teto é a margem até os olhos saírem do bloco da
-      // cabeça (~38 unidades de cada lado). Baby-dino é mais "grudento":
-      // acompanha o cursor de mais perto (multiplicador e teto maiores).
-      var trackMul = species === "baby-dino" ? 0.35 : 0.25;
-      var trackCapX = species === "baby-dino" ? 36 : 30;
-      var trackCapY = species === "baby-dino" ? 22 : 18;
-      var ex = clamp((e.clientX - cx) * trackMul, -trackCapX, trackCapX);
+      // cabeça (~38 unidades de cada lado). Baby-dino tem só 1 olho bem
+      // menor que o dos outros, então o teto precisa ser bem mais curto
+      // — do contrário o olho escapava da cabeça e ia parar na borda.
+      var trackMul = species === "baby-dino" ? 0.2 : 0.25;
+      var trackCapX = species === "baby-dino" ? 10 : 30;
+      var trackCapY = species === "baby-dino" ? 7 : 18;
+      // .pm-eyes mora dentro de .pm-svg, e .pm-facing-left vira o .pm-svg
+      // inteiro (scaleX(-1)) — então um translateX calculado em espaço
+      // de tela precisa ser invertido aqui, senão olhando pra esquerda
+      // os olhos andam pro lado errado (o inverso de onde está o mouse).
+      var faceFlip = mascot.classList.contains("pm-facing-left") ? -1 : 1;
+      var ex = clamp((e.clientX - cx) * trackMul, -trackCapX, trackCapX) * faceFlip;
       var ey = clamp((e.clientY - cy) * trackMul, -trackCapY, trackCapY);
-      eyesGroup.style.transition = "none";
-      eyesGroup.style.transform = "translate(" + ex + "px," + ey + "px)";
+      setEyesTransition("none");
+      setEyesTransform("translate(" + ex + "px," + ey + "px)");
       // ---- #9: modo espelho — além dos olhos, o corpo todo acompanha
-      // um pouco o mouse por uns segundos, de vez em quando ----
+      // um pouco o mouse por uns segundos, de vez em quando. Precisa
+      // incluir o flip de direção na mesma string porque um transform
+      // inline sempre ganha da classe CSS (mesmo problema do square,
+      // ver squareFacingTransform) — senão olhando pra esquerda ele
+      // "desvira" por 2.8s enquanto o espelho está ativo.
       if (mirrorActive && state === STATE.WALKING) {
         var mx = clamp((e.clientX - window.innerWidth / 2) * 0.01, -5, 5);
-        mascotSvg.style.transform = "translateX(" + mx + "px)";
+        mascotSvg.style.transform = "scaleX(" + faceFlip + ") translateX(" + mx * faceFlip + "px)";
       }
     }
     document.addEventListener("mousemove", onEyeTrackMouseMove);
 
     // ---- mouse parado: olha sozinho pra onde quiser, de vez em quando ----
+    // #magnetic-olhos-independentes: as 2 cabeças têm cada uma seu próprio
+    // ".pm-eyes" (ver eyesGroups acima) — olhando pro cursor, as duas
+    // recebem o mesmo translate (idêntico, via setEyesTransform) porque é
+    // isso que pedem; só aqui, no "olhar à toa" sem ninguém mexendo o
+    // mouse, cada cabeça tem seu próprio timer/alvo aleatório, pra não
+    // parecerem clones uma da outra o tempo todo.
+    var idleLookTimerB = null;
     function startIdleLook() {
       idleLookActive = true;
       idleLookStep();
+      if (species === "magnetic" && eyesGroups.length > 1) idleLookStepB();
     }
     function stopIdleLook() {
       idleLookActive = false;
       clearTimeout(idleLookTimer);
+      clearTimeout(idleLookTimerB);
     }
     function idleLookStep() {
       if (!idleLookActive) return;
+      var ex = (Math.random() * 2 - 1) * (species === "baby-dino" ? 9 : 30);
+      var ey = (Math.random() * 2 - 1) * (species === "baby-dino" ? 6 : 14);
+      var el = species === "magnetic" ? eyesGroups[0] : null;
+      if (el) {
+        el.style.transition = "transform 0.3s ease-in-out";
+        el.style.transform = "translate(" + ex + "px," + ey + "px)";
+      } else {
+        setEyesTransition("transform 0.3s ease-in-out");
+        setEyesTransform("translate(" + ex + "px," + ey + "px)");
+      }
+      idleLookTimer = setTimeout(idleLookStep, 900 + Math.random() * 1400);
+    }
+    function idleLookStepB() {
+      if (!idleLookActive || !eyesGroups[1]) return;
       var ex = (Math.random() * 2 - 1) * 30;
       var ey = (Math.random() * 2 - 1) * 14;
-      eyesGroup.style.transition = "transform 0.3s ease-in-out";
-      eyesGroup.style.transform = "translate(" + ex + "px," + ey + "px)";
-      idleLookTimer = setTimeout(idleLookStep, 900 + Math.random() * 1400);
+      eyesGroups[1].style.transition = "transform 0.3s ease-in-out";
+      eyesGroups[1].style.transform = "translate(" + ex + "px," + ey + "px)";
+      idleLookTimerB = setTimeout(idleLookStepB, 900 + Math.random() * 1400);
     }
     idleCheckInterval = setInterval(function () {
       if (!eyeTrackEligible()) {
@@ -1430,8 +1566,8 @@
       if (species === "square") squareClearVisual();
       if (species === "baby-dino") babyDinoClearTail();
       mascot.classList.add("pm-resting");
-      eyesGroup.style.transition = "none";
-      eyesGroup.style.transform = "scaleY(0.12)";
+      setEyesTransition("none");
+      setEyesTransform("scaleY(0.12)");
       startZzz();
       emit("sleep", {});
     }
@@ -1440,7 +1576,7 @@
       resting = false;
       stopZzz();
       mascot.classList.remove("pm-resting");
-      eyesGroup.style.transform = "";
+      setEyesTransform("");
       if (state === STATE.WALKING) {
         startPatrolSegment();
         mascot.classList.add("pm-walking");
@@ -1646,10 +1782,7 @@
         scheduleLeaf();
       }
       scheduleBlink();
-      if (species === "robot") {
-        scheduleRobotScan();
-        scheduleGlitch();
-      }
+      if (species === "robot") scheduleGlitch();
       if (species === "baby-dino") scheduleDinoRoar();
     }
 
@@ -1939,17 +2072,65 @@
     var squareTumbleDir = 1;
     var SQUARE_TUMBLE_FLIP_S = 0.26;
     var SQUARE_TUMBLE_PAUSE_S = 0.16;
+    // Ângulo acumulado do cubo, nunca resetado a cada tombo (só quando
+    // uma interrupção de verdade acontece, ver squareClearVisual) — é
+    // isso que faz os 90° de cada tombo emendarem um no outro (0→90→
+    // 180→270→360...) em vez de "despausar" de volta pra 0° toda vez,
+    // o que antes criava um pulo seco e nada fluido a cada passo.
+    var squareRotationDeg = 0;
+    var squareFlipStartDeg = 0;
+    var squareSettleTimer = null;
     function squareBeginSegment() {
       squareStyle = randomFrom(["tumble", "slide", "bounce"]);
       squareElapsed = 0;
       squareTumblePhase = "pause";
       squareTumblePhaseElapsed = 0;
+      clearTimeout(squareSettleTimer);
+      var normalizedDeg = ((squareRotationDeg % 360) + 360) % 360;
+      if (squareStyle !== "tumble" && normalizedDeg !== 0) {
+        // "slide" e "bounce" nunca foram pensados pra um cubo tombado —
+        // ficar deslizando/pulando de lado ou de cabeça pra baixo parece
+        // quebrado. Só o "tumble" carrega a rotação de um passo pro
+        // outro; os outros dois assentam de volta no upright, suave
+        // (sem pulo seco), antes de começar.
+        squareRotationDeg = 0;
+        mascotSvg.style.transition = "transform 0.2s ease-out";
+        mascotSvg.style.transform = squareFacingTransform(0);
+        squareSettleTimer = setTimeout(function () {
+          mascotSvg.style.transition = "";
+        }, 210);
+      } else {
+        mascotSvg.style.transition = "";
+        mascotSvg.style.transform = squareFacingTransform(squareRotationDeg);
+      }
+      speciesTorso.style.transform = "";
+    }
+    // Só pra interrupções de verdade (pulo, queda, dormir, arrasto, modo
+    // foto, dança): aí sim faz sentido voltar pro upright de uma vez,
+    // porque o personagem já vai sumir numa animação bem diferente.
+    function squareClearVisual() {
+      squareRotationDeg = 0;
       mascotSvg.style.transform = "";
       speciesTorso.style.transform = "";
     }
-    function squareClearVisual() {
-      mascotSvg.style.transform = "";
-      speciesTorso.style.transform = "";
+    // Parar de andar (dist<3 no walkStep) é decidido só pela distância em
+    // X — pode acontecer bem no meio de um tombo, com squareRotationDeg
+    // num ângulo torto (ex: 87.7°, não múltiplo de 90). Se um espelhamento
+    // de direção (facing) acontecer depois, nesse ângulo torto, o "flip"
+    // vira um pulo visual de verdade (reflexão não combina com rotação
+    // arbitrária — ver nota de matemática). Por isso, toda vez que para,
+    // arredonda suavemente pro múltiplo de 90 mais próximo antes de poder
+    // virar de direção de novo (mesma técnica do circleSettleFlat).
+    function squareSettleUpright() {
+      var nearest = Math.round(squareRotationDeg / 90) * 90;
+      if (nearest === squareRotationDeg) return;
+      squareRotationDeg = nearest;
+      mascotSvg.style.transition = "transform 0.15s ease-out";
+      mascotSvg.style.transform = squareFacingTransform(squareRotationDeg);
+      clearTimeout(squareSettleTimer);
+      squareSettleTimer = setTimeout(function () {
+        mascotSvg.style.transition = "";
+      }, 160);
     }
     // Os olhos giram junto com o corpo (não se contra-rotacionam), por
     // isso basta girar o .pm-svg inteiro — sem tratamento especial pros
@@ -1966,7 +2147,7 @@
       if (squareStyle === "tumble") {
         if (squareTumblePhase === "pause") {
           pos.y = edge.y;
-          mascotSvg.style.transform = squareFacingTransform(0);
+          mascotSvg.style.transform = squareFacingTransform(squareRotationDeg);
           squareTumblePhaseElapsed += dt;
           if (squareTumblePhaseElapsed >= SQUARE_TUMBLE_PAUSE_S) {
             squareTumblePhase = "flip";
@@ -1974,16 +2155,18 @@
             squareTumbleDir = dir;
             squareTumbleStepX0 = pos.x;
             squareTumbleStepSize = Math.min(size, dist);
+            squareFlipStartDeg = squareRotationDeg;
           }
         } else {
           squareTumblePhaseElapsed += dt;
           var tt = clamp(squareTumblePhaseElapsed / SQUARE_TUMBLE_FLIP_S, 0, 1);
-          var deg = squareTumbleDir * tt * 90;
+          var deg = squareFlipStartDeg + squareTumbleDir * tt * 90;
           var lift = Math.sin(tt * Math.PI) * size * 0.14;
           pos.x = squareTumbleStepX0 + squareTumbleDir * tt * squareTumbleStepSize;
           pos.y = edge.y - lift;
           mascotSvg.style.transform = squareFacingTransform(deg);
           if (tt >= 1) {
+            squareRotationDeg = squareFlipStartDeg + squareTumbleDir * 90;
             squareTumblePhase = "pause";
             squareTumblePhaseElapsed = 0;
           }
@@ -2010,9 +2193,27 @@
     // (.pm-circle-spin) gira — os olhos (.pm-eyes, fora dessa camada)
     // ficam sempre retos pro observador, sem contra-rotação nenhuma. ----
     var circleRotationDeg = 0;
+    var circleSettleTimer = null;
     function spinByDelta(dxMove) {
       circleRotationDeg += (dxMove / (size / 2)) * (180 / Math.PI);
       if (circleSpinEl) circleSpinEl.style.transform = "rotate(" + circleRotationDeg + "deg)";
+    }
+    // Ao parar de rolar, assenta suavemente no múltiplo de 90° mais perto
+    // (o disco é um octógono por retângulos, não um círculo de verdade —
+    // uma aresta "chata" alinhada ao eixo garante o mesmo contato com o
+    // chão sempre; parado num ângulo qualquer, os "cantos" do octógono
+    // alcançam um pouco mais longe que as arestas e ele podia assentar
+    // uns pixels fora do lugar). A transição CSS curta também deixa a
+    // parada mais fluida em vez de simplesmente travar onde estava.
+    function circleSettleFlat() {
+      if (!circleSpinEl) return;
+      circleRotationDeg = Math.round(circleRotationDeg / 90) * 90;
+      circleSpinEl.style.transition = "transform 0.22s ease-out";
+      circleSpinEl.style.transform = "rotate(" + circleRotationDeg + "deg)";
+      clearTimeout(circleSettleTimer);
+      circleSettleTimer = setTimeout(function () {
+        if (circleSpinEl) circleSpinEl.style.transition = "";
+      }, 230);
     }
     function circleAdvance(dx, dist, dt) {
       var move = (dx > 0 ? 1 : -1) * SPEED * dt;
@@ -2078,17 +2279,17 @@
     // mais longo que a pausa normal de patrulha.
     function startReadingPause() {
       mascot.classList.add("pm-reading");
-      eyesGroup.style.transition = "transform 0.4s ease-in-out";
+      setEyesTransition("transform 0.4s ease-in-out");
       var step = 0;
       var readStep = function () {
         if (!mascot.classList.contains("pm-reading")) return;
-        eyesGroup.style.transform = "translateX(" + (step % 2 === 0 ? 22 : -22) + "px)";
+        setEyesTransform("translateX(" + (step % 2 === 0 ? 22 : -22) + "px)");
         step++;
         if (step < 5) {
           setTimeout(readStep, 420);
         } else {
           mascot.classList.remove("pm-reading");
-          eyesGroup.style.transform = "";
+          setEyesTransform("");
           patrolTimer = setTimeout(function () {
             if (state !== STATE.WALKING || resting) return;
             startPatrolSegment();
@@ -2117,8 +2318,25 @@
       var dist = Math.abs(dx);
 
       if (dist < 3) {
+        // Encaixa exatamente na posição final (em vez de deixar como
+        // ficou no último frame de movimento) — algumas espécies
+        // calculam pos.y em função do tempo decorrido, não da distância
+        // restante (o pulinho do "bounce" do square, por exemplo), então
+        // podiam parar no meio de um salto, uns pixels acima do chão
+        // certo. O ghost fica de fora de propósito: ele continua
+        // boiando mesmo parado (ver ghostAdvance).
+        pos.x = target.x;
+        if (species !== "ghost") pos.y = edge.y;
+        applyPos();
         mascot.classList.remove("pm-walking");
-        if (species === "square") squareClearVisual();
+        // Só limpa o esticão do "slide" aqui — a rotação do tombo
+        // (squareRotationDeg) continua de onde parou, pra não dar aquele
+        // pulo seco de volta pro upright a cada pausa entre passos.
+        if (species === "square") {
+          speciesTorso.style.transform = "";
+          squareSettleUpright();
+        }
+        if (species === "circle") circleSettleFlat();
         if (species === "baby-dino") babyDinoClearTail();
         // #20: se o lugar onde parou tem bastante texto, às vezes ele
         // para mais um pouco "lendo" em vez da pausa padrão.
@@ -2161,7 +2379,13 @@
         return;
       }
 
-      faceTowards(dx);
+      // Trava a direção durante o tombo do square: virar no meio de uma
+      // rotação em andamento é um espelhamento que nenhuma rotação pura
+      // consegue disfarçar (vira um pulo visual) — só reavalia pra onde
+      // ele está olhando na pausa entre um tombo e outro.
+      if (!(species === "square" && squareStyle === "tumble" && squareTumblePhase === "flip")) {
+        faceTowards(dx);
+      }
       advanceGroundMove(dx, dist, dt);
       applyPos();
       updateDebug();
@@ -2502,13 +2726,19 @@
       var dx = edgeX - pos.x;
       var dist = Math.abs(dx);
       if (dist < 3) {
+        pos.x = edgeX;
+        if (species !== "ghost") pos.y = edge.y;
+        applyPos();
         mascot.classList.remove("pm-walking");
         if (species === "square") squareClearVisual();
+        if (species === "circle") circleSettleFlat();
         if (species === "baby-dino") babyDinoClearTail();
         performEdgePeek();
         return;
       }
-      faceTowards(dx);
+      if (!(species === "square" && squareStyle === "tumble" && squareTumblePhase === "flip")) {
+        faceTowards(dx);
+      }
       advanceGroundMove(dx, dist, dt);
       applyPos();
       updateDebug();
@@ -2545,20 +2775,8 @@
       }, 2500 + Math.random() * 4000);
     }
 
-    // ---- robot: olhos varrem de um lado pro outro sozinhos (sensor de
-    // verdade, não olhar orgânico) + "glitch" visual ocasional ----
-    var robotScanDir = 1;
-    function scheduleRobotScan() {
-      clearTimeout(robotScanTimer);
-      robotScanTimer = setTimeout(function () {
-        if (state !== STATE.HIDDEN && state !== STATE.PEEKING && !resting) {
-          robotScanDir *= -1;
-          eyesGroup.style.transition = "transform 0.6s ease-in-out";
-          eyesGroup.style.transform = "translateX(" + robotScanDir * 28 + "px)";
-        }
-        scheduleRobotScan();
-      }, 650 + Math.random() * 250);
-    }
+    // ---- robot: "glitch" visual ocasional (os olhos agora seguem o
+    // cursor/olham ocioso igual as outras espécies — ver eyeTrackEligible) ----
     function scheduleGlitch() {
       clearTimeout(glitchTimer);
       glitchTimer = setTimeout(function () {
@@ -2752,8 +2970,8 @@
       state = STATE.HIDDEN;
       lastHiddenAt = performance.now();
       mascotSvg.style.transform = "";
-      eyesGroup.style.transition = "";
-      eyesGroup.style.transform = "";
+      setEyesTransition("");
+      setEyesTransform("");
       mascot.style.left = "";
       mascot.style.top = "";
       mascot.style.bottom = "";
@@ -3215,7 +3433,6 @@
         clearTimeout(musicTimer);
         clearTimeout(idleLookTimer);
         clearTimeout(blinkTimer);
-        clearTimeout(robotScanTimer);
         clearTimeout(glitchTimer);
         clearTimeout(dinoRoarTimer);
         clearTimeout(zzzTimer);
