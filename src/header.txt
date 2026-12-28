@@ -1,0 +1,22 @@
+/*
+  page-mascot — um bichinho pixelado que mora atrás de um elemento
+  qualquer da sua página (uma foto, uma logo, um botão — você escolhe),
+  espia de tempos em tempos e, se clicado, sai pra passear pelas bordas
+  dos elementos da página, até resolver voltar sozinho ou ser chamado
+  de volta. Zero dependências, nenhum arquivo de áudio/imagem externo
+  (o som é sintetizado na hora via Web Audio API) — só estes dois
+  arquivos (.css + .js), sem build step.
+
+  Uso mínimo:
+    <link rel="stylesheet" href="page-mascot.css">
+    <script src="page-mascot.js" defer></script>
+    <img id="minha-foto" src="...">
+    <script>
+      PageMascot.init({ trigger: "#minha-foto" });
+    </script>
+
+  Ou, sem nenhuma linha de JS extra, marque o elemento direto no HTML:
+    <img src="..." data-page-mascot>
+
+  Veja o README.md para a lista completa de opções.
+*/

@@ -7,6 +7,9 @@
   "unpkg": "page-mascot.js",
   "types": "page-mascot.d.ts",
   "style": "page-mascot.css",
+  "scripts": {
+    "build": "node build.js"
+  },
   "files": [
     "page-mascot.js",
     "page-mascot.esm.js",
