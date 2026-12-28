@@ -1199,6 +1199,53 @@
   }
 
 
+  // ---- #11/#2: expressões (boca) e o acúmulo de "saco cheio" de quem
+  // é cutucado demais, rápido demais. Isolado do resto do createMascot()
+  // porque é puro estado de humor, sem depender de locomoção, áudio ou
+  // balão de fala — só precisa do próprio elemento do mascote. ----
+  function createMoodController(deps) {
+    var mascot = deps.mascot;
+
+    var pokeTimestamps = [];
+    var annoyedTimer = null;
+
+    function setMouth(mood) {
+      mascot.classList.remove("pm-mood-happy", "pm-mood-sad", "pm-mood-surprised");
+      if (mood && mood !== "neutral") mascot.classList.add("pm-mood-" + mood);
+    }
+
+    // ---- #2: fica "de saco cheio" se cutucado demais, rápido demais ----
+    function registerPoke() {
+      var now = performance.now();
+      pokeTimestamps.push(now);
+      pokeTimestamps = pokeTimestamps.filter(function (ts) {
+        return now - ts < 8000;
+      });
+      if (pokeTimestamps.length >= 3) {
+        mascot.classList.add("pm-annoyed");
+        setMouth("sad");
+        clearTimeout(annoyedTimer);
+        annoyedTimer = setTimeout(function () {
+          mascot.classList.remove("pm-annoyed");
+          setMouth("neutral");
+        }, 4000);
+        return true;
+      }
+      setMouth("surprised");
+      setTimeout(function () {
+        if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+      }, 500);
+      return false;
+    }
+
+    function destroy() {
+      clearTimeout(annoyedTimer);
+    }
+
+    return { setMouth: setMouth, registerPoke: registerPoke, destroy: destroy };
+  }
+
+
 
   function createMascot(triggers, opts) {
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -1411,7 +1458,6 @@
       var homesickTimer = null;
       var mirrorTimer = null;
       var edgePeekTimer = null;
-      var annoyedTimer = null;
       var footstepTimer = null;
       var restingWatchdog = null;
       var greetCheckTimer = null;
@@ -1638,36 +1684,11 @@
         attentionAlert: attentionAlert,
       });
 
-      // ---- #11: expressões (boca) ----
-      function setMouth(mood) {
-        mascot.classList.remove("pm-mood-happy", "pm-mood-sad", "pm-mood-surprised");
-        if (mood && mood !== "neutral") mascot.classList.add("pm-mood-" + mood);
-      }
-
-      // ---- #2: fica "de saco cheio" se cutucado demais, rápido demais ----
-      var pokeTimestamps = [];
-      function registerPoke() {
-        var now = performance.now();
-        pokeTimestamps.push(now);
-        pokeTimestamps = pokeTimestamps.filter(function (ts) {
-          return now - ts < 8000;
-        });
-        if (pokeTimestamps.length >= 3) {
-          mascot.classList.add("pm-annoyed");
-          setMouth("sad");
-          clearTimeout(annoyedTimer);
-          annoyedTimer = setTimeout(function () {
-            mascot.classList.remove("pm-annoyed");
-            setMouth("neutral");
-          }, 4000);
-          return true;
-        }
-        setMouth("surprised");
-        setTimeout(function () {
-          if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-        }, 500);
-        return false;
-      }
+      // ---- #11/#2: expressões (boca) e "saco cheio" de cutucada:
+      // isolado em mood.js ----
+      var mood = createMoodController({ mascot: mascot });
+      var setMouth = mood.setMouth;
+      var registerPoke = mood.registerPoke;
 
       // ---- partículas da explosão de saída ----
       function spawnParticles(x, y) {
@@ -3773,7 +3794,7 @@
           clearTimeout(homesickTimer);
           clearTimeout(mirrorTimer);
           clearTimeout(edgePeekTimer);
-          clearTimeout(annoyedTimer);
+          mood.destroy();
           audio.stopMusic();
           clearTimeout(idleLookTimer);
           clearTimeout(blinkTimer);

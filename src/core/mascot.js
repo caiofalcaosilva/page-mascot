@@ -5,6 +5,7 @@ import { requestAttention } from "../features/attention.js";
 import { resolveEl, wrapAnchor, elVisible } from "../utils/dom.js";
 import { createAudioEngine } from "./audio.js";
 import { createBubbleQueue } from "./bubble.js";
+import { createMoodController } from "./mood.js";
 
 export function createMascot(triggers, opts) {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -217,7 +218,6 @@ export function createMascot(triggers, opts) {
     var homesickTimer = null;
     var mirrorTimer = null;
     var edgePeekTimer = null;
-    var annoyedTimer = null;
     var footstepTimer = null;
     var restingWatchdog = null;
     var greetCheckTimer = null;
@@ -444,36 +444,11 @@ export function createMascot(triggers, opts) {
       attentionAlert: attentionAlert,
     });
 
-    // ---- #11: expressões (boca) ----
-    function setMouth(mood) {
-      mascot.classList.remove("pm-mood-happy", "pm-mood-sad", "pm-mood-surprised");
-      if (mood && mood !== "neutral") mascot.classList.add("pm-mood-" + mood);
-    }
-
-    // ---- #2: fica "de saco cheio" se cutucado demais, rápido demais ----
-    var pokeTimestamps = [];
-    function registerPoke() {
-      var now = performance.now();
-      pokeTimestamps.push(now);
-      pokeTimestamps = pokeTimestamps.filter(function (ts) {
-        return now - ts < 8000;
-      });
-      if (pokeTimestamps.length >= 3) {
-        mascot.classList.add("pm-annoyed");
-        setMouth("sad");
-        clearTimeout(annoyedTimer);
-        annoyedTimer = setTimeout(function () {
-          mascot.classList.remove("pm-annoyed");
-          setMouth("neutral");
-        }, 4000);
-        return true;
-      }
-      setMouth("surprised");
-      setTimeout(function () {
-        if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-      }, 500);
-      return false;
-    }
+    // ---- #11/#2: expressões (boca) e "saco cheio" de cutucada:
+    // isolado em mood.js ----
+    var mood = createMoodController({ mascot: mascot });
+    var setMouth = mood.setMouth;
+    var registerPoke = mood.registerPoke;
 
     // ---- partículas da explosão de saída ----
     function spawnParticles(x, y) {
@@ -2579,7 +2554,7 @@ export function createMascot(triggers, opts) {
         clearTimeout(homesickTimer);
         clearTimeout(mirrorTimer);
         clearTimeout(edgePeekTimer);
-        clearTimeout(annoyedTimer);
+        mood.destroy();
         audio.stopMusic();
         clearTimeout(idleLookTimer);
         clearTimeout(blinkTimer);
