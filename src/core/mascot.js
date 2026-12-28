@@ -6,6 +6,7 @@ import { resolveEl, wrapAnchor, elVisible } from "../utils/dom.js";
 import { createAudioEngine } from "./audio.js";
 import { createBubbleQueue } from "./bubble.js";
 import { createMoodController } from "./mood.js";
+import { createSpeciesMovement } from "./species-movement.js";
 
 export function createMascot(triggers, opts) {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -1119,52 +1120,39 @@ export function createMascot(triggers, opts) {
       debugLabelEl.textContent = "state:" + state;
     }
 
-    // ---- locomoção "própria" por espécie ----
-    // Ponto único que decide como a posição avança a cada quadro andado.
-    // Pro bichinho clássico, continua sendo a reta de sempre (velocidade
-    // constante); outras espécies plugam seu próprio jeito de andar
-    // aqui, sem precisar duplicar o resto do laço (pausas, tropeço,
-    // "lendo", decisão de pular etc., que continuam os mesmos pra todo
-    // mundo).
-    function advanceGroundMove(dx, dist, dt) {
-      if (species === "square") {
-        squareAdvance(dx, dist, dt);
-        return;
-      }
-      if (species === "circle") {
-        circleAdvance(dx, dist, dt);
-        return;
-      }
-      if (species === "ghost") {
-        ghostAdvance(dx, dist, dt);
-        return;
-      }
-      if (species === "robot") {
-        robotAdvance(dx, dist, dt);
-        return;
-      }
-      pos.x += (dx / dist) * SPEED * dt;
-      pos.y = edge.y;
-      if (species === "baby-dino") babyDinoTailUpdate(dx, dt);
-    }
-    // Cauda do baby-dino: balança com atraso tipo pêndulo, reagindo à
-    // direção do movimento (não é física de verdade, só uma interpolação
-    // suave em direção a um ângulo-alvo — mesmo espírito das outras
-    // "físicas" do pacote). Só atua achando um ângulo-alvo oposto à
-    // direção andada; a volta ao repouso é a animação CSS idle (ver
-    // pm-dino-tail-idle), que assume assim que .pm-walking sai da classe.
-    var dinoTailAngle = 0;
-    function babyDinoTailUpdate(dx, dt) {
-      if (!dinoTailEl) return;
-      var targetAngle = dx > 0 ? -16 : 16;
-      dinoTailAngle += (targetAngle - dinoTailAngle) * Math.min(1, dt * 6);
-      dinoTailEl.style.transform = "rotate(" + dinoTailAngle.toFixed(2) + "deg)";
-    }
-    function babyDinoClearTail() {
-      if (!dinoTailEl) return;
-      dinoTailAngle = 0;
-      dinoTailEl.style.transform = "";
-    }
+    // ---- locomoção "própria" por espécie: isolada em
+    // species-movement.js (só "como esta espécie anda", nunca o laço
+    // principal, que fica em mascot.js por compartilhar state/edge/
+    // rafId com drag, modo foto, volta pra casa etc.) ----
+    var speciesMove = createSpeciesMovement({
+      mascot: mascot,
+      mascotSvg: mascotSvg,
+      speciesTorso: speciesTorso,
+      dinoTailEl: dinoTailEl,
+      circleSpinEl: circleSpinEl,
+      species: species,
+      speciesDef: speciesDef,
+      pos: pos,
+      getSize: function () {
+        return size;
+      },
+      getSpeed: function () {
+        return SPEED;
+      },
+      getEdgeY: function () {
+        return edge.y;
+      },
+    });
+    var advanceGroundMove = speciesMove.advance;
+    var canRollAcross = speciesMove.canRollAcross;
+    var squareBeginSegment = speciesMove.squareBeginSegment;
+    var squareClearVisual = speciesMove.squareClearVisual;
+    var squareSettleUpright = speciesMove.squareSettleUpright;
+    var circleSettleFlat = speciesMove.circleSettleFlat;
+    var spinByDelta = speciesMove.spinByDelta;
+    var robotBeginSegment = speciesMove.robotBeginSegment;
+    var babyDinoClearTail = speciesMove.babyDinoClearTail;
+
     // Começa um novo trecho de caminhada dentro da borda atual — ponto
     // único usado por todo lugar que retoma a patrulha (acordar, voltar
     // de uma pausa, pousar de um pulo, etc.), pra cada espécie poder
@@ -1173,226 +1161,6 @@ export function createMascot(triggers, opts) {
       if (species === "square") squareBeginSegment();
       if (species === "robot") robotBeginSegment();
       target = pickWaypointInEdge();
-    }
-    // #rola-ou-pula: decide se uma troca de elemento pode ser feita
-    // rolando no chão (só pra espécies com roll:true, lacuna pequena e
-    // no mesmo nível) em vez do arco aéreo comum.
-    function canRollAcross(fromX, fromY, dest) {
-      // O ghost nunca "pula" de um elemento pro outro — ele flutua livre
-      // por qualquer ponto da tela, então toda troca de alvo continua
-      // dentro do próprio WALKING/ghostAdvance (ver mais abaixo), nunca
-      // vira um arco aéreo de verdade.
-      if (species === "ghost") return true;
-      if (!speciesDef.roll) return false;
-      return Math.abs(dest.y - fromY) < 40 && Math.abs(dest.x - fromX) < size * 5;
-    }
-
-    // ---- "square": sorteia um estilo de locomoção (tombo, deslize com
-    // squash-and-stretch, ou pulinhos) a cada novo trecho de caminhada ----
-    var squareStyle = null;
-    var squareElapsed = 0;
-    var squareTumblePhase = "pause"; // "pause" | "flip"
-    var squareTumblePhaseElapsed = 0;
-    var squareTumbleStepX0 = 0;
-    var squareTumbleStepSize = 0;
-    var squareTumbleDir = 1;
-    var SQUARE_TUMBLE_FLIP_S = 0.26;
-    var SQUARE_TUMBLE_PAUSE_S = 0.16;
-    // Ângulo acumulado do cubo, nunca resetado a cada tombo (só quando
-    // uma interrupção de verdade acontece, ver squareClearVisual) — é
-    // isso que faz os 90° de cada tombo emendarem um no outro (0→90→
-    // 180→270→360...) em vez de "despausar" de volta pra 0° toda vez,
-    // o que antes criava um pulo seco e nada fluido a cada passo.
-    var squareRotationDeg = 0;
-    var squareFlipStartDeg = 0;
-    var squareSettleTimer = null;
-    function squareBeginSegment() {
-      squareStyle = randomFrom(["tumble", "slide", "bounce"]);
-      squareElapsed = 0;
-      squareTumblePhase = "pause";
-      squareTumblePhaseElapsed = 0;
-      clearTimeout(squareSettleTimer);
-      var normalizedDeg = ((squareRotationDeg % 360) + 360) % 360;
-      if (squareStyle !== "tumble" && normalizedDeg !== 0) {
-        // "slide" e "bounce" nunca foram pensados pra um cubo tombado —
-        // ficar deslizando/pulando de lado ou de cabeça pra baixo parece
-        // quebrado. Só o "tumble" carrega a rotação de um passo pro
-        // outro; os outros dois assentam de volta no upright, suave
-        // (sem pulo seco), antes de começar.
-        squareRotationDeg = 0;
-        mascotSvg.style.transition = "transform 0.2s ease-out";
-        mascotSvg.style.transform = squareFacingTransform(0);
-        squareSettleTimer = setTimeout(function () {
-          mascotSvg.style.transition = "";
-        }, 210);
-      } else {
-        mascotSvg.style.transition = "";
-        mascotSvg.style.transform = squareFacingTransform(squareRotationDeg);
-      }
-      speciesTorso.style.transform = "";
-    }
-    // Só pra interrupções de verdade (pulo, queda, dormir, arrasto, modo
-    // foto, dança): aí sim faz sentido voltar pro upright de uma vez,
-    // porque o personagem já vai sumir numa animação bem diferente.
-    function squareClearVisual() {
-      squareRotationDeg = 0;
-      mascotSvg.style.transform = "";
-      speciesTorso.style.transform = "";
-    }
-    // Parar de andar (dist<3 no walkStep) é decidido só pela distância em
-    // X — pode acontecer bem no meio de um tombo, com squareRotationDeg
-    // num ângulo torto (ex: 87.7°, não múltiplo de 90). Se um espelhamento
-    // de direção (facing) acontecer depois, nesse ângulo torto, o "flip"
-    // vira um pulo visual de verdade (reflexão não combina com rotação
-    // arbitrária — ver nota de matemática). Por isso, toda vez que para,
-    // arredonda suavemente pro múltiplo de 90 mais próximo antes de poder
-    // virar de direção de novo (mesma técnica do circleSettleFlat).
-    function squareSettleUpright() {
-      var nearest = Math.round(squareRotationDeg / 90) * 90;
-      if (nearest === squareRotationDeg) return;
-      squareRotationDeg = nearest;
-      mascotSvg.style.transition = "transform 0.15s ease-out";
-      mascotSvg.style.transform = squareFacingTransform(squareRotationDeg);
-      clearTimeout(squareSettleTimer);
-      squareSettleTimer = setTimeout(function () {
-        mascotSvg.style.transition = "";
-      }, 160);
-    }
-    // Os olhos giram junto com o corpo (não se contra-rotacionam), por
-    // isso basta girar o .pm-svg inteiro — sem tratamento especial pros
-    // olhos. O flip de direção (scaleX, normalmente por CSS via
-    // .pm-facing-left) precisa entrar nessa mesma string porque um
-    // transform inline sempre ganha da classe CSS.
-    function squareFacingTransform(deg) {
-      var flip = mascot.classList.contains("pm-facing-left") ? -1 : 1;
-      return "scaleX(" + flip + ") rotate(" + deg + "deg)";
-    }
-    function squareAdvance(dx, dist, dt) {
-      var dir = dx > 0 ? 1 : -1;
-      squareElapsed += dt;
-      if (squareStyle === "tumble") {
-        if (squareTumblePhase === "pause") {
-          pos.y = edge.y;
-          mascotSvg.style.transform = squareFacingTransform(squareRotationDeg);
-          squareTumblePhaseElapsed += dt;
-          if (squareTumblePhaseElapsed >= SQUARE_TUMBLE_PAUSE_S) {
-            squareTumblePhase = "flip";
-            squareTumblePhaseElapsed = 0;
-            squareTumbleDir = dir;
-            squareTumbleStepX0 = pos.x;
-            squareTumbleStepSize = Math.min(size, dist);
-            squareFlipStartDeg = squareRotationDeg;
-          }
-        } else {
-          squareTumblePhaseElapsed += dt;
-          var tt = clamp(squareTumblePhaseElapsed / SQUARE_TUMBLE_FLIP_S, 0, 1);
-          var deg = squareFlipStartDeg + squareTumbleDir * tt * 90;
-          var lift = Math.sin(tt * Math.PI) * size * 0.14;
-          pos.x = squareTumbleStepX0 + squareTumbleDir * tt * squareTumbleStepSize;
-          pos.y = edge.y - lift;
-          mascotSvg.style.transform = squareFacingTransform(deg);
-          if (tt >= 1) {
-            squareRotationDeg = squareFlipStartDeg + squareTumbleDir * 90;
-            squareTumblePhase = "pause";
-            squareTumblePhaseElapsed = 0;
-          }
-        }
-        return;
-      }
-      if (squareStyle === "bounce") {
-        pos.x += dir * SPEED * 0.85 * dt;
-        var hopT = (squareElapsed % 0.36) / 0.36;
-        pos.y = edge.y - Math.abs(Math.sin(hopT * Math.PI)) * size * 0.22;
-      } else {
-        // "slide": squash-and-stretch ancorado na base (ver
-        // transform-origin de .pm-torso no CSS) — sem rotação nem salto.
-        pos.x += dir * SPEED * dt;
-        pos.y = edge.y;
-        var cycleT = (squareElapsed % 0.5) / 0.5;
-        var squash = Math.sin(cycleT * Math.PI * 2);
-        speciesTorso.style.transform = "scale(" + (1 + squash * 0.18) + "," + (1 - squash * 0.18) + ")";
-      }
-    }
-
-    // ---- "circle": gira continuamente proporcional à distância andada,
-    // feito rodinha de verdade (ângulo = distância / raio). Só o disco
-    // (.pm-circle-spin) gira — os olhos (.pm-eyes, fora dessa camada)
-    // ficam sempre retos pro observador, sem contra-rotação nenhuma. ----
-    var circleRotationDeg = 0;
-    var circleSettleTimer = null;
-    function spinByDelta(dxMove) {
-      circleRotationDeg += (dxMove / (size / 2)) * (180 / Math.PI);
-      if (circleSpinEl) circleSpinEl.style.transform = "rotate(" + circleRotationDeg + "deg)";
-    }
-    // Ao parar de rolar, assenta suavemente no múltiplo de 90° mais perto
-    // (o disco é um octógono por retângulos, não um círculo de verdade —
-    // uma aresta "chata" alinhada ao eixo garante o mesmo contato com o
-    // chão sempre; parado num ângulo qualquer, os "cantos" do octógono
-    // alcançam um pouco mais longe que as arestas e ele podia assentar
-    // uns pixels fora do lugar). A transição CSS curta também deixa a
-    // parada mais fluida em vez de simplesmente travar onde estava.
-    function circleSettleFlat() {
-      if (!circleSpinEl) return;
-      circleRotationDeg = Math.round(circleRotationDeg / 90) * 90;
-      circleSpinEl.style.transition = "transform 0.22s ease-out";
-      circleSpinEl.style.transform = "rotate(" + circleRotationDeg + "deg)";
-      clearTimeout(circleSettleTimer);
-      circleSettleTimer = setTimeout(function () {
-        if (circleSpinEl) circleSpinEl.style.transition = "";
-      }, 230);
-    }
-    function circleAdvance(dx, dist, dt) {
-      var move = (dx > 0 ? 1 : -1) * SPEED * dt;
-      pos.x += move;
-      pos.y = edge.y;
-      spinByDelta(move);
-    }
-
-    // ---- "ghost": desliza mais devagar (efeito flutuante) e soma um
-    // balanço vertical senoidal contínuo em cima de edge.y — nunca gruda
-    // numa linha fixa feito os outros, mesmo parado o bob não para
-    // (ver walkStep: o "dist < 3" que encerra o trecho olha só a
-    // distância em X, então o bob em Y não atrapalha a chegada). ----
-    var ghostBobPhase = 0;
-    function ghostAdvance(dx, dist, dt) {
-      pos.x += (dx > 0 ? 1 : -1) * SPEED * 0.7 * dt;
-      ghostBobPhase += dt;
-      pos.y = edge.y + Math.sin(ghostBobPhase * 2.2) * size * 0.12;
-    }
-
-    // ---- "robot": passos discretos e secos — para (pausa) num ponto
-    // fixo, dá um "passo" rápido (teleporta um pedaço curto), para de
-    // novo — nada de deslizar suave feito as outras espécies. ----
-    var robotStepPhase = "pause";
-    var robotStepElapsed = 0;
-    var robotStepX0 = 0;
-    var robotStepDir = 1;
-    var robotStepSize = 0;
-    var ROBOT_PAUSE_S = 0.2;
-    var ROBOT_STEP_S = 0.12;
-    function robotBeginSegment() {
-      robotStepPhase = "pause";
-      robotStepElapsed = 0;
-    }
-    function robotAdvance(dx, dist, dt) {
-      pos.y = edge.y;
-      robotStepElapsed += dt;
-      if (robotStepPhase === "pause") {
-        if (robotStepElapsed >= ROBOT_PAUSE_S) {
-          robotStepPhase = "step";
-          robotStepElapsed = 0;
-          robotStepDir = dx > 0 ? 1 : -1;
-          robotStepX0 = pos.x;
-          robotStepSize = Math.min(size * 0.4, dist);
-        }
-      } else {
-        var tt = clamp(robotStepElapsed / ROBOT_STEP_S, 0, 1);
-        pos.x = robotStepX0 + robotStepDir * tt * robotStepSize;
-        if (tt >= 1) {
-          robotStepPhase = "pause";
-          robotStepElapsed = 0;
-        }
-      }
     }
 
     // ---- andar pela borda atual (linear, velocidade constante) ----
@@ -1509,7 +1277,7 @@ export function createMascot(triggers, opts) {
       // rotação em andamento é um espelhamento que nenhuma rotação pura
       // consegue disfarçar (vira um pulo visual) — só reavalia pra onde
       // ele está olhando na pausa entre um tombo e outro.
-      if (!(species === "square" && squareStyle === "tumble" && squareTumblePhase === "flip")) {
+      if (!speciesMove.isSquareTumbleFlip()) {
         faceTowards(dx);
       }
       advanceGroundMove(dx, dist, dt);
@@ -1862,7 +1630,7 @@ export function createMascot(triggers, opts) {
         performEdgePeek();
         return;
       }
-      if (!(species === "square" && squareStyle === "tumble" && squareTumblePhase === "flip")) {
+      if (!speciesMove.isSquareTumbleFlip()) {
         faceTowards(dx);
       }
       advanceGroundMove(dx, dist, dt);
