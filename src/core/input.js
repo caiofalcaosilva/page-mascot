@@ -28,6 +28,7 @@ export function createInputHandling(deps) {
   var touchMouseActivity = deps.touchMouseActivity;
   var resetPatrolCount = deps.resetPatrolCount;
   var startJumpTo = deps.startJumpTo;
+  var startThrow = deps.startThrow;
   var pickNearestTarget = deps.pickNearestTarget;
   var startPatrolSegment = deps.startPatrolSegment;
   var startLoop = deps.startLoop;
@@ -50,6 +51,29 @@ export function createInputHandling(deps) {
   var pettingNow = false;
   var pressTimer = null;
   var lastClickAt = 0;
+
+  // ---- #física-de-arremesso: só as últimas amostras (dentro de uma
+  // janela bem curta) contam pra velocidade de soltura — um dedo/mouse
+  // que andou rápido e parou um instante antes de soltar não deve
+  // "herdar" a velocidade antiga do meio do arrasto. ----
+  var THROW_HISTORY_WINDOW_MS = 100;
+  var THROW_MIN_SPEED = 480; // px/s — abaixo disso, solta suave como sempre (comportamento antigo)
+  var moveHistory = [];
+  function recordMoveSample(x, y) {
+    var now = performance.now();
+    moveHistory.push({ x: x, y: y, t: now });
+    while (moveHistory.length > 1 && now - moveHistory[0].t > THROW_HISTORY_WINDOW_MS) {
+      moveHistory.shift();
+    }
+  }
+  function releaseVelocity() {
+    if (moveHistory.length < 2) return { vx: 0, vy: 0 };
+    var first = moveHistory[0];
+    var last = moveHistory[moveHistory.length - 1];
+    var dt = (last.t - first.t) / 1000;
+    if (dt <= 0) return { vx: 0, vy: 0 };
+    return { vx: (last.x - first.x) / dt, vy: (last.y - first.y) / dt };
+  }
 
   function triggerPhotoMode() {
     cancelAnimationFrame(getRafId());
@@ -97,6 +121,8 @@ export function createInputHandling(deps) {
     moved = false;
     pettingNow = false;
     dragStart = { x: e.clientX, y: e.clientY };
+    moveHistory.length = 0;
+    recordMoveSample(e.clientX, e.clientY);
     var rect = mascot.getBoundingClientRect();
     dragOffset.x = e.clientX - rect.left;
     dragOffset.y = e.clientY - rect.top;
@@ -128,6 +154,7 @@ export function createInputHandling(deps) {
       if (playful) bubble.show(randomFrom(dragPhrases));
     }
     faceTowards(e.movementX || 0);
+    recordMoveSample(e.clientX, e.clientY);
     pos.x = e.clientX + window.scrollX - dragOffset.x;
     pos.y = e.clientY + window.scrollY - dragOffset.y;
     applyPos();
@@ -137,9 +164,9 @@ export function createInputHandling(deps) {
     document.removeEventListener("mouseup", onDragEnd);
     clearTimeout(pressTimer);
     bubble.hide();
-    setState(STATE.WALKING);
-    setClasses("pm-out pm-walking");
     if (!moved) {
+      setState(STATE.WALKING);
+      setClasses("pm-out pm-walking");
       if (pettingNow) {
         pettingNow = false;
       } else {
@@ -164,14 +191,25 @@ export function createInputHandling(deps) {
           });
         }
       }
-    } else {
-      emit("dragend", {});
+      resetPatrolCount();
+      startJumpTo(pickNearestTarget());
+      return;
     }
-    // De onde quer que o drag tenha largado o bichinho, provavelmente
-    // não tem uma borda embaixo — pula pra achar a mais próxima dali
-    // (não uma qualquer).
+    emit("dragend", {});
+    // ---- #física-de-arremesso: soltar rápido demais joga ele na
+    // direção do movimento (física de verdade — ver startThrow em
+    // mascot.js) em vez do antigo "cai suave no lugar mais próximo".
+    // Abaixo do limiar, continua exatamente como antes. ----
+    var v = releaseVelocity();
+    var speed = Math.hypot(v.vx, v.vy);
     resetPatrolCount();
-    startJumpTo(pickNearestTarget());
+    if (speed >= THROW_MIN_SPEED) {
+      startThrow(v.vx, v.vy);
+    } else {
+      setState(STATE.WALKING);
+      setClasses("pm-out pm-walking");
+      startJumpTo(pickNearestTarget());
+    }
   }
 
   // ---- #1: suporte a toque, espelhando a mesma lógica do mouse ----
@@ -189,6 +227,8 @@ export function createInputHandling(deps) {
       moved = false;
       pettingNow = false;
       dragStart = { x: touch.clientX, y: touch.clientY };
+      moveHistory.length = 0;
+      recordMoveSample(touch.clientX, touch.clientY);
       var rect = mascot.getBoundingClientRect();
       dragOffset.x = touch.clientX - rect.left;
       dragOffset.y = touch.clientY - rect.top;

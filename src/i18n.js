@@ -63,6 +63,19 @@ export var I18N = {
     elementGone: "Ué, cadê?",
     caught: "Peguei!",
     greetCrowd: "Eaew, galera toda aqui!",
+    thrown: [
+      "Ei! Isso doeu, sabia?",
+      "Para de me jogar por aí!",
+      "Eu não sou bola, viu?",
+      "Vai com mais calma da próxima vez!",
+      "Isso não foi nada legal.",
+    ],
+    fainted: [
+      "Ai... eu vi estrelinhas.",
+      "Isso foi... intenso.",
+      "Por favor, não faz isso de novo.",
+      "Eu apaguei por um segundo ali.",
+    ],
   },
   en: {
     goodbye: "See ya!",
@@ -125,6 +138,19 @@ export var I18N = {
     elementGone: "Huh, where'd it go?",
     caught: "Got it!",
     greetCrowd: "Whoa, everyone's here!",
+    thrown: [
+      "Hey! That hurt, you know?",
+      "Stop throwing me around!",
+      "I'm not a ball, you know!",
+      "Take it easy next time!",
+      "That wasn't cool at all.",
+    ],
+    fainted: [
+      "Ugh... I saw stars.",
+      "That was... intense.",
+      "Please don't do that again.",
+      "I blacked out there for a second.",
+    ],
   },
   es: {
     goodbye: "¡Hasta luego!",
@@ -187,5 +213,18 @@ export var I18N = {
     elementGone: "¿Eh, dónde quedó?",
     caught: "¡Lo atrapé!",
     greetCrowd: "¡Uy, todo el mundo está aquí!",
+    thrown: [
+      "¡Oye! Eso dolió, ¿sabes?",
+      "¡Deja de lanzarme por ahí!",
+      "¡No soy una pelota!",
+      "¡Con más calma la próxima vez!",
+      "Eso no estuvo nada bien.",
+    ],
+    fainted: [
+      "Ay... vi estrellitas.",
+      "Eso fue... intenso.",
+      "Por favor, no hagas eso de nuevo.",
+      "Me desmayé un segundo ahí.",
+    ],
   },
 };

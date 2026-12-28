@@ -140,6 +140,7 @@ export function createMascot(triggers, opts) {
       FALLING: "falling",
       DRAGGING: "dragging",
       RETURNING: "returning",
+      THROWN: "thrown",
     };
     var state = STATE.HIDDEN;
     // Getter/setter só pra quem mora em outro módulo (ver input.js):
@@ -264,6 +265,14 @@ export function createMascot(triggers, opts) {
     var returnFrom = { x: 0, y: 0 };
     var returnStart = 0;
     var returnDuration = 850;
+
+    // ---- #física-de-arremesso: velocidade de verdade ao soltar o
+    // arrasto (ver startThrow/throwStep mais abaixo) ----
+    var throwVX = 0;
+    var throwVY = 0;
+    var throwLastTs = 0;
+    var throwPeakImpact = 0;
+    var throwSpinDeg = 0;
 
     function randomFrom(arr) {
       return arr[Math.floor(Math.random() * arr.length)];
@@ -1113,6 +1122,193 @@ export function createMascot(triggers, opts) {
       rafId = requestAnimationFrame(fallStep);
     }
 
+    // ---- #física-de-arremesso: ao soltar o arrasto rápido demais, em
+    // vez de só "cair no lugar mais próximo" ele é jogado na direção do
+    // movimento — gravidade de verdade, ricocheteando nas paredes/teto
+    // da tela (como uma bola), até perder embalo e então cair
+    // (reaproveita startFallTo, com giro e tudo) no lugar mais próximo
+    // de onde o arremesso terminou, reagindo de acordo com a força do
+    // impacto. ----
+    var THROW_GRAVITY = 2600; // px/s² — mais forte que a gravidade real de propósito, pra caber num voo curto e cômico
+    var THROW_MAX_SPEED = 2800; // px/s — teto pra um flick absurdo não virar um projétil insano
+    var THROW_WALL_RESTITUTION = 0.5; // energia mantida a cada ricochete (perde a metade)
+    var THROW_FAINT_IMPACT = 1700; // px/s de impacto (arremesso, ricochete ou a própria queda) a partir do qual desmaia
+    var THROW_SPIN_RATE = 0.6; // grau de giro no ar por px percorrido na horizontal
+    var THROW_SLIDE_FRICTION = 2000; // px/s² — freia o arrasto no chão
+    var THROW_SLIDE_STOP_SPEED = 15; // px/s — abaixo disso, considera parado de vez
+
+    // Enquanto true, o rAF em andamento é throwSlideStep (arrastando no
+    // chão), não throwStep (ainda no ar) — só usado por
+    // resumeLoopIfNeeded pra retomar a função certa se a aba ficar em
+    // segundo plano no meio do arremesso.
+    var throwOnGround = false;
+    // Enquanto true, o impacto já terminou e ele só está tonto/
+    // desmaiado esperando acordar (um setTimeout comum, sem rAF) —
+    // usado por resumeLoopIfNeeded pra saber que não há voo pra
+    // retomar nesse momento.
+    var throwRecovering = false;
+
+    function startThrow(vx, vy) {
+      cancelAnimationFrame(rafId);
+      clearTimeout(patrolTimer);
+      if (species === "square") squareClearVisual();
+      if (species === "baby-dino") babyDinoClearTail();
+      var speed0 = Math.hypot(vx, vy);
+      if (speed0 > THROW_MAX_SPEED) {
+        var scale = THROW_MAX_SPEED / speed0;
+        vx *= scale;
+        vy *= scale;
+        speed0 = THROW_MAX_SPEED;
+      }
+      throwVX = vx;
+      throwVY = vy;
+      throwPeakImpact = speed0;
+      throwSpinDeg = 0;
+      throwOnGround = false;
+      throwLastTs = performance.now();
+      state = STATE.THROWN;
+      setClasses("pm-out pm-thrown");
+      audio.tone(320, 0.05, "triangle", 0.12, 0);
+      rafId = requestAnimationFrame(throwStep);
+    }
+    // Voo físico: gravidade de verdade, ricocheteando nas paredes
+    // esquerda/direita/teto da área visível (perdendo energia a cada
+    // batida) até encontrar o "chão" — a borda inferior da página
+    // visível AGORA, nunca a de baixo do documento inteiro — e então
+    // passa pro arrasto (ver startThrowSlide). Nunca ignora o chão: é
+    // a única condição que de fato encerra o voo, então ele sempre
+    // acaba pousando ali, mais cedo ou mais tarde.
+    function throwStep(ts) {
+      if (state !== STATE.THROWN) return;
+      var dt = Math.min((ts - throwLastTs) / 1000, 0.032);
+      throwLastTs = ts;
+      throwVY += THROW_GRAVITY * dt;
+      var nx = pos.x + throwVX * dt;
+      var ny = pos.y + throwVY * dt;
+
+      var minX = window.scrollX + 2;
+      var maxX = window.scrollX + window.innerWidth - size - 2;
+      var minY = window.scrollY + 2;
+      var floorY = window.scrollY + window.innerHeight - size;
+      var bounced = false;
+      if (nx < minX) {
+        nx = minX;
+        throwVX = -throwVX * THROW_WALL_RESTITUTION;
+        bounced = true;
+      } else if (nx > maxX) {
+        nx = maxX;
+        throwVX = -throwVX * THROW_WALL_RESTITUTION;
+        bounced = true;
+      }
+      if (ny < minY) {
+        ny = minY;
+        throwVY = -throwVY * THROW_WALL_RESTITUTION;
+        bounced = true;
+      }
+
+      if (ny >= floorY) {
+        // Bateu no chão: nunca "passa direto" dele — trava exatamente
+        // na linha certa (nunca abaixo) e vira arrasto, carregando a
+        // velocidade horizontal que ainda tinha no momento do impacto.
+        var floorImpact = Math.hypot(throwVX, throwVY);
+        if (floorImpact > throwPeakImpact) throwPeakImpact = floorImpact;
+        pos.x = nx;
+        pos.y = floorY;
+        applyPos();
+        mascotSvg.style.transform = "";
+        standingEl = null;
+        audio.tone(200, 0.06, "square", 0.14, 0);
+        effects.spawnParticles(pos.x + size / 2, pos.y + size / 2);
+        startThrowSlide(throwVX);
+        return;
+      }
+
+      pos.x = nx;
+      pos.y = ny;
+      applyPos();
+      throwSpinDeg += throwVX * dt * THROW_SPIN_RATE;
+      mascotSvg.style.transform = "rotate(" + throwSpinDeg + "deg)";
+      updateDebug();
+
+      if (bounced) {
+        var impact = Math.hypot(throwVX, throwVY);
+        if (impact > throwPeakImpact) throwPeakImpact = impact;
+        audio.tone(220, 0.05, "square", 0.13, 0);
+        effects.spawnParticles(pos.x + size / 2, pos.y + size / 2);
+      }
+      rafId = requestAnimationFrame(throwStep);
+    }
+    // Arrasto no chão: a velocidade horizontal que sobrou do impacto
+    // vai freando por atrito até parar — "se arrasta um pouco de
+    // acordo com a velocidade" (quanto mais forte bateu, mais longe
+    // escorrega) — só então reage (tontura/desmaio).
+    function startThrowSlide(vx) {
+      throwVX = vx;
+      throwOnGround = true;
+      throwLastTs = performance.now();
+      rafId = requestAnimationFrame(throwSlideStep);
+    }
+    function throwSlideStep(ts) {
+      if (state !== STATE.THROWN) return;
+      var dt = Math.min((ts - throwLastTs) / 1000, 0.032);
+      throwLastTs = ts;
+      var decel = THROW_SLIDE_FRICTION * dt;
+      if (Math.abs(throwVX) <= decel) throwVX = 0;
+      else throwVX += throwVX > 0 ? -decel : decel;
+      var minX = window.scrollX + 2;
+      var maxX = window.scrollX + window.innerWidth - size - 2;
+      pos.x = clamp(pos.x + throwVX * dt, minX, maxX);
+      applyPos();
+      if (Math.abs(throwVX) < THROW_SLIDE_STOP_SPEED) {
+        throwOnGround = false;
+        playThrowImpactReaction(throwPeakImpact >= THROW_FAINT_IMPACT);
+        return;
+      }
+      rafId = requestAnimationFrame(throwSlideStep);
+    }
+    function playThrowImpactReaction(severe) {
+      // O voo físico (throwStep/throwSlideStep) já terminou, mas o
+      // estado continua STATE.THROWN enquanto ele fica tonto/desmaiado
+      // — de propósito: qualquer sistema de fundo que só age com
+      // state===WALKING (aceno, espelho, espiada de borda, soneca por
+      // inatividade...) precisa continuar bloqueado durante essa pausa,
+      // senão invade o patrolTimer compartilhado e cancela o despertar
+      // antes da hora (foi exatamente isso que, numa versão anterior
+      // desse código, fazia ele acordar cedo demais). throwRecovering
+      // só existe pra avisar resumeLoopIfNeeded que não há voo pra
+      // retomar nesse meio-tempo, já que aqui não roda nenhum rAF.
+      throwRecovering = true;
+      setMouth("sad");
+      if (severe) {
+        setClasses("pm-out pm-fainted");
+        bubble.show("💫", 2600);
+        clearTimeout(patrolTimer);
+        patrolTimer = setTimeout(function () {
+          if (!throwRecovering) return;
+          throwRecovering = false;
+          state = STATE.WALKING;
+          mascot.classList.remove("pm-fainted");
+          bubble.show(randomFrom(dict.fainted), 2200);
+          setMouth("neutral");
+          if (resting) return;
+          startJumpTo(pickNearestTarget());
+        }, 2800);
+      } else {
+        setClasses("pm-out pm-dizzy");
+        bubble.show(randomFrom(dict.thrown), 1900);
+        clearTimeout(patrolTimer);
+        patrolTimer = setTimeout(function () {
+          if (!throwRecovering) return;
+          throwRecovering = false;
+          state = STATE.WALKING;
+          mascot.classList.remove("pm-dizzy");
+          if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+          if (resting) return;
+          startJumpTo(pickNearestTarget());
+        }, 1300);
+      }
+    }
+
     // ---- #37: segue o foco do teclado (Tab) quando está andando por aí ----
     function onFocusIn(e) {
       if (state !== STATE.WALKING || resting || dormant) return;
@@ -1409,6 +1605,7 @@ export function createMascot(triggers, opts) {
         patrolCount = 0;
       },
       startJumpTo: startJumpTo,
+      startThrow: startThrow,
       pickNearestTarget: pickNearestTarget,
       startPatrolSegment: startPatrolSegment,
       startLoop: startLoop,
@@ -1437,6 +1634,14 @@ export function createMascot(triggers, opts) {
       } else if (state === STATE.FALLING) {
         jumpStart = performance.now();
         rafId = requestAnimationFrame(fallStep);
+      } else if (state === STATE.THROWN) {
+        // Se já estiver só tonto/desmaiado esperando acordar
+        // (throwRecovering), não há voo pra retomar: é um setTimeout
+        // comum, que continua contando sozinho mesmo em segundo plano.
+        if (!throwRecovering) {
+          throwLastTs = performance.now();
+          rafId = requestAnimationFrame(throwOnGround ? throwSlideStep : throwStep);
+        }
       } else if (state === STATE.RETURNING) {
         if (mascot.classList.contains("pm-pipe")) {
           jumpStart = performance.now();

@@ -42,10 +42,12 @@ var MAGNETIC_SVG =
   "</g>" +
   "</svg>";
 
-// Sem roll nem bouncyJump: anda/pula normal, igual o clássico — só
-// não tem a animação de perna alternada (pernas rígidas, ver
-// ausência de regra .pm-bob escopada pra "magnetic" no CSS). A
-// atração por outras instâncias e o "grudar" temporário vivem em
+// Sem roll nem bouncyJump: anda/pula normal, igual o clássico. As
+// pernas alternam com passo pendular "humano desengonçado" (giro no
+// quadril, keyframes assimétricos) em vez da flutuação magnética das
+// outras partes — são a única parte apoiada no chão, ver CSS
+// (pm-magnet-walk-leg-left/right) pra detalhes. A atração por outras
+// instâncias e o "grudar" temporário vivem em
 // pickMagneticTarget()/startMagnetStick() mais abaixo.
 //
 // ímã: arpejador rápido e denso (16 avos), terminando num tremolo
