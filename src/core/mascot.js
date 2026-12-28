@@ -4,6 +4,7 @@ import { REGISTRY } from "../registry.js";
 import { requestAttention } from "../features/attention.js";
 import { resolveEl, wrapAnchor, elVisible } from "../utils/dom.js";
 import { createAudioEngine } from "./audio.js";
+import { createBubbleQueue } from "./bubble.js";
 
 export function createMascot(triggers, opts) {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -212,7 +213,6 @@ export function createMascot(triggers, opts) {
     var peekTimer = null;
     var peekLookTimers = [];
     var patrolTimer = null;
-    var bubbleTimer = null;
     var armWaveTimer = null;
     var homesickTimer = null;
     var mirrorTimer = null;
@@ -233,8 +233,6 @@ export function createMascot(triggers, opts) {
     var dinoRoarTimer = null;
     var zzzTimer = null;
     var zzzEl = null;
-    var bubbleQueue = [];
-    var bubbleBusy = false;
     var lastCelebrationAt = 0;
     var pressTimer = null;
     var pressStartPos = null;
@@ -248,7 +246,6 @@ export function createMascot(triggers, opts) {
     var removalObserver = null;
     var themeMql = null;
     var nearMissCooldownUntil = 0;
-    var bubbleQueueTimer = null;
     var focusFollowCooldownUntil = 0;
     var contentCuriosityCooldownUntil = 0;
     var formReactCooldownUntil = 0;
@@ -316,7 +313,7 @@ export function createMascot(triggers, opts) {
       setTimeout(function () {
         mascot.classList.remove("pm-stumble");
       }, 420);
-      if (sayPhrase && Math.random() < 0.5) queueBubble(randomFrom(dict.stumble), 1300);
+      if (sayPhrase && Math.random() < 0.5) bubble.queue(randomFrom(dict.stumble), 1300);
     }
 
     // Classes que representam um estado independente da máquina de
@@ -440,46 +437,12 @@ export function createMascot(triggers, opts) {
       else if (dx > 1) mascot.classList.remove("pm-facing-left");
     }
 
-    // ---- balão de fala ----
-    function showBubble(text, autoHideMs) {
-      bubbleEl.textContent = text;
-      bubbleEl.classList.add("pm-visible");
-      audio.sfxBubble();
-      clearTimeout(bubbleTimer);
-      if (autoHideMs) {
-        bubbleTimer = setTimeout(function () {
-          bubbleEl.classList.remove("pm-visible");
-        }, autoHideMs);
-      }
-      // ---- #34: toda vez que ele tem algo a "dizer" com a aba em
-      // segundo plano, pisca título/favicon até alguém voltar a ver ----
-      if (attentionAlert) requestAttention();
-    }
-    function hideBubble() {
-      clearTimeout(bubbleTimer);
-      bubbleEl.classList.remove("pm-visible");
-    }
-
-    // ---- fila de balões: duas reações quase simultâneas não se cortam
-    // mais uma à outra, a segunda só aparece depois que a primeira já
-    // teve tempo de ser lida ----
-    function queueBubble(text, autoHideMs) {
-      if (!text) return;
-      if (bubbleQueue.length >= 4) bubbleQueue.shift();
-      bubbleQueue.push({ text: text, ms: autoHideMs || 1500 });
-      processBubbleQueue();
-    }
-    function processBubbleQueue() {
-      if (bubbleBusy || !bubbleQueue.length) return;
-      bubbleBusy = true;
-      var item = bubbleQueue.shift();
-      showBubble(item.text, item.ms);
-      clearTimeout(bubbleQueueTimer);
-      bubbleQueueTimer = setTimeout(function () {
-        bubbleBusy = false;
-        processBubbleQueue();
-      }, item.ms + 150);
-    }
+    // ---- balão de fala, com fila: isolado em bubble.js ----
+    var bubble = createBubbleQueue({
+      bubbleEl: bubbleEl,
+      sfxBubble: audio.sfxBubble,
+      attentionAlert: attentionAlert,
+    });
 
     // ---- #11: expressões (boca) ----
     function setMouth(mood) {
@@ -729,7 +692,7 @@ export function createMascot(triggers, opts) {
     function snoreStep() {
       if (!resting) return;
       audio.tone(90 + Math.random() * 10, 0.3, "sine", 0.05, 0);
-      if (Math.random() < 0.3) queueBubble(randomFrom(DREAM_BITS), 1800);
+      if (Math.random() < 0.3) bubble.queue(randomFrom(DREAM_BITS), 1800);
       zzzTimer = setTimeout(snoreStep, 2600 + Math.random() * 1800);
     }
 
@@ -819,7 +782,7 @@ export function createMascot(triggers, opts) {
     function fleeFromCursor() {
       clearTimeout(patrolTimer);
       setMouth("surprised");
-      if (Math.random() < 0.6) queueBubble(randomFrom(dict.scared), 1400);
+      if (Math.random() < 0.6) bubble.queue(randomFrom(dict.scared), 1400);
       emit("flee", {});
       startJumpTo(pickFarJumpTarget());
     }
@@ -933,10 +896,10 @@ export function createMascot(triggers, opts) {
       // ---- #29/#45/#50: saudação contextual (aniversário > primeira
       // visita > hora do dia / "quanto tempo") ----
       if (isBirthdayToday()) {
-        queueBubble(t("birthdayGreeting"), 2200);
+        bubble.queue(t("birthdayGreeting"), 2200);
       } else if (!hasSeenBefore) {
         mascot.classList.add("pm-waving");
-        queueBubble(t("firstVisit"), 2400);
+        bubble.queue(t("firstVisit"), 2400);
         setTimeout(function () {
           mascot.classList.remove("pm-waving");
         }, 1000);
@@ -947,7 +910,7 @@ export function createMascot(triggers, opts) {
         } else {
           msg = t(lastPeriodBucket);
         }
-        queueBubble(msg, 1600);
+        bubble.queue(msg, 1600);
       }
       emit("emerge", {});
       state = STATE.LAUNCHING;
@@ -1773,7 +1736,7 @@ export function createMascot(triggers, opts) {
         var scrolled = window.scrollY + window.innerHeight;
         if (doc.scrollHeight > window.innerHeight * 1.3 && scrolled >= doc.scrollHeight - 40) {
           bottomCommented = true;
-          queueBubble(t("bottomOfPage"), 1800);
+          bubble.queue(t("bottomOfPage"), 1800);
         }
       });
     }
@@ -1821,7 +1784,7 @@ export function createMascot(triggers, opts) {
       if (!isNearMascot(e.target, 260)) return;
       formReactCooldownUntil = performance.now() + 6000;
       setMouth("happy");
-      queueBubble(t("formHappy"), 1600);
+      bubble.queue(t("formHappy"), 1600);
       setTimeout(function () {
         if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
       }, 1600);
@@ -1832,7 +1795,7 @@ export function createMascot(triggers, opts) {
       if (!isNearMascot(e.target, 260)) return;
       formReactCooldownUntil = performance.now() + 6000;
       setMouth("sad");
-      queueBubble(t("formSad"), 1600);
+      bubble.queue(t("formSad"), 1600);
       setTimeout(function () {
         if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
       }, 1600);
@@ -1942,7 +1905,7 @@ export function createMascot(triggers, opts) {
         if (state !== STATE.WALKING) return;
         mascot.classList.remove("pm-peeking-down");
         setMouth("neutral");
-        queueBubble(randomFrom(dict.height), 2400);
+        bubble.queue(randomFrom(dict.height), 2400);
         startPatrolSegment();
         mascot.classList.add("pm-walking");
         startLoop();
@@ -2007,7 +1970,7 @@ export function createMascot(triggers, opts) {
         if (state === STATE.WALKING && !resting) {
           var hour = new Date().getHours();
           var bucket = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
-          if (lastPeriodBucket && bucket !== lastPeriodBucket) queueBubble(t(bucket), 1600);
+          if (lastPeriodBucket && bucket !== lastPeriodBucket) bubble.queue(t(bucket), 1600);
           lastPeriodBucket = bucket;
         }
         schedulePeriodCheck();
@@ -2032,7 +1995,7 @@ export function createMascot(triggers, opts) {
         if (Math.abs(leafRect.left - (mr.left + mr.width / 2)) < size * 0.6) {
           mascot.classList.add("pm-waving");
           setMouth("happy");
-          queueBubble(t("caught"), 1300);
+          bubble.queue(t("caught"), 1300);
           emit("catch", {});
           setTimeout(function () {
             mascot.classList.remove("pm-waving");
@@ -2069,10 +2032,10 @@ export function createMascot(triggers, opts) {
       var r = rectPage(activeAnchor().wrapper);
       var standSpot = { x: r.left + r.width / 2 - size / 2, y: r.top - FEET_OFFSET };
       startJumpTo(standSpot, function () {
-        showBubble(goodbyeMessage);
+        bubble.show(goodbyeMessage);
         mascot.classList.add("pm-waving");
         setTimeout(function () {
-          hideBubble();
+          bubble.hide();
           startPipeDescend();
         }, 1000);
       });
@@ -2114,7 +2077,7 @@ export function createMascot(triggers, opts) {
       if (species === "baby-dino") babyDinoClearTail();
       document.removeEventListener("mousemove", onDragMove);
       document.removeEventListener("mouseup", onDragEnd);
-      hideBubble();
+      bubble.hide();
       returnFrom.x = pos.x;
       returnFrom.y = pos.y;
       target = homeSpot();
@@ -2191,7 +2154,7 @@ export function createMascot(triggers, opts) {
       flash.className = "pm-flash";
       document.body.appendChild(flash);
       audio.tone(700, 0.05, "square", 0.1, 0);
-      queueBubble("📸", 1200);
+      bubble.queue("📸", 1200);
       setTimeout(function () {
         flash.remove();
       }, 260);
@@ -2239,7 +2202,7 @@ export function createMascot(triggers, opts) {
         if (!moved) {
           pettingNow = true;
           setMouth("happy");
-          queueBubble(randomFrom(dict.petted), 1600);
+          bubble.queue(randomFrom(dict.petted), 1600);
           audio.tone(500, 0.08, "sine", 0.08, 0);
         }
       }, 450);
@@ -2252,7 +2215,7 @@ export function createMascot(triggers, opts) {
         clearTimeout(pressTimer);
         stats.drags++;
         emit("dragstart", {});
-        if (playful) showBubble(randomFrom(dragPhrases));
+        if (playful) bubble.show(randomFrom(dragPhrases));
       }
       faceTowards(e.movementX || 0);
       pos.x = e.clientX + window.scrollX - dragOffset.x;
@@ -2263,7 +2226,7 @@ export function createMascot(triggers, opts) {
       document.removeEventListener("mousemove", onDragMove);
       document.removeEventListener("mouseup", onDragEnd);
       clearTimeout(pressTimer);
-      hideBubble();
+      bubble.hide();
       state = STATE.WALKING;
       setClasses("pm-out pm-walking");
       if (!moved) {
@@ -2284,7 +2247,7 @@ export function createMascot(triggers, opts) {
             } else {
               phrase = annoyed && Math.random() < 0.7 ? strongPokePhrase : randomFrom(pokePhrases);
             }
-            showBubble(phrase, 1800);
+            bubble.show(phrase, 1800);
             mascot.addEventListener("animationend", function onJumpEnd() {
               mascot.removeEventListener("animationend", onJumpEnd);
               mascot.classList.remove("pm-jumping");
@@ -2329,7 +2292,7 @@ export function createMascot(triggers, opts) {
           if (!moved) {
             pettingNow = true;
             setMouth("happy");
-            queueBubble(randomFrom(dict.petted), 1600);
+            bubble.queue(randomFrom(dict.petted), 1600);
             audio.tone(500, 0.08, "sine", 0.08, 0);
           }
         }, 450);
@@ -2411,7 +2374,7 @@ export function createMascot(triggers, opts) {
       mascot.classList.remove("pm-walking");
       mascot.classList.add("pm-dancing");
       setMouth("happy");
-      showBubble(t("dance"), 2200);
+      bubble.show(t("dance"), 2200);
       spawnConfetti();
       lastCelebrationAt = performance.now();
       emit("dance", {});
@@ -2477,7 +2440,7 @@ export function createMascot(triggers, opts) {
               standingEl = null;
               if (state === STATE.WALKING && !resting) {
                 setMouth("surprised");
-                queueBubble(t("elementGone"), 1400);
+                bubble.queue(t("elementGone"), 1400);
                 clearTimeout(patrolTimer);
                 startJumpTo(pickJumpTarget());
               }
@@ -2509,7 +2472,7 @@ export function createMascot(triggers, opts) {
           for (var k = 0; k < REGISTRY.length; k++) {
             if (REGISTRY[k] !== selfHandle && REGISTRY[k].getState() === STATE.WALKING) walkingCount++;
           }
-          showBubble(walkingCount >= 3 ? t("greetCrowd") : t("greet"), 1200);
+          bubble.show(walkingCount >= 3 ? t("greetCrowd") : t("greet"), 1200);
           emit("greet", {});
           // #30: às vezes, em vez de seguir patrulhando sozinho, vai
           // atrás de quem acabou de cumprimentar por um tempo.
@@ -2563,7 +2526,7 @@ export function createMascot(triggers, opts) {
       say: function (text, ms) {
         if (typeof text !== "string" || !text) return;
         if (state === STATE.HIDDEN || state === STATE.PEEKING) return;
-        queueBubble(text, ms || 1800);
+        bubble.queue(text, ms || 1800);
       },
       // #22: aciona uma reação a partir de um evento externo (de
       // negócio, por exemplo), sem precisar esperar ele decidir sozinho.
@@ -2611,8 +2574,7 @@ export function createMascot(triggers, opts) {
         clearTimeout(peekTimer);
         clearPeekLookTimers();
         clearTimeout(patrolTimer);
-        clearTimeout(bubbleTimer);
-        clearTimeout(bubbleQueueTimer);
+        bubble.destroy();
         clearTimeout(armWaveTimer);
         clearTimeout(homesickTimer);
         clearTimeout(mirrorTimer);
