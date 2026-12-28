@@ -13,6 +13,7 @@ import { createPageEventReactions } from "./page-events.js";
 import { createAmbientFx } from "./ambient-fx.js";
 import { createEffects } from "./effects.js";
 import { createAppearance } from "./appearance.js";
+import { createProximityReactions } from "./proximity.js";
 
 export function createMascot(triggers, opts) {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -182,6 +183,12 @@ export function createMascot(triggers, opts) {
     var pos = { x: 0, y: 0 };
     var target = { x: 0, y: 0 };
     var edge = { y: 0, minX: 0, maxX: 0 };
+    function getEdge() {
+      return edge;
+    }
+    function setEdge(v) {
+      edge = v;
+    }
     var patrolCount = 0;
     var patrolLimit = 2;
     var lastHiddenAt = 0;
@@ -200,9 +207,15 @@ export function createMascot(triggers, opts) {
       lastMouseX = x;
       lastMouseY = y;
     }
+    function getMouseXY() {
+      return { x: lastMouseX, y: lastMouseY };
+    }
     var stats = { pokes: 0, drags: 0, emerges: 0 };
 
     var patrolTimer = null;
+    function stopPatrol() {
+      clearTimeout(patrolTimer);
+    }
     var homesickTimer = null;
     var edgePeekTimer = null;
     var footstepTimer = null;
@@ -229,7 +242,6 @@ export function createMascot(triggers, opts) {
     }
     var contentObserver = null;
     var removalObserver = null;
-    var nearMissCooldownUntil = 0;
     var focusFollowCooldownUntil = 0;
     var contentCuriosityCooldownUntil = 0;
     var publicApi = null;
@@ -442,97 +454,28 @@ export function createMascot(triggers, opts) {
     var playStumble = effects.playStumble;
     var startle = effects.startle;
 
-    // ---- #31: modo "arisco" — foge se o cursor ficar perto demais por
-    // tempo demais, em vez de só reagir a cliques fora dele (#5 acima) ----
-    var shyNearSince = 0;
-    var shyCooldownUntil = 0;
-    var shyCheckInterval = null;
-    function fleeFromCursor() {
-      clearTimeout(patrolTimer);
-      setMouth("surprised");
-      if (Math.random() < 0.6) bubble.queue(randomFrom(dict.scared), 1400);
-      emit("flee", {});
-      startJumpTo(pickFarJumpTarget());
-    }
-    // Igual pickJumpTarget, mas tenta algumas vezes e fica com o poleiro
-    // mais longe do cursor, em vez de um aleatório — é assim que ele
-    // escolhe pra onde fugir.
-    function pickFarJumpTarget() {
-      var best = null;
-      var bestEdge = null;
-      var bestDist = -1;
-      for (var i = 0; i < 4; i++) {
-        var candidate = pickJumpTarget();
-        var d = Math.hypot(candidate.x - lastMouseX, candidate.y - lastMouseY);
-        if (d > bestDist) {
-          bestDist = d;
-          best = candidate;
-          bestEdge = edge;
-        }
-      }
-      edge = bestEdge;
-      return best;
-    }
-    if (shy) {
-      shyCheckInterval = setInterval(function () {
-        if (state !== STATE.WALKING || resting) {
-          shyNearSince = 0;
-          return;
-        }
-        var now = performance.now();
-        if (now < shyCooldownUntil) return;
-        var r = mascot.getBoundingClientRect();
-        var cx = r.left + r.width / 2;
-        var cy = r.top + r.height / 2;
-        var d = Math.hypot(lastMouseX - cx, lastMouseY - cy);
-        if (d < 70) {
-          if (!shyNearSince) shyNearSince = now;
-          else if (now - shyNearSince > 1200) {
-            shyNearSince = 0;
-            shyCooldownUntil = now + 6000;
-            fleeFromCursor();
-          }
-        } else {
-          shyNearSince = 0;
-        }
-      }, 250);
-    }
-
-    // ---- #3: "quase caiu" — um sobressalto rápido se o cursor passar
-    // perto, sem chegar ao raio do #31 (sempre ativo, independente da
-    // opção "shy") ----
-    var nearMissInterval = setInterval(function () {
-      if (state !== STATE.WALKING || resting) return;
-      var now = performance.now();
-      if (now < nearMissCooldownUntil) return;
-      var r = mascot.getBoundingClientRect();
-      var cx = r.left + r.width / 2;
-      var cy = r.top + r.height / 2;
-      var d = Math.hypot(lastMouseX - cx, lastMouseY - cy);
-      if (d < 110 && d >= 70) {
-        nearMissCooldownUntil = now + 4000;
-        setMouth("surprised");
-        setTimeout(function () {
-          if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-        }, 400);
-      }
-    }, 300);
-
-    // ---- #9: sai do caminho se um drag-and-drop de arquivo passar perto ----
-    function onWindowDragOver(e) {
-      if (state !== STATE.WALKING || resting) return;
-      if (performance.now() < nearMissCooldownUntil) return;
-      var r = mascot.getBoundingClientRect();
-      var d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-      if (d < 90) {
-        nearMissCooldownUntil = performance.now() + 3000;
-        lastMouseX = e.clientX;
-        lastMouseY = e.clientY;
-        clearTimeout(patrolTimer);
-        startJumpTo(pickFarJumpTarget());
-      }
-    }
-    window.addEventListener("dragover", onWindowDragOver);
+    // ---- reações à proximidade do cursor fora do próprio corpo
+    // (arisco #31, quase-caiu #3, esquiva de drag-and-drop #9):
+    // isoladas em proximity.js ----
+    var proximity = createProximityReactions({
+      mascot: mascot,
+      STATE: STATE,
+      getState: getState,
+      isResting: isResting,
+      setMouth: setMouth,
+      emit: emit,
+      bubble: bubble,
+      dict: dict,
+      randomFrom: randomFrom,
+      shy: shy,
+      startJumpTo: startJumpTo,
+      pickJumpTarget: pickJumpTarget,
+      getMouseXY: getMouseXY,
+      setMouseXY: setMouseXY,
+      getEdge: getEdge,
+      setEdge: setEdge,
+      stopPatrol: stopPatrol,
+    });
 
     // ---- sair da âncora: estouro + partículas, depois pulo pro 1º poleiro ----
     function emerge() {
@@ -1755,8 +1698,7 @@ export function createMascot(triggers, opts) {
         idle.destroy();
         clearInterval(footstepTimer);
         clearInterval(greetCheckTimer);
-        clearInterval(shyCheckInterval);
-        clearInterval(nearMissInterval);
+        proximity.destroy();
         clearTimeout(danceTimer);
         cancelAnimationFrame(rafId);
         document.removeEventListener("mousemove", onDragMove);
@@ -1767,7 +1709,6 @@ export function createMascot(triggers, opts) {
         document.removeEventListener("visibilitychange", onVisibilityChange);
         document.removeEventListener("focusin", onFocusIn);
         pageEvents.destroy();
-        window.removeEventListener("dragover", onWindowDragOver);
         appearance.destroy();
         if (contentObserver) contentObserver.disconnect();
         if (removalObserver) removalObserver.disconnect();
