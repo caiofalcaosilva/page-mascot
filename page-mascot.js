@@ -531,76 +531,43 @@
 
 
   // Grade de pixels fiel a models/magnetic.png (16×16), célula de 25
-  // unidades. Não é uma ferradura só — são 2 "U"s de cabeça pra baixo
-  // encaixados: o MAIOR (colunas 1-14, não chega até o chão) são os
-  // braços; o MENOR (colunas 4-11, uma fileira mais fundo que os braços,
-  // chega até o chão) são as pernas. Cada parte (cabeça esquerda, cabeça
-  // direita, gola/ombro, braço esquerdo, braço direito, perna esquerda,
-  // perna direita) é seu próprio grupo com flutuação independente (ver
-  // .pm-mascot.pm-species-magnetic no CSS) — "flutuando magneticamente
-  // umas nas outras", em vez de um corpo rígido só. Tudo ainda mora
-  // dentro de .pm-torso, que segue cuidando dos estados compartilhados
-  // (dançar, tropeçar, dormir, espiar, bocejar, tremer "grudado").
+  // unidades: cabeça, peito, 2 braços e 2 pernas bem definidos e
+  // separados uns dos outros por um vão (em vez da "ferradura" confusa
+  // da versão anterior). Cada parte é seu próprio grupo com flutuação
+  // independente e fora de sincronia (ver .pm-mascot.pm-species-magnetic
+  // no CSS) — "flutuando magneticamente umas nas outras", em vez de um
+  // corpo rígido só. Tudo ainda mora dentro de .pm-torso, que segue
+  // cuidando dos estados compartilhados (dançar, tropeçar, dormir,
+  // espiar, bocejar, tremer "grudado").
   var MAGNETIC_SVG =
     '<svg class="pm-svg" viewBox="0 0 400 400">' +
     '<g class="pm-torso">' +
-    '<g class="pm-magnet-head pm-magnet-head-a">' +
-    '<rect class="pm-px" x="25" y="0" width="150" height="50"/>' +
-    // Cobrem o footprint dos 2 "pm-eye" desta cabeça — sem isso, o
-    // espaço ficava transparente assim que os olhos de verdade se
-    // moviam pra acompanhar o cursor, abrindo um buraco.
-    '<rect class="pm-px" x="25" y="50" width="25" height="25"/>' +
-    '<rect class="pm-px" x="50" y="50" width="25" height="25"/>' +
-    '<rect class="pm-px" x="75" y="50" width="50" height="25"/>' +
-    '<rect class="pm-px" x="125" y="50" width="25" height="25"/>' +
-    '<rect class="pm-px" x="150" y="50" width="25" height="25"/>' +
-    '<rect class="pm-px" x="25" y="75" width="150" height="75"/>' +
+    '<g class="pm-magnet-head">' +
+    '<rect class="pm-px" x="125" y="0" width="150" height="150"/>' +
     '<g class="pm-eyebrows">' +
-    '<rect class="pm-eyebrow pm-eyebrow-left" x="45" y="28" width="35" height="14"/>' +
-    '<rect class="pm-eyebrow pm-eyebrow-right" x="120" y="28" width="35" height="14"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="145" y="3" width="35" height="14"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-right" x="220" y="3" width="35" height="14"/>' +
     "</g>" +
     '<g class="pm-eyes">' +
-    '<rect class="pm-eye" x="50" y="50" width="25" height="25"/>' +
-    '<rect class="pm-eye" x="125" y="50" width="25" height="25"/>' +
+    '<rect class="pm-eye" x="150" y="25" width="25" height="50"/>' +
+    '<rect class="pm-eye" x="225" y="25" width="25" height="50"/>' +
     "</g>" +
-    '<rect class="pm-mouth" x="75" y="90" width="50" height="10"/>' +
+    '<rect class="pm-mouth" x="175" y="110" width="50" height="12"/>' +
     "</g>" +
-    '<g class="pm-magnet-head pm-magnet-head-b">' +
-    '<rect class="pm-px" x="225" y="0" width="150" height="50"/>' +
-    '<rect class="pm-px" x="225" y="50" width="25" height="25"/>' +
-    '<rect class="pm-px" x="250" y="50" width="25" height="25"/>' +
-    '<rect class="pm-px" x="275" y="50" width="50" height="25"/>' +
-    '<rect class="pm-px" x="325" y="50" width="25" height="25"/>' +
-    '<rect class="pm-px" x="350" y="50" width="25" height="25"/>' +
-    '<rect class="pm-px" x="225" y="75" width="150" height="75"/>' +
-    '<g class="pm-eyebrows">' +
-    '<rect class="pm-eyebrow pm-eyebrow-left" x="245" y="28" width="35" height="14"/>' +
-    '<rect class="pm-eyebrow pm-eyebrow-right" x="320" y="28" width="35" height="14"/>' +
-    "</g>" +
-    '<g class="pm-eyes">' +
-    '<rect class="pm-eye" x="250" y="50" width="25" height="25"/>' +
-    '<rect class="pm-eye" x="325" y="50" width="25" height="25"/>' +
-    "</g>" +
-    '<rect class="pm-mouth" x="275" y="90" width="50" height="10"/>' +
-    "</g>" +
-    '<g class="pm-collar">' +
-    '<rect class="pm-px" x="25" y="175" width="350" height="50"/>' +
+    '<g class="pm-magnet-chest">' +
+    '<rect class="pm-px" x="125" y="175" width="150" height="100"/>' +
     "</g>" +
     '<g class="pm-arm-left">' +
-    '<rect class="pm-px" x="25" y="225" width="50" height="150"/>' +
+    '<rect class="pm-px" x="50" y="175" width="50" height="175"/>' +
     "</g>" +
     '<g class="pm-arm-right">' +
-    '<rect class="pm-px" x="325" y="225" width="50" height="150"/>' +
+    '<rect class="pm-px" x="300" y="175" width="50" height="175"/>' +
     "</g>" +
     '<g class="pm-leg-left">' +
-    '<rect class="pm-px" x="100" y="250" width="100" height="50"/>' +
-    '<rect class="pm-px" x="100" y="300" width="50" height="75"/>' +
-    '<rect class="pm-px" x="100" y="375" width="50" height="25"/>' +
+    '<rect class="pm-px" x="125" y="300" width="50" height="100"/>' +
     "</g>" +
     '<g class="pm-leg-right">' +
-    '<rect class="pm-px" x="200" y="250" width="100" height="50"/>' +
-    '<rect class="pm-px" x="250" y="300" width="50" height="75"/>' +
-    '<rect class="pm-px" x="250" y="375" width="50" height="25"/>' +
+    '<rect class="pm-px" x="225" y="300" width="50" height="100"/>' +
     "</g>" +
     "</g>" +
     "</svg>";
@@ -1964,16 +1931,18 @@
     document.addEventListener("mousemove", onEyeTrackMouseMove);
 
     // ---- mouse parado: olha sozinho pra onde quiser, de vez em quando ----
-    // #magnetic-olhos-independentes: as 2 cabeças têm cada uma seu próprio
-    // ".pm-eyes" (ver eyesGroups) — olhando pro cursor, as duas recebem o
-    // mesmo translate (idêntico, via setEyesTransform) porque é isso que
-    // pedem; só aqui, no "olhar à toa" sem ninguém mexendo o mouse, cada
-    // cabeça tem seu próprio timer/alvo aleatório, pra não parecerem
-    // clones uma da outra o tempo todo.
+    // #olhos-independentes: se alguma espécie tiver mais de uma cabeça,
+    // cada uma com seu próprio ".pm-eyes" (ver eyesGroups), olhando pro
+    // cursor todas recebem o mesmo translate (idêntico, via
+    // setEyesTransform) porque é isso que pedem; só aqui, no "olhar à
+    // toa" sem ninguém mexendo o mouse, cada cabeça ganha seu próprio
+    // timer/alvo aleatório, pra não parecerem clones uma da outra o
+    // tempo todo. Hoje nenhuma espécie tem mais de 1 cabeça, então essa
+    // segunda via nunca dispara — mas fica pronta pra quando precisar.
     function startIdleLook() {
       idleLookActive = true;
       idleLookStep();
-      if (species === "magnetic" && eyesGroups.length > 1) idleLookStepB();
+      if (eyesGroups.length > 1) idleLookStepB();
     }
     function stopIdleLook() {
       idleLookActive = false;
@@ -1984,7 +1953,7 @@
       if (!idleLookActive) return;
       var ex = (Math.random() * 2 - 1) * (species === "baby-dino" ? 9 : 30);
       var ey = (Math.random() * 2 - 1) * (species === "baby-dino" ? 6 : 14);
-      var el = species === "magnetic" ? eyesGroups[0] : null;
+      var el = eyesGroups.length > 1 ? eyesGroups[0] : null;
       if (el) {
         el.style.transition = "transform 0.3s ease-in-out";
         el.style.transform = "translate(" + ex + "px," + ey + "px)";
@@ -2877,13 +2846,13 @@
 
       var bubbleEl = mascot.querySelector(".pm-bubble");
       var mascotSvg = mascot.querySelector(".pm-svg");
-      // magnetic tem 2 cabeças, cada uma com seu próprio ".pm-eyes" (só os 2
-      // olhos daquela cabeça, pra não estragar a caixa do blink — ver nota
-      // em MAGNETIC_SVG); todo mundo mais tem só 1. setEyesTransform/
-      // setEyesTransition aplicam em todos de uma vez, então olhar pro
-      // cursor/piscar/espiar/dançar continuam idênticos nas duas cabeças
-      // sem nenhuma mudança nesses outros lugares — só idleLookStep() trata
-      // o magnetic diferente, pra cada cabeça vagar sozinha (ver lá).
+      // Toda espécie tem 1 só ".pm-eyes" (hoje nenhuma tem mais de 1
+      // cabeça). setEyesTransform/setEyesTransition aplicam em todos de
+      // uma vez — se alguma espécie futura tiver 2+ cabeças, cada uma com
+      // seu próprio ".pm-eyes", olhar pro cursor/piscar/espiar/dançar já
+      // continuariam idênticos entre elas sem nenhuma mudança aqui; só
+      // idleLookStep() trata esse caso diferente, pra cada cabeça vagar
+      // sozinha quando ninguém mexe o mouse (ver lá).
       var eyesGroups = mascot.querySelectorAll(".pm-eyes");
       function setEyesTransform(tr) {
         for (var i = 0; i < eyesGroups.length; i++) eyesGroups[i].style.transform = tr;
@@ -4311,6 +4280,11 @@
       // voltar, então se desmonta sozinho em vez de ficar flutuando órfão.
       function anchorWasRemoved(node) {
         for (var i = 0; i < anchors.length; i++) {
+          // O caso mais comum na prática não é o nosso próprio wrapper
+          // sumir (quem removeria?), e sim o site (React/Vue etc.)
+          // remover só o elemento original que ele envolveu — o wrapper
+          // fica pra trás, vazio, sem disparar o caso abaixo sozinho.
+          if (node === anchors[i].triggerEl || (node.contains && node.contains(anchors[i].triggerEl))) return true;
           if (node === anchors[i].wrapper || (node.contains && node.contains(anchors[i].wrapper))) return true;
         }
         return false;
@@ -4489,7 +4463,12 @@
           anchors.forEach(function (a) {
             a.triggerEl.removeEventListener("click", onTriggerClick);
             a.triggerEl.style.cursor = a.originalCursor;
-            a.wrapper.parentNode.insertBefore(a.triggerEl, a.wrapper);
+            // Quando é a própria remoção do gatilho/wrapper que disparou
+            // este destroy() (ver anchorWasRemoved acima), o wrapper já
+            // está desconectado do documento — não tem mais pra onde
+            // desembrulhar o elemento original, então só o solta do
+            // wrapper em memória, sem reconectar nada à árvore.
+            if (a.wrapper.parentNode) a.wrapper.parentNode.insertBefore(a.triggerEl, a.wrapper);
             a.wrapper.remove();
           });
           mascot.remove();

@@ -158,16 +158,18 @@ export function createIdleBehaviors(deps) {
   document.addEventListener("mousemove", onEyeTrackMouseMove);
 
   // ---- mouse parado: olha sozinho pra onde quiser, de vez em quando ----
-  // #magnetic-olhos-independentes: as 2 cabeças têm cada uma seu próprio
-  // ".pm-eyes" (ver eyesGroups) — olhando pro cursor, as duas recebem o
-  // mesmo translate (idêntico, via setEyesTransform) porque é isso que
-  // pedem; só aqui, no "olhar à toa" sem ninguém mexendo o mouse, cada
-  // cabeça tem seu próprio timer/alvo aleatório, pra não parecerem
-  // clones uma da outra o tempo todo.
+  // #olhos-independentes: se alguma espécie tiver mais de uma cabeça,
+  // cada uma com seu próprio ".pm-eyes" (ver eyesGroups), olhando pro
+  // cursor todas recebem o mesmo translate (idêntico, via
+  // setEyesTransform) porque é isso que pedem; só aqui, no "olhar à
+  // toa" sem ninguém mexendo o mouse, cada cabeça ganha seu próprio
+  // timer/alvo aleatório, pra não parecerem clones uma da outra o
+  // tempo todo. Hoje nenhuma espécie tem mais de 1 cabeça, então essa
+  // segunda via nunca dispara — mas fica pronta pra quando precisar.
   function startIdleLook() {
     idleLookActive = true;
     idleLookStep();
-    if (species === "magnetic" && eyesGroups.length > 1) idleLookStepB();
+    if (eyesGroups.length > 1) idleLookStepB();
   }
   function stopIdleLook() {
     idleLookActive = false;
@@ -178,7 +180,7 @@ export function createIdleBehaviors(deps) {
     if (!idleLookActive) return;
     var ex = (Math.random() * 2 - 1) * (species === "baby-dino" ? 9 : 30);
     var ey = (Math.random() * 2 - 1) * (species === "baby-dino" ? 6 : 14);
-    var el = species === "magnetic" ? eyesGroups[0] : null;
+    var el = eyesGroups.length > 1 ? eyesGroups[0] : null;
     if (el) {
       el.style.transition = "transform 0.3s ease-in-out";
       el.style.transform = "translate(" + ex + "px," + ey + "px)";

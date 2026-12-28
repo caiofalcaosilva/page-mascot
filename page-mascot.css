@@ -64,7 +64,7 @@
   0%, 100% { transform: translateX(-2px); }
   50%      { transform: translateX(2px); }
 }
-/* magnetic: cada parte do corpo (cabeças, gola, braços, pernas) flutua
+/* magnetic: cada parte do corpo (cabeça, peito, braços, pernas) flutua
    sozinha, fora de sincronia com as outras ("flutuando magneticamente
    umas nas outras") — mesmo keyframe simples (translateY) em todas,
    com atraso (animation-delay) diferente pra cada uma. As pernas usam
@@ -73,14 +73,13 @@
    .pm-leg-left, no fim deste arquivo) e flutuar também enquanto anda,
    já que esta espécie não tem perna alternada (ver SPECIES no JS). Os
    braços usam :not(.pm-waving) pra não brigar com o aceno. */
-.pm-magnet-head, .pm-collar { transform-box: fill-box; transform-origin: 50% 50%; }
+.pm-magnet-head, .pm-magnet-chest { transform-box: fill-box; transform-origin: 50% 50%; }
 @keyframes pm-magnet-float {
   0%, 100% { transform: translateY(-4px); }
   50%      { transform: translateY(4px); }
 }
-.pm-mascot.pm-species-magnetic .pm-magnet-head-a { animation: pm-magnet-float 3.2s ease-in-out infinite; }
-.pm-mascot.pm-species-magnetic .pm-magnet-head-b { animation: pm-magnet-float 3.2s ease-in-out infinite; animation-delay: 1.1s; }
-.pm-mascot.pm-species-magnetic .pm-collar { animation: pm-magnet-float 2.8s ease-in-out infinite; animation-delay: 0.4s; }
+.pm-mascot.pm-species-magnetic .pm-magnet-head { animation: pm-magnet-float 3.2s ease-in-out infinite; }
+.pm-mascot.pm-species-magnetic .pm-magnet-chest { animation: pm-magnet-float 2.8s ease-in-out infinite; animation-delay: 0.4s; }
 .pm-mascot.pm-species-magnetic:not(.pm-waving) .pm-arm-left { animation: pm-magnet-float 2.4s ease-in-out infinite; animation-delay: 0.7s; }
 .pm-mascot.pm-species-magnetic:not(.pm-waving) .pm-arm-right { animation: pm-magnet-float 2.4s ease-in-out infinite reverse; animation-delay: 1.3s; }
 .pm-mascot.pm-species-magnetic.pm-walking .pm-leg-left,
@@ -88,11 +87,11 @@
 .pm-mascot.pm-species-magnetic.pm-walking .pm-leg-right,
 .pm-mascot.pm-species-magnetic:not(.pm-walking) .pm-leg-right { animation: pm-magnet-float 3s ease-in-out infinite reverse; animation-delay: 0.9s; }
 .pm-mascot.pm-posing .pm-magnet-head,
-.pm-mascot.pm-posing .pm-collar,
+.pm-mascot.pm-posing .pm-magnet-chest,
 .pm-mascot.pm-posing .pm-arm-left,
 .pm-mascot.pm-posing .pm-arm-right,
 .pm-mascot.pm-resting .pm-magnet-head,
-.pm-mascot.pm-resting .pm-collar,
+.pm-mascot.pm-resting .pm-magnet-chest,
 .pm-mascot.pm-resting .pm-arm-left,
 .pm-mascot.pm-resting .pm-arm-right {
   animation-play-state: paused;
@@ -159,6 +158,24 @@
 .pm-mascot.pm-species-baby-dino.pm-roaring .pm-dino-jaw {
   animation: none;
   transform: rotate(-34deg) !important;
+}
+/* humor (feliz/triste/surpreso): nas outras espécies isso aparece
+   escalando .pm-mouth; o baby-dino não tem esse elemento (o maxilar
+   faz esse papel), e a mastigada contínua (acima) venceria uma regra
+   de humor sem !important — por isso precisa da própria tradução
+   pra rotação do maxilar, sempre com !important e animation:none
+   pra parar de mastigar enquanto o humor estiver ativo. */
+.pm-mascot.pm-species-baby-dino.pm-mood-happy .pm-dino-jaw {
+  animation: none;
+  transform: rotate(-10deg) !important;
+}
+.pm-mascot.pm-species-baby-dino.pm-mood-sad .pm-dino-jaw {
+  animation: none;
+  transform: rotate(0deg) !important;
+}
+.pm-mascot.pm-species-baby-dino.pm-mood-surprised .pm-dino-jaw {
+  animation: none;
+  transform: rotate(-30deg) !important;
 }
 .pm-species-baby-dino .pm-tail { transform-box: fill-box; transform-origin: 100% 100%; }
 .pm-mascot.pm-species-baby-dino:not(.pm-walking) .pm-tail {

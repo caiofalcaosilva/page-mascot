@@ -107,13 +107,13 @@ export function createMascot(triggers, opts) {
 
     var bubbleEl = mascot.querySelector(".pm-bubble");
     var mascotSvg = mascot.querySelector(".pm-svg");
-    // magnetic tem 2 cabeças, cada uma com seu próprio ".pm-eyes" (só os 2
-    // olhos daquela cabeça, pra não estragar a caixa do blink — ver nota
-    // em MAGNETIC_SVG); todo mundo mais tem só 1. setEyesTransform/
-    // setEyesTransition aplicam em todos de uma vez, então olhar pro
-    // cursor/piscar/espiar/dançar continuam idênticos nas duas cabeças
-    // sem nenhuma mudança nesses outros lugares — só idleLookStep() trata
-    // o magnetic diferente, pra cada cabeça vagar sozinha (ver lá).
+    // Toda espécie tem 1 só ".pm-eyes" (hoje nenhuma tem mais de 1
+    // cabeça). setEyesTransform/setEyesTransition aplicam em todos de
+    // uma vez — se alguma espécie futura tiver 2+ cabeças, cada uma com
+    // seu próprio ".pm-eyes", olhar pro cursor/piscar/espiar/dançar já
+    // continuariam idênticos entre elas sem nenhuma mudança aqui; só
+    // idleLookStep() trata esse caso diferente, pra cada cabeça vagar
+    // sozinha quando ninguém mexe o mouse (ver lá).
     var eyesGroups = mascot.querySelectorAll(".pm-eyes");
     function setEyesTransform(tr) {
       for (var i = 0; i < eyesGroups.length; i++) eyesGroups[i].style.transform = tr;
@@ -1541,6 +1541,11 @@ export function createMascot(triggers, opts) {
     // voltar, então se desmonta sozinho em vez de ficar flutuando órfão.
     function anchorWasRemoved(node) {
       for (var i = 0; i < anchors.length; i++) {
+        // O caso mais comum na prática não é o nosso próprio wrapper
+        // sumir (quem removeria?), e sim o site (React/Vue etc.)
+        // remover só o elemento original que ele envolveu — o wrapper
+        // fica pra trás, vazio, sem disparar o caso abaixo sozinho.
+        if (node === anchors[i].triggerEl || (node.contains && node.contains(anchors[i].triggerEl))) return true;
         if (node === anchors[i].wrapper || (node.contains && node.contains(anchors[i].wrapper))) return true;
       }
       return false;
@@ -1719,7 +1724,12 @@ export function createMascot(triggers, opts) {
         anchors.forEach(function (a) {
           a.triggerEl.removeEventListener("click", onTriggerClick);
           a.triggerEl.style.cursor = a.originalCursor;
-          a.wrapper.parentNode.insertBefore(a.triggerEl, a.wrapper);
+          // Quando é a própria remoção do gatilho/wrapper que disparou
+          // este destroy() (ver anchorWasRemoved acima), o wrapper já
+          // está desconectado do documento — não tem mais pra onde
+          // desembrulhar o elemento original, então só o solta do
+          // wrapper em memória, sem reconectar nada à árvore.
+          if (a.wrapper.parentNode) a.wrapper.parentNode.insertBefore(a.triggerEl, a.wrapper);
           a.wrapper.remove();
         });
         mascot.remove();
