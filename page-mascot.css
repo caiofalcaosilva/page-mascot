@@ -139,14 +139,26 @@
   0%, 50%  { transform: translateY(0); }
   51%, 100% { transform: translateY(-10px); }
 }
-/* boca do baby-dino "mastigando" sozinha o tempo todo — anima a
-   posição (propriedade "y", não "transform") de propósito, pra não
-   brigar com as expressões de humor (.pm-mood-*), que já usam
-   "transform" no próprio .pm-mouth; as duas coisas somam sem conflito. */
-.pm-mascot.pm-species-baby-dino .pm-mouth { animation: pm-dino-mouth-chew 1.5s ease-in-out infinite; }
-@keyframes pm-dino-mouth-chew {
-  0%, 100% { y: 223px; }
-  50%      { y: 231px; }
+/* maxilar do baby-dino: ponte levadiça articulada numa dobradiça fixa
+   no canto inferior-esquerdo do próprio retângulo (x=275,y=150 — a
+   fronteira exata entre a parte fixa do queixo, coluna 10, e o maxilar,
+   colunas 11-14) — por isso o pivô é "0% 100%", não o centro. Esse
+   canto é o único ponto que a rotação deixa 100% parado; o resto do
+   maxilar gira em torno dele, e a ponta (coluna 14) é quem mais
+   sobe/desce, como pedido. */
+.pm-mascot.pm-species-baby-dino .pm-dino-jaw {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: pm-dino-jaw-chew 1.5s ease-in-out infinite;
+}
+@keyframes pm-dino-jaw-chew {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(-18deg); }
+}
+/* chilro: maxilar escancara bem mais, como um rugido de verdade. */
+.pm-mascot.pm-species-baby-dino.pm-roaring .pm-dino-jaw {
+  animation: none;
+  transform: rotate(-34deg) !important;
 }
 .pm-species-baby-dino .pm-tail { transform-box: fill-box; transform-origin: 100% 100%; }
 .pm-mascot.pm-species-baby-dino:not(.pm-walking) .pm-tail {
@@ -333,6 +345,21 @@
    o clássico tem. */
 .pm-mascot:not(.pm-species-classic) .pm-costume {
   top: -21.6%;
+}
+/* baby-dino é de perfil, com a cabeça/focinho deslocado pro lado direito
+   da caixa (não centralizado como as outras espécies) — "left: 50%"
+   deixava o chapéu flutuando sobre o vazio à esquerda da cabeça. 68.75%
+   é o centro real do bloco da cabeça nessa grade (colunas 6-15 de 16,
+   ver BABY_DINO_SVG) — espelha sozinho com ".pm-facing-left" porque já
+   mora dentro de ".pm-mascot", que é o que o scaleX(-1) vira. */
+.pm-mascot.pm-species-baby-dino .pm-costume {
+  left: 68.75%;
+}
+/* .pm-costume é uma div fora do <svg> (ver comentário acima), então não
+   herda o scaleX(-1) que ".pm-facing-left" aplica só no ".pm-svg" — vira
+   sozinho pra acompanhar o focinho quando o bicho olha pro lado oposto. */
+.pm-mascot.pm-species-baby-dino.pm-facing-left .pm-costume {
+  left: 31.25%;
 }
 
 /* ---- festa (aniversário) ---- */

@@ -520,7 +520,13 @@
     '<rect class="pm-px" x="150" y="50" width="250" height="25"/>' +
     '<rect class="pm-px" x="150" y="75" width="250" height="25"/>' +
     '<rect class="pm-px" x="150" y="100" width="150" height="25"/>' +
-    '<rect class="pm-px" x="175" y="125" width="200" height="25"/>' +
+    // Boca: cavidade aberta (linha4/col12-14, x300-375,y100-125) já é um
+    // vazio natural da própria imagem de referência — não precisa de
+    // nenhum elemento, só não preencher esse trecho. A base do maxilar
+    // (linha5/col7-10, até x275) fica fixa, parte do corpo normal — o
+    // próprio maxilar (linha5/col11-14) é desenhado mais abaixo, dentro
+    // de "pm-dino-jaw", sem nenhuma cópia fixa duplicada por baixo dele:
+    '<rect class="pm-px" x="175" y="125" width="100" height="25"/>' +
     '<rect class="pm-px" x="150" y="150" width="125" height="25"/>' +
     '<rect class="pm-px" x="125" y="175" width="150" height="25"/>' +
     '<rect class="pm-px" x="0" y="200" width="325" height="25"/>' +
@@ -534,23 +540,26 @@
     // transparente assim que o olho de verdade se movia (rastreando o
     // cursor ou no chilro), abrindo um buraco.
     '<rect class="pm-px" x="200" y="25" width="25" height="25"/>' +
-    // A própria imagem de referência já tem uma boca: um recorte vazio
-    // no contorno sólido, bem na altura do queixo (275,225). Cobrimos
-    // esse recorte com o corpo (senão fica um buraco permanente) e
-    // desenhamos o "pm-mouth" de verdade exatamente ali por cima — em
-    // vez de inventar uma boca solta perto do olho, como antes. Um
-    // pouco mais alta que o recorte original (220-255 em vez de só
-    // 225-250) pra sobrar espaço: a boca "mastiga" sozinha (CSS anima
-    // sua posição Y) e precisa de folga pra subir/descer sem expor o
-    // fundo por baixo.
-    '<rect class="pm-px" x="275" y="220" width="25" height="35"/>' +
+    // A própria imagem de referência tem um recorte vazio no contorno
+    // sólido na altura do peito (275,225) — não é a boca, é o bracinho
+    // curto (tipo T-rex). Cobrimos com o corpo, igual a um "buraco" de
+    // qualquer outra espécie: só silhueta sólida ali, sem elemento
+    // separado (a própria imagem de referência também não destaca essa
+    // região com outra cor).
+    '<rect class="pm-px" x="275" y="225" width="25" height="25"/>' +
     '<g class="pm-eyebrows">' +
     '<rect class="pm-eyebrow pm-eyebrow-left" x="188" y="5" width="48" height="12"/>' +
     "</g>" +
     '<g class="pm-eyes">' +
     '<rect class="pm-eye" x="200" y="25" width="25" height="25"/>' +
     "</g>" +
-    '<rect class="pm-mouth" x="275" y="225" width="25" height="25"/>' +
+    // Maxilar articulado: ponte levadiça. O pivô (transform-origin, no
+    // CSS) fica no canto inferior-esquerdo deste retângulo (x=275,y=150
+    // — exatamente onde a col10 fixa termina) — então ele gira a partir
+    // dali, e a ponta (col14) é quem mais sobe/desce.
+    '<g class="pm-dino-jaw">' +
+    '<rect class="pm-px" x="275" y="125" width="100" height="25"/>' +
+    "</g>" +
     "</g>" +
     '<g class="pm-leg-left">' +
     '<rect class="pm-px" x="100" y="350" width="25" height="25"/>' +
