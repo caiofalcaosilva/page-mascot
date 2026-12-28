@@ -540,13 +540,9 @@
     // transparente assim que o olho de verdade se movia (rastreando o
     // cursor ou no chilro), abrindo um buraco.
     '<rect class="pm-px" x="200" y="25" width="25" height="25"/>' +
-    // A própria imagem de referência tem um recorte vazio no contorno
-    // sólido na altura do peito (275,225) — não é a boca, é o bracinho
-    // curto (tipo T-rex). Cobrimos com o corpo, igual a um "buraco" de
-    // qualquer outra espécie: só silhueta sólida ali, sem elemento
-    // separado (a própria imagem de referência também não destaca essa
-    // região com outra cor).
-    '<rect class="pm-px" x="275" y="225" width="25" height="25"/>' +
+    // Linha9/col11 (275,225) fica vazia de propósito — é o recorte do
+    // bracinho curto (tipo T-rex) na própria imagem de referência, não
+    // um buraco pra cobrir.
     '<g class="pm-eyebrows">' +
     '<rect class="pm-eyebrow pm-eyebrow-left" x="188" y="5" width="48" height="12"/>' +
     "</g>" +
@@ -609,6 +605,275 @@
     // circle — ver jumpArcHeight() mais abaixo), reforçando o lado
     // "filhote saltitante". Sem roll: sempre pula/saltita, nunca rola.
     "baby-dino": { svg: BABY_DINO_SVG, feetRatio: 1, hoppyJump: true },
+  };
+
+  // ---- monta uma trilha em grade (passo fixo) a partir de uma lista
+  // plana de frequências — "null" vira silêncio naquele passo. Só um
+  // jeito compacto de escrever uma linha (lead ou bass) sem repetir
+  // "dur"/"at" na mão em cada nota; quem precisa de ritmo livre (fora
+  // da grade) escreve a lista de {freq,dur,at} direto, sem isso. ----
+  function gridNotes(freqs, step, durRatio) {
+    var dr = durRatio || 0.82;
+    var list = [];
+    for (var i = 0; i < freqs.length; i++) {
+      if (freqs[i] != null) list.push({ freq: freqs[i], dur: step * dr, at: i * step });
+    }
+    return list;
+  }
+
+  // ---- trilha e efeitos sonoros por espécie: tudo sintetizado (sem
+  // nenhum arquivo de áudio). Cada espécie tem sua própria composição
+  // de verdade (melodia + linha de baixo, com seu próprio ritmo —
+  // ninguém aqui é só "a mesma subida de arpejo com outro timbre"), seu
+  // timbre (onda do oscilador) e os parâmetros dos efeitos (passo,
+  // pulo, pouso, emergir, ser pego). "null" em "step"/"land" significa
+  // mudo de propósito (ghost flutua, nunca pisa/pousa de verdade).
+  // Cada evento com várias notas é uma lista de {freq, dur, at, wave?}
+  // — "at" é o atraso em segundos desde o início do efeito; "wave" por
+  // nota é opcional, senão usa o "wave" geral da espécie.
+  // "music.lead"/"music.bass" seguem o mesmo formato, repetindo a cada
+  // "music.loop" segundos; "musicNoteDur" só serve de passo pra quem
+  // sobrescreve a melodia com a opção pública `musicNotes` (uma lista
+  // plana de frequências, sem baixo nem ritmo próprio).
+  var SPECIES_SOUND = {
+    // cheerful, "marchinha" de parquinho: a melodia de sempre, agora
+    // com um baixo tipo oom-pah (tônica/dominante) por baixo pra dar
+    // corpo — é o tema "neutro", feliz e simples, por isso o único que
+    // ainda sobe e desce em arpejo puro e sem dissonância nenhuma.
+    classic: {
+      wave: "square",
+      musicWave: "triangle",
+      musicNoteDur: 0.16,
+      music: {
+        step: 0.16,
+        lead: gridNotes([392, 523, 659, 523, 392, 523, 659, 784, 698, 659, 523, 392, 659, 523, 392, 330], 0.16),
+        bass: gridNotes([131, null, null, null, 196, null, null, null, 131, null, null, null, 196, null, null, null], 0.16),
+        loop: 16 * 0.16,
+      },
+      emerge: [
+        { freq: 220, dur: 0.09, at: 0 },
+        { freq: 440, dur: 0.09, at: 0.09 },
+        { freq: 660, dur: 0.14, at: 0.18 },
+      ],
+      jump: { style: "sweep", from: 320, to: 760, dur: 0.12 },
+      land: [{ freq: 130, dur: 0.08, at: 0 }],
+      grab: [
+        { freq: 190, dur: 0.06, at: 0 },
+        { freq: 150, dur: 0.08, at: 0.05 },
+      ],
+      step: { min: 100, max: 124, dur: 0.03 },
+    },
+    // blocões: ostinato sincopado em tom menor, com pausas marcando a
+    // parada-tombo-parada de verdade do jeito de andar dele — nunca é
+    // "nota, nota, nota" direto, sempre tem um respiro seco no meio. O
+    // baixo soca junto do lead nos mesmos tempos fortes, uma oitava
+    // abaixo, pra dar peso de bloco pesado.
+    square: {
+      wave: "square",
+      musicWave: "square",
+      musicNoteDur: 0.14,
+      music: {
+        step: 0.15,
+        lead: gridNotes([196, null, 233, null, 196, null, 349, null, 294, null, 233, null, 196, null, null, null], 0.15, 0.9),
+        bass: gridNotes([98, null, null, null, 98, null, 131, null, 98, null, null, null, 98, null, null, null], 0.15, 0.9),
+        loop: 16 * 0.15,
+      },
+      emerge: [
+        { freq: 147, dur: 0.08, at: 0 },
+        { freq: 196, dur: 0.08, at: 0.08 },
+        { freq: 294, dur: 0.14, at: 0.16 },
+      ],
+      jump: { style: "sweep", from: 200, to: 480, dur: 0.09 },
+      land: [{ freq: 80, dur: 0.1, at: 0 }],
+      grab: [
+        { freq: 160, dur: 0.07, at: 0 },
+        { freq: 120, dur: 0.09, at: 0.06 },
+      ],
+      step: { min: 70, max: 94, dur: 0.035 },
+    },
+    // bolinha saltitante: melodia pentatônica em grupos de 3 (efeito
+    // "skip", como pular corda), com uma pausa respirando bem lá em
+    // cima — o pico da "subida do quique" — antes de cascatear de
+    // volta. Baixo é só um toque curto a cada ciclo (o impacto do
+    // quique no chão), não toca o tempo todo.
+    circle: {
+      wave: "triangle",
+      musicWave: "triangle",
+      musicNoteDur: 0.13,
+      music: {
+        step: 0.1,
+        lead: gridNotes(
+          [262, 294, 330, 392, 330, 294, 262, 294, 330, 440, 392, 330, 523, null, null, 392, 330, 262],
+          0.1,
+          0.78
+        ),
+        bass: gridNotes(
+          [196, null, null, null, null, null, 196, null, null, null, null, null, 196, null, null, null, null, null],
+          0.1,
+          0.6
+        ),
+        loop: 18 * 0.1,
+      },
+      emerge: [
+        { freq: 262, dur: 0.07, at: 0 },
+        { freq: 330, dur: 0.07, at: 0.07 },
+        { freq: 392, dur: 0.07, at: 0.14 },
+        { freq: 523, dur: 0.12, at: 0.21 },
+      ],
+      jump: { style: "sweep", from: 400, to: 900, dur: 0.1 },
+      land: [
+        { freq: 300, dur: 0.05, at: 0 },
+        { freq: 420, dur: 0.05, at: 0.05 },
+      ],
+      grab: [
+        { freq: 440, dur: 0.05, at: 0 },
+        { freq: 660, dur: 0.06, at: 0.05 },
+      ],
+      step: { min: 180, max: 220, dur: 0.025 },
+    },
+    // fantasma: nada de grade — notas longas e esparsas, soltas no
+    // tempo, com um choque de segunda menor (220→233) de propósito,
+    // clássico efeito "mal-assombrado", sobre um zumbido grave contínuo
+    // (quase um acorde inteiro só de baixo, quase todo o ciclo). Sem
+    // passo nem pouso — flutua, nunca pisa/pousa de verdade.
+    ghost: {
+      wave: "sine",
+      musicWave: "sine",
+      musicNoteDur: 0.24,
+      music: {
+        lead: [
+          { freq: 220, dur: 0.5, at: 0 },
+          { freq: 233, dur: 0.6, at: 0.6 },
+          { freq: 165, dur: 0.7, at: 1.5 },
+          { freq: 196, dur: 0.6, at: 2.1 },
+        ],
+        bass: [{ freq: 110, dur: 2.8, at: 0 }],
+        loop: 3.0,
+      },
+      emerge: [
+        { freq: 160, dur: 0.18, at: 0 },
+        { freq: 220, dur: 0.22, at: 0.16 },
+      ],
+      jump: { style: "sweep", from: 300, to: 500, dur: 0.25, vol: 0.1 },
+      land: null,
+      grab: [
+        { freq: 260, dur: 0.12, at: 0 },
+        { freq: 180, dur: 0.22, at: 0.1 },
+      ],
+      step: null,
+    },
+    // ímã: arpejador rápido e denso (16 avos), terminando num tremolo
+    // de 2 notas bem próximas — a "vibração" da atração magnética — por
+    // cima de um baixo pulsante bem grave e constante, o motor elétrico
+    // por trás de tudo.
+    magnetic: {
+      wave: "sawtooth",
+      musicWave: "sawtooth",
+      musicNoteDur: 0.11,
+      music: {
+        step: 0.08,
+        lead: gridNotes([330, 392, 494, 587, 494, 392, 330, 294, 330, 294, 330, 294, 494, 587, 494, 587], 0.08, 0.75),
+        bass: gridNotes([110, null, null, null, 110, null, null, null, 147, null, null, null, 110, null, null, null], 0.08, 0.9),
+        loop: 16 * 0.08,
+      },
+      emerge: [
+        { freq: 140, dur: 0.05, at: 0 },
+        { freq: 280, dur: 0.05, at: 0.05 },
+        { freq: 560, dur: 0.1, at: 0.1 },
+      ],
+      jump: { style: "sweep", from: 250, to: 700, dur: 0.07 },
+      land: [
+        { freq: 600, dur: 0.03, at: 0 },
+        { freq: 90, dur: 0.07, at: 0.02 },
+      ],
+      grab: [
+        { freq: 500, dur: 0.04, at: 0 },
+        { freq: 300, dur: 0.04, at: 0.03 },
+        { freq: 500, dur: 0.04, at: 0.06 },
+      ],
+      step: { min: 260, max: 320, dur: 0.02 },
+    },
+    // robô: só 2 alturas (A4/F4 — um "lá" e um "fá", nada de escala),
+    // em chamada-resposta binária com o baixo — lead e baixo NUNCA
+    // tocam juntos, um responde no silêncio do outro, feito um tique-
+    // taque de relógio/sequenciador, sem nenhum "humanizar" no tempo.
+    robot: {
+      wave: "square",
+      musicWave: "square",
+      musicNoteDur: 0.1,
+      music: {
+        step: 0.09,
+        lead: gridNotes([440, null, 440, null, 587, null, 440, null, 349, null, 349, null, 440, null, null, null], 0.09, 0.55),
+        bass: gridNotes([null, 220, null, 220, null, 294, null, 220, null, 175, null, 175, null, 220, null, null], 0.09, 0.55),
+        loop: 16 * 0.09,
+      },
+      emerge: [
+        { freq: 220, dur: 0.05, at: 0 },
+        { freq: 330, dur: 0.05, at: 0.05 },
+        { freq: 440, dur: 0.05, at: 0.1 },
+        { freq: 660, dur: 0.08, at: 0.15 },
+      ],
+      jump: {
+        style: "blip",
+        notes: [
+          { freq: 300, dur: 0.04, at: 0 },
+          { freq: 450, dur: 0.04, at: 0.04 },
+          { freq: 600, dur: 0.04, at: 0.08 },
+        ],
+      },
+      land: [
+        { freq: 140, dur: 0.04, at: 0 },
+        { freq: 100, dur: 0.05, at: 0.04 },
+      ],
+      grab: [
+        { freq: 500, dur: 0.03, at: 0 },
+        { freq: 350, dur: 0.03, at: 0.03 },
+        { freq: 500, dur: 0.03, at: 0.06 },
+      ],
+      step: { min: 118, max: 122, dur: 0.02 },
+    },
+    // filhote: melodia pentatônica em "pergunta e resposta" (uma frase
+    // curta, ecoada mais aguda), com um swing tipo long-short em vez de
+    // passo reto, e um floreio final rapidinho subindo — a mesma ideia
+    // do chilro/rugido (sfxChirp), só que como assinatura musical. Baixo
+    // bem esparso, só um toque por frase — é um filhote, não precisa de
+    // peso nenhum.
+    "baby-dino": {
+      wave: "triangle",
+      musicWave: "triangle",
+      musicNoteDur: 0.15,
+      music: {
+        lead: [
+          { freq: 392, dur: 0.12, at: 0 },
+          { freq: 440, dur: 0.08, at: 0.15 },
+          { freq: 494, dur: 0.12, at: 0.26 },
+          { freq: 392, dur: 0.08, at: 0.41 },
+          { freq: 494, dur: 0.12, at: 0.58 },
+          { freq: 587, dur: 0.08, at: 0.73 },
+          { freq: 659, dur: 0.14, at: 0.84 },
+          { freq: 587, dur: 0.08, at: 1.02 },
+          { freq: 440, dur: 0.05, at: 1.2 },
+          { freq: 659, dur: 0.1, at: 1.26 },
+        ],
+        bass: [
+          { freq: 196, dur: 0.15, at: 0 },
+          { freq: 262, dur: 0.15, at: 0.58 },
+        ],
+        loop: 2.0,
+      },
+      emerge: [
+        { freq: 300, dur: 0.06, at: 0 },
+        { freq: 440, dur: 0.06, at: 0.06 },
+        { freq: 600, dur: 0.1, at: 0.12 },
+      ],
+      jump: { style: "sweep", from: 380, to: 820, dur: 0.1 },
+      land: [{ freq: 260, dur: 0.05, at: 0 }],
+      grab: [
+        { freq: 600, dur: 0.05, at: 0 },
+        { freq: 750, dur: 0.06, at: 0.05 },
+      ],
+      step: { min: 140, max: 170, dur: 0.03 },
+    },
   };
 
   function resolveEl(x) {
@@ -780,7 +1045,14 @@
     var bubbleBg = opts.bubbleBg;
     var bubbleFg = opts.bubbleFg;
     var landingSelectors = opts.landingSelectors || "a, button, [data-pm-landing]";
-    var musicNotes = opts.musicNotes || [392, 523, 659, 523, 392, 523, 659, 784, 698, 659, 523, 392, 659, 523, 392, 330];
+    var species = SPECIES.hasOwnProperty(opts.species) ? opts.species : "classic";
+    var speciesDef = SPECIES[species];
+    var SOUND = SPECIES_SOUND[species] || SPECIES_SOUND.classic;
+    // musicNotes só existe quando alguém sobrescreve a melodia pela API
+    // pública — nesse caso ignora a composição (lead+baixo) própria da
+    // espécie e toca só essa lista plana, num passo fixo (ver
+    // scheduleMusic mais abaixo).
+    var musicNotes = opts.musicNotes || null;
     var lang = I18N[opts.lang] ? opts.lang : "pt";
     var dict = I18N[lang];
     var goodbyeMessage = opts.goodbyeMessage || dict.goodbye;
@@ -795,8 +1067,6 @@
     var scrollMode = opts.scrollMode === "float" ? "float" : "snap";
     var attentionAlert = opts.attentionAlert !== false;
     var maxInstances = opts.maxInstances || 24;
-    var species = SPECIES.hasOwnProperty(opts.species) ? opts.species : "classic";
-    var speciesDef = SPECIES[species];
 
     // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
     var anchors = triggers.map(function (el) {
@@ -1141,7 +1411,7 @@
     var audioCtx = null;
     var musicPlaying = false;
     var musicTimer = null;
-    var MUSIC_NOTE_DUR = 0.16;
+    var MUSIC_NOTE_DUR = SOUND.musicNoteDur || 0.16;
 
     function ensureAudio() {
       if (muted) return null;
@@ -1167,13 +1437,13 @@
       osc.start(t0);
       osc.stop(t0 + dur + 0.02);
     }
-    function sweep(from, to, dur, vol) {
+    function sweep(from, to, dur, vol, wave) {
       var ctx = ensureAudio();
       if (!ctx) return;
       var t0 = ctx.currentTime;
       var osc = ctx.createOscillator();
       var gain = ctx.createGain();
-      osc.type = "square";
+      osc.type = wave || "square";
       osc.frequency.setValueAtTime(from, t0);
       osc.frequency.exponentialRampToValueAtTime(to, t0 + dur);
       gain.gain.setValueAtTime((vol || 0.16) * volume, t0);
@@ -1183,41 +1453,71 @@
       osc.start(t0);
       osc.stop(t0 + dur + 0.04);
     }
+    // ---- toca uma lista de notas {freq,dur,at,wave?,vol?} da espécie,
+    // cada uma na sua onda (ou na onda geral da espécie, se não disser
+    // a sua própria) — usado por emerge/grab/land/jump "blip" ----
+    function playNotes(list) {
+      if (!list) return;
+      for (var i = 0; i < list.length; i++) {
+        var n = list[i];
+        tone(n.freq, n.dur, n.wave || SOUND.wave, n.vol, n.at || 0);
+      }
+    }
     function sfxEmerge() {
-      tone(220, 0.09, "square", 0.14, 0);
-      tone(440, 0.09, "square", 0.14, 0.09);
-      tone(660, 0.14, "square", 0.14, 0.18);
+      playNotes(SOUND.emerge);
     }
     function sfxJump() {
-      sweep(320, 760, 0.12, 0.15);
+      var j = SOUND.jump;
+      if (!j) return;
+      if (j.style === "blip") playNotes(j.notes);
+      else sweep(j.from, j.to, j.dur, j.vol, SOUND.wave);
     }
     function sfxLand() {
-      tone(130, 0.08, "square", 0.12, 0);
+      playNotes(SOUND.land);
     }
     function sfxGrab() {
-      tone(190, 0.06, "square", 0.13, 0);
-      tone(150, 0.08, "square", 0.11, 0.05);
+      playNotes(SOUND.grab);
     }
     function sfxPipe() {
-      sweep(520, 90, 0.42, 0.17);
+      sweep(520, 90, 0.42, 0.17, SOUND.wave);
     }
     function sfxSuck(durationSeconds) {
-      sweep(240, 980, durationSeconds, 0.15);
+      sweep(240, 980, durationSeconds, 0.15, SOUND.wave);
     }
     function sfxBubble() {
-      tone(900, 0.04, "square", 0.07, 0);
+      tone(900, 0.04, SOUND.wave, 0.07, 0);
     }
     function sfxStep() {
-      tone(100 + Math.random() * 24, 0.03, "square", 0.045, 0);
+      var s = SOUND.step;
+      if (!s) return;
+      tone(s.min + Math.random() * (s.max - s.min), s.dur, SOUND.wave, 0.045, 0);
+    }
+    // ---- toca uma voz (lead ou baixo) da partitura da espécie, cada
+    // nota na sua própria "at" (não numa grade uniforme) ----
+    function playMusicVoice(list) {
+      if (!list) return;
+      for (var i = 0; i < list.length; i++) {
+        var n = list[i];
+        tone(n.freq, n.dur, n.wave || SOUND.musicWave, 0.05, n.at);
+      }
     }
     function scheduleMusic() {
       if (!musicPlaying) return;
       var ctx = ensureAudio();
       if (!ctx) return;
-      for (var i = 0; i < musicNotes.length; i++) {
-        tone(musicNotes[i], MUSIC_NOTE_DUR * 0.85, "triangle", 0.05, i * MUSIC_NOTE_DUR);
+      // musicNotes (API pública) sobrescreve a composição própria da
+      // espécie por uma lista plana, numa grade uniforme — compatível
+      // com versões anteriores, antes de existir lead+baixo por aqui.
+      if (musicNotes) {
+        for (var i = 0; i < musicNotes.length; i++) {
+          tone(musicNotes[i], MUSIC_NOTE_DUR * 0.85, SOUND.musicWave, 0.05, i * MUSIC_NOTE_DUR);
+        }
+        musicTimer = setTimeout(scheduleMusic, musicNotes.length * MUSIC_NOTE_DUR * 1000);
+        return;
       }
-      musicTimer = setTimeout(scheduleMusic, musicNotes.length * MUSIC_NOTE_DUR * 1000);
+      playMusicVoice(SOUND.music.lead);
+      playMusicVoice(SOUND.music.bass);
+      musicTimer = setTimeout(scheduleMusic, SOUND.music.loop * 1000);
     }
     function startMusic() {
       if (!musicEnabled || musicPlaying) return;
@@ -2802,8 +3102,8 @@
     // ---- baby-dino: chilro/rugido fofo ocasional, sem motivo aparente —
     // boca abre + som sintetizado curto ----
     function sfxChirp() {
-      sweep(320, 820, 0.09, 0.13);
-      tone(480, 0.07, "square", 0.1, 0.08);
+      sweep(320, 820, 0.09, 0.13, "triangle");
+      tone(480, 0.07, "triangle", 0.1, 0.08);
     }
     function scheduleDinoRoar() {
       clearTimeout(dinoRoarTimer);
