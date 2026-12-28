@@ -1,0 +1,307 @@
+// ---- comportamento ambiente de "mouse parado/ausente": espiada atrás
+// do gatilho, olhos seguindo o cursor, olhar à toa quando ninguém mexe
+// o mouse, e a soneca (zzz) depois de tempo demais sem interação.
+// Isolado do resto do createMascot() porque depende só do estado
+// local do próprio mouse/olhos — "resting"/"mirrorActive"/as
+// coordenadas do mouse continuam em mascot.js (lidas por locomoção,
+// reações de scroll/formulário etc.), e chegam aqui via getter/setter
+// injetados, como em input.js. ----
+export function createIdleBehaviors(deps) {
+  var mascot = deps.mascot;
+  var mascotSvg = deps.mascotSvg;
+  var STATE = deps.STATE;
+  var getState = deps.getState;
+  var setState = deps.setState;
+  var setClasses = deps.setClasses;
+  var species = deps.species;
+  var eyesGroups = deps.eyesGroups;
+  var setEyesTransform = deps.setEyesTransform;
+  var setEyesTransition = deps.setEyesTransition;
+  var isResting = deps.isResting;
+  var setResting = deps.setResting;
+  var getMirrorActive = deps.getMirrorActive;
+  var setMouseXY = deps.setMouseXY;
+  var touchMouseActivity = deps.touchMouseActivity;
+  var getLastMouseMove = deps.getLastMouseMove;
+  var clamp = deps.clamp;
+  var randomFrom = deps.randomFrom;
+  var audio = deps.audio;
+  var bubble = deps.bubble;
+  var setMouth = deps.setMouth;
+  var emit = deps.emit;
+  var squareClearVisual = deps.squareClearVisual;
+  var babyDinoClearTail = deps.babyDinoClearTail;
+  var startPatrolSegment = deps.startPatrolSegment;
+  var startLoop = deps.startLoop;
+  var getRafId = deps.getRafId;
+  var clearPatrolTimer = deps.clearPatrolTimer;
+
+  var DREAM_BITS = ["💤", "🦋", "🍪", "⭐", "zzz..."];
+  var PEEK_INTERVAL = deps.PEEK_INTERVAL;
+
+  var peekTimer = null;
+  var peekLookTimers = [];
+  var idleLookActive = false;
+  var idleLookTimer = null;
+  var idleLookTimerB = null;
+  var idleCheckInterval = null;
+  var zzzTimer = null;
+  var zzzEl = null;
+  var restingPending = false;
+  var restingWatchdog = null;
+  // Baby-dino fica "triste" se ficar tempo demais sem nenhum
+  // movimento de mouse.
+  var dinoNeglected = false;
+
+  // ---- espiada periódica + olhar, enquanto escondido ----
+  function clearPeekLookTimers() {
+    for (var i = 0; i < peekLookTimers.length; i++) clearTimeout(peekLookTimers[i]);
+    peekLookTimers = [];
+  }
+  function startPeekLook() {
+    clearPeekLookTimers();
+    setEyesTransition("transform 0.25s ease-out");
+    peekLookTimers.push(
+      setTimeout(function () {
+        setEyesTransform("translateX(-30px)");
+      }, 380)
+    );
+    peekLookTimers.push(
+      setTimeout(function () {
+        setEyesTransform("translateX(0)");
+      }, 1150)
+    );
+    peekLookTimers.push(
+      setTimeout(function () {
+        setEyesTransform("translateX(30px)");
+      }, 1550)
+    );
+    peekLookTimers.push(
+      setTimeout(function () {
+        setEyesTransform("translateX(0)");
+      }, 2150)
+    );
+  }
+  function schedulePeek() {
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(function () {
+      if (getState() !== STATE.HIDDEN) return;
+      setState(STATE.PEEKING);
+      setClasses("pm-hidden pm-peeking");
+      startPeekLook();
+      mascot.addEventListener("animationend", endPeek);
+    }, PEEK_INTERVAL);
+  }
+  function endPeek() {
+    mascot.removeEventListener("animationend", endPeek);
+    if (getState() !== STATE.PEEKING) return;
+    setState(STATE.HIDDEN);
+    setClasses("pm-hidden");
+    schedulePeek();
+  }
+  function cancelPeek() {
+    clearTimeout(peekTimer);
+    clearPeekLookTimers();
+    mascot.removeEventListener("animationend", endPeek);
+  }
+
+  // ---- acompanhar o mouse com os olhos, só enquanto ele se move;
+  // parado, olha sozinho pra onde quiser ----
+  function eyeTrackEligible() {
+    return (getState() === STATE.WALKING || getState() === STATE.JUMPING || getState() === STATE.DRAGGING) && !isResting();
+  }
+  function onEyeTrackMouseMove(e) {
+    touchMouseActivity();
+    setMouseXY(e.clientX, e.clientY);
+    if (isResting()) wakeFromResting();
+    if (idleLookActive) stopIdleLook();
+    // Baby-dino é "carente": sai da tristeza assim que o cursor volta
+    // a se mexer (ver restingWatchdog mais abaixo).
+    if (species === "baby-dino" && dinoNeglected) {
+      dinoNeglected = false;
+      setMouth("neutral");
+    }
+    if (!eyeTrackEligible()) return;
+    var r = mascot.getBoundingClientRect();
+    var cx = r.left + r.width / 2;
+    var cy = r.top + r.height / 2;
+    // translateX/Y aqui rodam dentro do <svg> (viewBox 400x400 exibido
+    // em ~44px), então "1px" de transform vale só ~0.11px reais — os
+    // números precisam ser bem maiores que o efeito final que se quer
+    // na tela, e o teto é a margem até os olhos saírem do bloco da
+    // cabeça (~38 unidades de cada lado). Baby-dino tem só 1 olho bem
+    // menor que o dos outros, então o teto precisa ser bem mais curto
+    // — do contrário o olho escapava da cabeça e ia parar na borda.
+    var trackMul = species === "baby-dino" ? 0.2 : 0.25;
+    var trackCapX = species === "baby-dino" ? 10 : 30;
+    var trackCapY = species === "baby-dino" ? 7 : 18;
+    // .pm-eyes mora dentro de .pm-svg, e .pm-facing-left vira o .pm-svg
+    // inteiro (scaleX(-1)) — então um translateX calculado em espaço
+    // de tela precisa ser invertido aqui, senão olhando pra esquerda
+    // os olhos andam pro lado errado (o inverso de onde está o mouse).
+    var faceFlip = mascot.classList.contains("pm-facing-left") ? -1 : 1;
+    var ex = clamp((e.clientX - cx) * trackMul, -trackCapX, trackCapX) * faceFlip;
+    var ey = clamp((e.clientY - cy) * trackMul, -trackCapY, trackCapY);
+    setEyesTransition("none");
+    setEyesTransform("translate(" + ex + "px," + ey + "px)");
+    // ---- #9: modo espelho — além dos olhos, o corpo todo acompanha
+    // um pouco o mouse por uns segundos, de vez em quando. Precisa
+    // incluir o flip de direção na mesma string porque um transform
+    // inline sempre ganha da classe CSS (mesmo problema do square,
+    // ver squareFacingTransform) — senão olhando pra esquerda ele
+    // "desvira" por 2.8s enquanto o espelho está ativo.
+    if (getMirrorActive() && getState() === STATE.WALKING) {
+      var mx = clamp((e.clientX - window.innerWidth / 2) * 0.01, -5, 5);
+      mascotSvg.style.transform = "scaleX(" + faceFlip + ") translateX(" + mx * faceFlip + "px)";
+    }
+  }
+  document.addEventListener("mousemove", onEyeTrackMouseMove);
+
+  // ---- mouse parado: olha sozinho pra onde quiser, de vez em quando ----
+  // #magnetic-olhos-independentes: as 2 cabeças têm cada uma seu próprio
+  // ".pm-eyes" (ver eyesGroups) — olhando pro cursor, as duas recebem o
+  // mesmo translate (idêntico, via setEyesTransform) porque é isso que
+  // pedem; só aqui, no "olhar à toa" sem ninguém mexendo o mouse, cada
+  // cabeça tem seu próprio timer/alvo aleatório, pra não parecerem
+  // clones uma da outra o tempo todo.
+  function startIdleLook() {
+    idleLookActive = true;
+    idleLookStep();
+    if (species === "magnetic" && eyesGroups.length > 1) idleLookStepB();
+  }
+  function stopIdleLook() {
+    idleLookActive = false;
+    clearTimeout(idleLookTimer);
+    clearTimeout(idleLookTimerB);
+  }
+  function idleLookStep() {
+    if (!idleLookActive) return;
+    var ex = (Math.random() * 2 - 1) * (species === "baby-dino" ? 9 : 30);
+    var ey = (Math.random() * 2 - 1) * (species === "baby-dino" ? 6 : 14);
+    var el = species === "magnetic" ? eyesGroups[0] : null;
+    if (el) {
+      el.style.transition = "transform 0.3s ease-in-out";
+      el.style.transform = "translate(" + ex + "px," + ey + "px)";
+    } else {
+      setEyesTransition("transform 0.3s ease-in-out");
+      setEyesTransform("translate(" + ex + "px," + ey + "px)");
+    }
+    idleLookTimer = setTimeout(idleLookStep, 900 + Math.random() * 1400);
+  }
+  function idleLookStepB() {
+    if (!idleLookActive || !eyesGroups[1]) return;
+    var ex = (Math.random() * 2 - 1) * 30;
+    var ey = (Math.random() * 2 - 1) * 14;
+    eyesGroups[1].style.transition = "transform 0.3s ease-in-out";
+    eyesGroups[1].style.transform = "translate(" + ex + "px," + ey + "px)";
+    idleLookTimerB = setTimeout(idleLookStepB, 900 + Math.random() * 1400);
+  }
+  idleCheckInterval = setInterval(function () {
+    if (!eyeTrackEligible()) {
+      if (idleLookActive) stopIdleLook();
+      return;
+    }
+    if (!idleLookActive && performance.now() - getLastMouseMove() > 700) startIdleLook();
+  }, 400);
+
+  // ---- boceja antes de dormir, ronca baixinho e de vez em quando
+  // solta uma "bolha de sonho" curtinha enquanto dorme ----
+  function startZzz() {
+    if (!zzzEl) {
+      zzzEl = document.createElement("div");
+      zzzEl.className = "pm-zzz";
+      zzzEl.textContent = "Z Z Z";
+      mascot.appendChild(zzzEl);
+    }
+    zzzEl.classList.add("pm-visible");
+    snoreStep();
+  }
+  function stopZzz() {
+    clearTimeout(zzzTimer);
+    if (zzzEl) zzzEl.classList.remove("pm-visible");
+  }
+  function snoreStep() {
+    if (!isResting()) return;
+    audio.tone(90 + Math.random() * 10, 0.3, "sine", 0.05, 0);
+    if (Math.random() < 0.3) bubble.queue(randomFrom(DREAM_BITS), 1800);
+    zzzTimer = setTimeout(snoreStep, 2600 + Math.random() * 1800);
+  }
+
+  // ---- dorme se ficar muito tempo sem nenhuma interação ----
+  function enterResting() {
+    if (isResting() || restingPending || getState() !== STATE.WALKING) return;
+    restingPending = true;
+    mascot.classList.add("pm-yawning");
+    audio.tone(220, 0.25, "triangle", 0.08, 0);
+    setTimeout(function () {
+      mascot.classList.remove("pm-yawning");
+      restingPending = false;
+      enterRestingNow();
+    }, 500);
+  }
+  function enterRestingNow() {
+    if (isResting() || getState() !== STATE.WALKING) return;
+    setResting(true);
+    cancelAnimationFrame(getRafId());
+    clearPatrolTimer();
+    if (species === "square") squareClearVisual();
+    if (species === "baby-dino") babyDinoClearTail();
+    mascot.classList.add("pm-resting");
+    setEyesTransition("none");
+    setEyesTransform("scaleY(0.12)");
+    startZzz();
+    emit("sleep", {});
+  }
+  function wakeFromResting() {
+    if (!isResting()) return;
+    setResting(false);
+    stopZzz();
+    mascot.classList.remove("pm-resting");
+    setEyesTransform("");
+    if (getState() === STATE.WALKING) {
+      startPatrolSegment();
+      mascot.classList.add("pm-walking");
+      startLoop();
+    }
+    emit("wake", {});
+  }
+  restingWatchdog = setInterval(function () {
+    if (getState() === STATE.WALKING && !isResting() && performance.now() - getLastMouseMove() > 45000) {
+      enterResting();
+    }
+    // Baby-dino é "carente": fica triste bem antes de cair no sono se
+    // ninguém mexer o mouse. Volta ao normal sozinho na próxima
+    // movimentação (ver onEyeTrackMouseMove).
+    if (
+      species === "baby-dino" &&
+      !dinoNeglected &&
+      !isResting() &&
+      getState() !== STATE.HIDDEN &&
+      getState() !== STATE.PEEKING &&
+      performance.now() - getLastMouseMove() > 20000
+    ) {
+      dinoNeglected = true;
+      setMouth("sad");
+    }
+  }, 2000);
+
+  function destroy() {
+    clearTimeout(peekTimer);
+    clearPeekLookTimers();
+    clearTimeout(idleLookTimer);
+    clearTimeout(idleLookTimerB);
+    clearTimeout(zzzTimer);
+    clearInterval(idleCheckInterval);
+    clearInterval(restingWatchdog);
+    mascot.removeEventListener("animationend", endPeek);
+    document.removeEventListener("mousemove", onEyeTrackMouseMove);
+  }
+
+  return {
+    schedulePeek: schedulePeek,
+    cancelPeek: cancelPeek,
+    stopIdleLook: stopIdleLook,
+    wakeFromResting: wakeFromResting,
+    destroy: destroy,
+  };
+}
