@@ -7,6 +7,7 @@ import { createAudioEngine } from "./audio.js";
 import { createBubbleQueue } from "./bubble.js";
 import { createMoodController } from "./mood.js";
 import { createSpeciesMovement } from "./species-movement.js";
+import { createInputHandling } from "./input.js";
 
 export function createMascot(triggers, opts) {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -186,6 +187,16 @@ export function createMascot(triggers, opts) {
       RETURNING: "returning",
     };
     var state = STATE.HIDDEN;
+    // Getter/setter só pra quem mora em outro módulo (ver input.js):
+    // o resto do arquivo continua lendo/escrevendo "state" direto,
+    // como sempre — mudar isso tudo pra função só pra manter uma
+    // única convenção não trazia benefício nenhum, só risco.
+    function getState() {
+      return state;
+    }
+    function setState(v) {
+      state = v;
+    }
     var resting = false;
     var mirrorActive = false;
     // Baby-dino fica "triste" se ficar tempo demais sem nenhum
@@ -235,9 +246,10 @@ export function createMascot(triggers, opts) {
     var zzzTimer = null;
     var zzzEl = null;
     var lastCelebrationAt = 0;
-    var pressTimer = null;
+    function getLastCelebrationAt() {
+      return lastCelebrationAt;
+    }
     var pressStartPos = null;
-    var pettingNow = false;
     var footprintOnLeft = false;
     var leafTimer = null;
     var bottomCommented = false;
@@ -250,7 +262,6 @@ export function createMascot(triggers, opts) {
     var focusFollowCooldownUntil = 0;
     var contentCuriosityCooldownUntil = 0;
     var formReactCooldownUntil = 0;
-    var lastClickAt = 0;
     var publicApi = null;
     var destroyed = false;
     var DREAM_BITS = ["💤", "🦋", "🍪", "⭐", "zzz..."];
@@ -261,6 +272,9 @@ export function createMascot(triggers, opts) {
     var dormant = REGISTRY.length >= maxInstances;
 
     var rafId = null;
+    function getRafId() {
+      return rafId;
+    }
     var lastFrame = null;
     var jumpFrom = { x: 0, y: 0 };
     var jumpStart = 0;
@@ -269,10 +283,6 @@ export function createMascot(triggers, opts) {
     var returnFrom = { x: 0, y: 0 };
     var returnStart = 0;
     var returnDuration = 850;
-
-    var dragOffset = { x: 0, y: 0 };
-    var dragStart = null;
-    var moved = false;
 
     var idleLookActive = false;
     var idleLookTimer = null;
@@ -1885,173 +1895,56 @@ export function createMascot(triggers, opts) {
     // à parte: o segundo clique de um duplo clique já teria disparado o
     // ciclo normal de arrasto/cutucada antes do "dblclick" do navegador
     // sequer existir. ----
-    function triggerPhotoMode() {
-      cancelAnimationFrame(rafId);
-      clearTimeout(patrolTimer);
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
-      state = STATE.WALKING;
-      mascot.classList.add("pm-posing");
-      setMouth("happy");
-      var flash = document.createElement("div");
-      flash.className = "pm-flash";
-      document.body.appendChild(flash);
-      audio.tone(700, 0.05, "square", 0.1, 0);
-      bubble.queue("📸", 1200);
-      setTimeout(function () {
-        flash.remove();
-      }, 260);
-      setTimeout(function () {
-        mascot.classList.remove("pm-posing");
-        if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-        if (state === STATE.WALKING) {
-          startPatrolSegment();
-          mascot.classList.add("pm-walking");
-          startLoop();
-        }
-      }, 1500);
-    }
-    mascot.addEventListener("mousedown", function (e) {
-      if (state !== STATE.WALKING && state !== STATE.JUMPING) return;
-      e.preventDefault();
-      lastMouseMove = performance.now();
-      if (resting) wakeFromResting();
-      var nowTs = performance.now();
-      if (nowTs - lastClickAt < 320) {
-        lastClickAt = 0;
-        triggerPhotoMode();
-        return;
-      }
-      lastClickAt = nowTs;
-      cancelAnimationFrame(rafId);
-      clearTimeout(patrolTimer);
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
-      moved = false;
-      pettingNow = false;
-      dragStart = { x: e.clientX, y: e.clientY };
-      var rect = mascot.getBoundingClientRect();
-      dragOffset.x = e.clientX - rect.left;
-      dragOffset.y = e.clientY - rect.top;
-      state = STATE.DRAGGING;
-      setClasses("pm-out pm-dragging");
-      audio.sfxGrab();
-      document.addEventListener("mousemove", onDragMove);
-      document.addEventListener("mouseup", onDragEnd);
-      // ---- #43: segurar sem mover (em vez de clicar rápido) é carinho,
-      // não cutucada ----
-      clearTimeout(pressTimer);
-      pressTimer = setTimeout(function () {
-        if (!moved) {
-          pettingNow = true;
-          setMouth("happy");
-          bubble.queue(randomFrom(dict.petted), 1600);
-          audio.tone(500, 0.08, "sine", 0.08, 0);
-        }
-      }, 450);
-    });
-    function onDragMove(e) {
-      var dx = e.clientX - dragStart.x;
-      var dy = e.clientY - dragStart.y;
-      if (!moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
-        moved = true;
-        clearTimeout(pressTimer);
-        stats.drags++;
-        emit("dragstart", {});
-        if (playful) bubble.show(randomFrom(dragPhrases));
-      }
-      faceTowards(e.movementX || 0);
-      pos.x = e.clientX + window.scrollX - dragOffset.x;
-      pos.y = e.clientY + window.scrollY - dragOffset.y;
-      applyPos();
-    }
-    function onDragEnd() {
-      document.removeEventListener("mousemove", onDragMove);
-      document.removeEventListener("mouseup", onDragEnd);
-      clearTimeout(pressTimer);
-      bubble.hide();
-      state = STATE.WALKING;
-      setClasses("pm-out pm-walking");
-      if (!moved) {
-        if (pettingNow) {
-          pettingNow = false;
-        } else {
-          stats.pokes++;
-          var annoyed = registerPoke();
-          emit("poke", { annoyed: annoyed });
-          if (playful) {
-            mascot.classList.add("pm-jumping");
-            // ---- #47: se ele acabou de comemorar algo, um clique logo
-            // em seguida vira um "toca aqui" em vez da cutucada normal ----
-            var phrase;
-            if (performance.now() - lastCelebrationAt < 5000) {
-              phrase = t("highfive");
-              setMouth("happy");
-            } else {
-              phrase = annoyed && Math.random() < 0.7 ? strongPokePhrase : randomFrom(pokePhrases);
-            }
-            bubble.show(phrase, 1800);
-            mascot.addEventListener("animationend", function onJumpEnd() {
-              mascot.removeEventListener("animationend", onJumpEnd);
-              mascot.classList.remove("pm-jumping");
-            });
-          }
-        }
-      } else {
-        emit("dragend", {});
-      }
-      // De onde quer que o drag tenha largado o bichinho, provavelmente
-      // não tem uma borda embaixo — pula pra achar a mais próxima dali
-      // (não uma qualquer).
-      patrolCount = 0;
-      startJumpTo(pickNearestTarget());
-    }
-
-    // ---- #1: suporte a toque, espelhando a mesma lógica do mouse ----
-    mascot.addEventListener(
-      "touchstart",
-      function (e) {
-        if (state !== STATE.WALKING && state !== STATE.JUMPING) return;
-        var touch = e.touches[0];
-        lastMouseMove = performance.now();
-        if (resting) wakeFromResting();
-        cancelAnimationFrame(rafId);
-        clearTimeout(patrolTimer);
-        if (species === "square") squareClearVisual();
-        if (species === "baby-dino") babyDinoClearTail();
-        moved = false;
-        pettingNow = false;
-        dragStart = { x: touch.clientX, y: touch.clientY };
-        var rect = mascot.getBoundingClientRect();
-        dragOffset.x = touch.clientX - rect.left;
-        dragOffset.y = touch.clientY - rect.top;
-        state = STATE.DRAGGING;
-        setClasses("pm-out pm-dragging");
-        audio.sfxGrab();
-        document.addEventListener("touchmove", onTouchMove, { passive: false });
-        document.addEventListener("touchend", onTouchEnd);
-        clearTimeout(pressTimer);
-        pressTimer = setTimeout(function () {
-          if (!moved) {
-            pettingNow = true;
-            setMouth("happy");
-            bubble.queue(randomFrom(dict.petted), 1600);
-            audio.tone(500, 0.08, "sine", 0.08, 0);
-          }
-        }, 450);
+    // ---- entrada do usuário (clique/toque/arrasto/modo foto): isolada
+    // em input.js ----
+    var inputHandling = createInputHandling({
+      mascot: mascot,
+      STATE: STATE,
+      getState: getState,
+      setState: setState,
+      isResting: function () {
+        return resting;
       },
-      { passive: true }
-    );
-    function onTouchMove(e) {
-      e.preventDefault();
-      var touch = e.touches[0];
-      onDragMove({ clientX: touch.clientX, clientY: touch.clientY, movementX: touch.clientX - dragStart.x });
-    }
-    function onTouchEnd() {
-      document.removeEventListener("touchmove", onTouchMove);
-      document.removeEventListener("touchend", onTouchEnd);
-      onDragEnd();
-    }
+      wakeFromResting: wakeFromResting,
+      getRafId: getRafId,
+      clearPatrolTimer: function () {
+        clearTimeout(patrolTimer);
+      },
+      species: species,
+      squareClearVisual: squareClearVisual,
+      babyDinoClearTail: babyDinoClearTail,
+      setClasses: setClasses,
+      audio: audio,
+      bubble: bubble,
+      setMouth: setMouth,
+      registerPoke: registerPoke,
+      emit: emit,
+      faceTowards: faceTowards,
+      pos: pos,
+      applyPos: applyPos,
+      touchMouseActivity: function () {
+        lastMouseMove = performance.now();
+      },
+      resetPatrolCount: function () {
+        patrolCount = 0;
+      },
+      startJumpTo: startJumpTo,
+      pickNearestTarget: pickNearestTarget,
+      startPatrolSegment: startPatrolSegment,
+      startLoop: startLoop,
+      stats: stats,
+      playful: playful,
+      dict: dict,
+      dragPhrases: dragPhrases,
+      pokePhrases: pokePhrases,
+      strongPokePhrase: strongPokePhrase,
+      getLastCelebrationAt: getLastCelebrationAt,
+      t: t,
+    });
+    var onDragMove = inputHandling.onDragMove;
+    var onDragEnd = inputHandling.onDragEnd;
+    var onTouchMove = inputHandling.onTouchMove;
+    var onTouchEnd = inputHandling.onTouchEnd;
 
     // ---- #22: pausa quando a aba sai de foco, retoma de onde parou ----
     function resumeLoopIfNeeded() {
@@ -2331,7 +2224,7 @@ export function createMascot(triggers, opts) {
         clearTimeout(zzzTimer);
         clearTimeout(leafTimer);
         clearTimeout(periodCheckTimer);
-        clearTimeout(pressTimer);
+        inputHandling.destroy();
         clearInterval(idleCheckInterval);
         clearInterval(footstepTimer);
         clearInterval(restingWatchdog);
