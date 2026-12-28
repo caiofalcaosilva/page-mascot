@@ -9,6 +9,7 @@ import { createMoodController } from "./mood.js";
 import { createSpeciesMovement } from "./species-movement.js";
 import { createInputHandling } from "./input.js";
 import { createIdleBehaviors } from "./idle.js";
+import { createPageEventReactions } from "./page-events.js";
 
 export function createMascot(triggers, opts) {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -270,7 +271,6 @@ export function createMascot(triggers, opts) {
     var pressStartPos = null;
     var footprintOnLeft = false;
     var leafTimer = null;
-    var bottomCommented = false;
     var lastPeriodBucket = null;
     var periodCheckTimer = null;
     var contentObserver = null;
@@ -279,7 +279,6 @@ export function createMascot(triggers, opts) {
     var nearMissCooldownUntil = 0;
     var focusFollowCooldownUntil = 0;
     var contentCuriosityCooldownUntil = 0;
-    var formReactCooldownUntil = 0;
     var publicApi = null;
     var destroyed = false;
     // Instâncias além desse número só ficam disponíveis (clicável,
@@ -1268,64 +1267,6 @@ export function createMascot(triggers, opts) {
       rafId = requestAnimationFrame(fallStep);
     }
 
-    // ---- scroll: se ele sair da área visível, reposiciona ----
-    var scrollCheckScheduled = false;
-    function onScroll() {
-      if (scrollCheckScheduled) return;
-      scrollCheckScheduled = true;
-      requestAnimationFrame(function () {
-        scrollCheckScheduled = false;
-        handleScrollCheck();
-      });
-    }
-    function handleScrollCheck() {
-      if (state !== STATE.WALKING || resting) return;
-      var r = mascot.getBoundingClientRect();
-      var vh = window.innerHeight;
-      var floaty = scrollMode === "float";
-      if (r.bottom < 0) {
-        clearTimeout(patrolTimer);
-        startFallTo(pickNearestTarget(), floaty);
-      } else if (r.top > vh) {
-        clearTimeout(patrolTimer);
-        startJumpTo(pickNearestTarget(), null, floaty);
-      }
-    }
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    // ---- #35: comenta (uma vez por visita) ao chegar perto do fim de
-    // uma página comprida ----
-    var bottomCheckScheduled = false;
-    function onScrollBottomCheck() {
-      if (bottomCheckScheduled) return;
-      bottomCheckScheduled = true;
-      requestAnimationFrame(function () {
-        bottomCheckScheduled = false;
-        if (bottomCommented || state !== STATE.WALKING || resting) return;
-        var doc = document.documentElement;
-        var scrolled = window.scrollY + window.innerHeight;
-        if (doc.scrollHeight > window.innerHeight * 1.3 && scrolled >= doc.scrollHeight - 40) {
-          bottomCommented = true;
-          bubble.queue(t("bottomOfPage"), 1800);
-        }
-      });
-    }
-    window.addEventListener("scroll", onScrollBottomCheck, { passive: true });
-
-    // ---- #8/#38: reposiciona se o redimensionamento da janela (ou o
-    // zoom, via visualViewport) deixar ele fora da área visível ----
-    var resizeScheduled = false;
-    function onWindowResize() {
-      if (resizeScheduled) return;
-      resizeScheduled = true;
-      requestAnimationFrame(function () {
-        resizeScheduled = false;
-        handleScrollCheck();
-      });
-    }
-    window.addEventListener("resize", onWindowResize);
-    if (window.visualViewport) window.visualViewport.addEventListener("resize", onWindowResize);
-
     // ---- #37: segue o foco do teclado (Tab) quando está andando por aí ----
     function onFocusIn(e) {
       if (state !== STATE.WALKING || resting || dormant) return;
@@ -1346,47 +1287,26 @@ export function createMascot(triggers, opts) {
     }
     document.addEventListener("focusin", onFocusIn);
 
-    // ---- #19: reage perto de formulários (comemora ao enviar, fica
-    // preocupado quando a validação nativa reprova um campo) ----
-    function onFormSubmit(e) {
-      if (state !== STATE.WALKING || resting) return;
-      if (performance.now() < formReactCooldownUntil) return;
-      if (!isNearMascot(e.target, 260)) return;
-      formReactCooldownUntil = performance.now() + 6000;
-      setMouth("happy");
-      bubble.queue(t("formHappy"), 1600);
-      setTimeout(function () {
-        if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-      }, 1600);
-    }
-    function onFormInvalid(e) {
-      if (state !== STATE.WALKING || resting) return;
-      if (performance.now() < formReactCooldownUntil) return;
-      if (!isNearMascot(e.target, 260)) return;
-      formReactCooldownUntil = performance.now() + 6000;
-      setMouth("sad");
-      bubble.queue(t("formSad"), 1600);
-      setTimeout(function () {
-        if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-      }, 1600);
-    }
-    document.addEventListener("submit", onFormSubmit, true);
-    // "invalid" não borbulha — só chega em quem escuta na fase de captura.
-    document.addEventListener("invalid", onFormInvalid, true);
-
-    // ---- #39: se algo quebrar na página (debug apenas), fica preocupado ----
-    var onWindowError = null;
-    if (debugEnabled) {
-      onWindowError = function () {
-        if (state === STATE.WALKING || state === STATE.JUMPING) {
-          setMouth("sad");
-          setTimeout(function () {
-            if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-          }, 1200);
-        }
-      };
-      window.addEventListener("error", onWindowError);
-    }
+    // ---- reações a scroll/redimensionamento/formulário/erro de script:
+    // isoladas em page-events.js ----
+    var pageEvents = createPageEventReactions({
+      mascot: mascot,
+      STATE: STATE,
+      getState: getState,
+      isResting: isResting,
+      clearPatrolTimer: function () {
+        clearTimeout(patrolTimer);
+      },
+      scrollMode: scrollMode,
+      startFallTo: startFallTo,
+      startJumpTo: startJumpTo,
+      pickNearestTarget: pickNearestTarget,
+      bubble: bubble,
+      t: t,
+      isNearMascot: isNearMascot,
+      setMouth: setMouth,
+      debugEnabled: debugEnabled,
+    });
 
     // ---- braços: acenam de vez em quando, não o tempo todo ----
     function scheduleArmWave() {
@@ -2052,14 +1972,8 @@ export function createMascot(triggers, opts) {
         document.removeEventListener("click", onDocumentClick);
         document.removeEventListener("visibilitychange", onVisibilityChange);
         document.removeEventListener("focusin", onFocusIn);
-        document.removeEventListener("submit", onFormSubmit, true);
-        document.removeEventListener("invalid", onFormInvalid, true);
-        window.removeEventListener("scroll", onScroll);
-        window.removeEventListener("scroll", onScrollBottomCheck);
-        window.removeEventListener("resize", onWindowResize);
+        pageEvents.destroy();
         window.removeEventListener("dragover", onWindowDragOver);
-        if (window.visualViewport) window.visualViewport.removeEventListener("resize", onWindowResize);
-        if (onWindowError) window.removeEventListener("error", onWindowError);
         if (themeMql && themeMql.removeEventListener) themeMql.removeEventListener("change", applyAmbientAccessories);
         if (contentObserver) contentObserver.disconnect();
         if (removalObserver) removalObserver.disconnect();
