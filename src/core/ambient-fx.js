@@ -62,6 +62,7 @@ export function createAmbientFx(deps) {
   var dinoSneezeTimer = null;
   // #magnetic-poeira: poeira ambiente sutil, puxada pro corpo enquanto anda.
   var magneticDustTimer = null;
+  var slimeDripTimer = null;
 
   // ---- braços: acenam de vez em quando, não o tempo todo ----
   function scheduleArmWave() {
@@ -252,6 +253,36 @@ export function createAmbientFx(deps) {
     clearTimeout(magneticDustTimer);
   }
 
+  // ---- slime: borbulha/goteja sozinho de vez em quando, puro
+  // ambiente (igual a poeira do magnetic acima) — uma gotinha solta
+  // que escorrega pra baixo e some, sem afetar comportamento. Lê a cor
+  // atual (--pm-color) e copia pro próprio elemento, já que ele vive
+  // solto em document.body (fora da árvore de ".pm-mascot" que define
+  // essa variável), mesma técnica do rastro de voo em effects.js. ----
+  function spawnSlimeDrop() {
+    if (getState() !== STATE.WALKING || isResting()) return;
+    var size = getSize();
+    var drop = document.createElement("div");
+    drop.className = "pm-slime-drop";
+    drop.style.left = pos.x + size / 2 + "px";
+    drop.style.top = pos.y + size * 0.92 + "px";
+    drop.style.setProperty("--pm-color", window.getComputedStyle(mascot).getPropertyValue("--pm-color"));
+    document.body.appendChild(drop);
+    drop.addEventListener("animationend", function () {
+      drop.remove();
+    });
+  }
+  function scheduleSlimeDrip() {
+    clearTimeout(slimeDripTimer);
+    slimeDripTimer = setTimeout(function () {
+      spawnSlimeDrop();
+      scheduleSlimeDrip();
+    }, 8000 + Math.random() * 14000);
+  }
+  function stopSlimeDrip() {
+    clearTimeout(slimeDripTimer);
+  }
+
   // ---- #40: se a sessão atravessar de manhã pra tarde (etc.), um
   // comentário extra, além do que já diz ao sair ----
   function schedulePeriodCheck() {
@@ -348,6 +379,7 @@ export function createAmbientFx(deps) {
     if (robotLedObserver) robotLedObserver.disconnect();
     clearTimeout(dinoSneezeTimer);
     clearTimeout(magneticDustTimer);
+    clearTimeout(slimeDripTimer);
   }
 
   return {
@@ -364,6 +396,8 @@ export function createAmbientFx(deps) {
     scheduleDinoSneeze: scheduleDinoSneeze,
     scheduleMagneticDust: scheduleMagneticDust,
     stopMagneticDust: stopMagneticDust,
+    scheduleSlimeDrip: scheduleSlimeDrip,
+    stopSlimeDrip: stopSlimeDrip,
     stopArmWave: stopArmWave,
     stopMirror: stopMirror,
     stopPeriodCheck: stopPeriodCheck,

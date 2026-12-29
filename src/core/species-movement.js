@@ -12,6 +12,7 @@ export function createSpeciesMovement(deps) {
   var speciesTorso = deps.speciesTorso;
   var dinoTailEl = deps.dinoTailEl;
   var circleSpinEl = deps.circleSpinEl;
+  var slimeBodyEl = deps.slimeBodyEl;
   var species = deps.species;
   var speciesDef = deps.speciesDef;
   var pos = deps.pos;
@@ -53,6 +54,10 @@ export function createSpeciesMovement(deps) {
       robotAdvance(dx, dist, dt);
       return;
     }
+    if (species === "slime") {
+      slimeAdvance(dx, dist, dt);
+      return;
+    }
     pos.x += (dx / dist) * getSpeed() * dt;
     pos.y = getEdgeY();
     if (species === "baby-dino") babyDinoTailUpdate(dx, dt);
@@ -72,7 +77,7 @@ export function createSpeciesMovement(deps) {
     dinoTailEl.style.transform = "rotate(" + dinoTailAngle.toFixed(2) + "deg)";
   }
   function babyDinoClearTail() {
-    if (!dinoTailEl) return;
+    if (species !== "baby-dino" || !dinoTailEl) return;
     dinoTailAngle = 0;
     dinoTailEl.style.transform = "";
   }
@@ -138,6 +143,7 @@ export function createSpeciesMovement(deps) {
   // foto, dança): aí sim faz sentido voltar pro upright de uma vez,
   // porque o personagem já vai sumir numa animação bem diferente.
   function squareClearVisual() {
+    if (species !== "square") return;
     squareRotationDeg = 0;
     mascotSvg.style.transform = "";
     speciesTorso.style.transform = "";
@@ -347,6 +353,93 @@ export function createSpeciesMovement(deps) {
     }
   }
 
+  // ---- "slime": anda tipo lagarta (inchworm) — a frente estica pra
+  // longe (scaleX, sem mover pos.x ainda) e só depois a parte de trás
+  // "catch up" (pos.x avança de verdade enquanto o corpo encolhe de
+  // volta ao normal), alternando sem parar. Só "pm-slime-body" (o
+  // contorno da geleia) recebe esse esticão — olhos/sobrancelhas/boca
+  // ficam FORA desse grupo (mas dentro do "pm-torso" comum, igual o
+  // circle faz com pm-circle-spin), então nunca deformam, só
+  // acompanham o mouse normalmente. transform-origin fica na borda
+  // "de trás" (0% local, ver CSS) — com o espelhamento de direção já
+  // aplicado no .pm-svg inteiro, essa borda sempre corresponde à
+  // traseira de verdade, não importa pra que lado ele anda.
+  var slimeStepPhase = "reach"; // "reach" (estica, sem avançar) | "pull" (encolhe, avança de verdade)
+  var slimeStepElapsed = 0;
+  var slimeStepX0 = 0;
+  var slimeStepSize = 0;
+  var slimeStepDir = 1;
+  var SLIME_REACH_S = 0.22;
+  var SLIME_PULL_S = 0.16;
+  var SLIME_STRETCH = 0.45; // scaleX vai de 1 até 1+SLIME_STRETCH e volta
+  function slimeBeginSegment() {
+    slimeStepPhase = "reach";
+    slimeStepElapsed = 0;
+  }
+  function slimeAdvance(dx, dist, dt) {
+    pos.y = getEdgeY();
+    if (!slimeBodyEl) return;
+    var size = getSize();
+    var dir = dx > 0 ? 1 : -1;
+    slimeStepElapsed += dt;
+    if (slimeStepPhase === "reach") {
+      var tt = clamp(slimeStepElapsed / SLIME_REACH_S, 0, 1);
+      slimeBodyEl.style.transform = "scaleX(" + (1 + tt * SLIME_STRETCH) + ")";
+      if (tt >= 1) {
+        slimeStepPhase = "pull";
+        slimeStepElapsed = 0;
+        slimeStepDir = dir;
+        slimeStepX0 = pos.x;
+        slimeStepSize = Math.min(size * SLIME_STRETCH, dist);
+      }
+    } else {
+      var ttPull = clamp(slimeStepElapsed / SLIME_PULL_S, 0, 1);
+      pos.x = slimeStepX0 + slimeStepDir * ttPull * slimeStepSize;
+      slimeBodyEl.style.transform = "scaleX(" + (1 + (1 - ttPull) * SLIME_STRETCH) + ")";
+      if (ttPull >= 1) {
+        slimeStepPhase = "reach";
+        slimeStepElapsed = 0;
+      }
+    }
+  }
+  function slimeClearVisual() {
+    if (species !== "slime") return;
+    slimeStepPhase = "reach";
+    slimeStepElapsed = 0;
+    if (slimeBodyEl) slimeBodyEl.style.transform = "";
+  }
+  // #slime-splat: cutucar achata bastante por um instante — só a
+  // classe (pm-splatting); a animação de squash-and-stretch exagerado
+  // mora no CSS, aplicada no mesmo "pm-slime-body" da locomoção (sem
+  // conflito: a cutucada nunca acontece enquanto STATE.WALKING segue
+  // escrevendo o mesmo transform via JS — vira um pulo logo em
+  // seguida, igual square/squareSquashImpact).
+  var slimeSplatTimer = null;
+  function slimeSplatImpact() {
+    if (species !== "slime") return;
+    clearTimeout(slimeSplatTimer);
+    mascot.classList.remove("pm-splatting");
+    void mascot.offsetWidth;
+    mascot.classList.add("pm-splatting");
+    slimeSplatTimer = setTimeout(function () {
+      mascot.classList.remove("pm-splatting");
+    }, 360);
+  }
+
+  // ---- ponto único pra "limpar visual de interrupção de verdade"
+  // (pulo, queda, dormir, arrasto, modo foto, dança, mover
+  // programaticamente...), chamado de mascot.js/idle.js/input.js. Cada
+  // função já se protege sozinha (só age se for mesmo a espécie dela —
+  // ver guards acima), então é seguro chamar todas incondicionalmente
+  // daqui. Espécie nova que precisar de limpeza própria: só adicionar
+  // uma linha aqui, em vez de caçar cada um dos vários pontos de
+  // interrupção espalhados pelos 3 arquivos. ----
+  function clearSpeciesVisual() {
+    squareClearVisual();
+    babyDinoClearTail();
+    slimeClearVisual();
+  }
+
   return {
     advance: advance,
     canRollAcross: canRollAcross,
@@ -359,5 +452,9 @@ export function createSpeciesMovement(deps) {
     spinByDelta: spinByDelta,
     robotBeginSegment: robotBeginSegment,
     babyDinoClearTail: babyDinoClearTail,
+    slimeBeginSegment: slimeBeginSegment,
+    slimeClearVisual: slimeClearVisual,
+    slimeSplatImpact: slimeSplatImpact,
+    clearSpeciesVisual: clearSpeciesVisual,
   };
 }

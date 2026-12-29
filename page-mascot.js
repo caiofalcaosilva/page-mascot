@@ -980,6 +980,95 @@
   };
 
 
+  // Grade de pixels fiel a models/slime.png (16×16), célula de 25
+  // unidades: blob gelatinoso, mais estreito no topo e com a "barriga"
+  // larga embaixo. Os 2 olhos verticais e a bocarra já vêm marcados na
+  // própria imagem de referência (branco sobre preto) — não inventados,
+  // ao contrário do baby-dino/magnetic. O contorno da geleia fica
+  // isolado em "pm-slime-body" (igual o circle faz com pm-circle-spin):
+  // só esse grupo recebe o esticão do jeito de andar tipo lagarta (ver
+  // slimeAdvance em species-movement.js) — olhos/sobrancelhas/boca
+  // ficam de fora, sempre do mesmo tamanho, só a posição seguindo o
+  // mouse como em qualquer outra espécie.
+  var SLIME_SVG =
+    '<svg class="pm-svg" viewBox="0 0 400 400">' +
+    '<g class="pm-torso">' +
+    '<g class="pm-slime-body">' +
+    '<rect class="pm-px" x="125" y="75" width="150" height="25"/>' +
+    '<rect class="pm-px" x="75" y="100" width="250" height="25"/>' +
+    '<rect class="pm-px" x="50" y="125" width="300" height="25"/>' +
+    '<rect class="pm-px" x="25" y="150" width="350" height="25"/>' +
+    '<rect class="pm-px" x="25" y="175" width="350" height="25"/>' +
+    '<rect class="pm-px" x="25" y="200" width="350" height="25"/>' +
+    '<rect class="pm-px" x="0" y="225" width="400" height="25"/>' +
+    '<rect class="pm-px" x="0" y="250" width="400" height="25"/>' +
+    '<rect class="pm-px" x="0" y="275" width="400" height="25"/>' +
+    '<rect class="pm-px" x="0" y="300" width="400" height="25"/>' +
+    '<rect class="pm-px" x="0" y="325" width="400" height="25"/>' +
+    '<rect class="pm-px" x="25" y="350" width="350" height="25"/>' +
+    '<rect class="pm-px" x="50" y="375" width="300" height="25"/>' +
+    "</g>" +
+    '<g class="pm-eyebrows">' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="215" y="150" width="45" height="12"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-right" x="290" y="150" width="45" height="12"/>' +
+    "</g>" +
+    '<g class="pm-eyes">' +
+    '<rect class="pm-eye" x="225" y="175" width="25" height="75"/>' +
+    '<rect class="pm-eye" x="300" y="175" width="25" height="75"/>' +
+    "</g>" +
+    '<rect class="pm-mouth" x="250" y="300" width="50" height="25"/>' +
+    "</g>" +
+    "</svg>";
+
+  // roll: true — escorrega/estica sobre lacunas pequenas no mesmo nível
+  // em vez do arco aéreo comum (ver canRollAcross em species-movement.js),
+  // igual square/circle. feetRatio: 1 — igual square/circle/robot, sem
+  // pernas destacadas, ocupa a caixa quase inteira.
+  //
+  // geleia: linha bem lenta e "escorregadia", em portamento de glissando
+  // contínuo (poucas notas, cada uma deslizando até a próxima em vez de
+  // saltar — bem diferente do staccato seco das outras espécies), com
+  // um baixo quase estático por baixo, só pulsando bem de leve. Nada de
+  // percussivo: tudo soa mole, nunca duro.
+  // throwWeight: corpo mole e oco — gravidade de arremesso um pouco
+  // menor (ver THROW_GRAVITY em mascot.js), mesma faixa do square/circle.
+  var slime = {
+    svg: SLIME_SVG,
+    feetRatio: 1,
+    roll: true,
+    throwWeight: 0.85,
+    sound: {
+      wave: "sine",
+      musicWave: "sine",
+      musicNoteDur: 0.4,
+      music: {
+        lead: [
+          { freq: 220, dur: 0.9, at: 0 },
+          { freq: 247, dur: 0.7, at: 0.9 },
+          { freq: 196, dur: 1.0, at: 1.6 },
+          { freq: 165, dur: 0.9, at: 2.6 },
+        ],
+        bass: [
+          { freq: 110, dur: 1.7, at: 0 },
+          { freq: 98, dur: 1.8, at: 1.7 },
+        ],
+        loop: 3.5,
+      },
+      emerge: [
+        { freq: 160, dur: 0.18, at: 0 },
+        { freq: 220, dur: 0.22, at: 0.1 },
+      ],
+      jump: { style: "sweep", from: 180, to: 320, dur: 0.16 },
+      land: [{ freq: 140, dur: 0.14, at: 0 }],
+      grab: [
+        { freq: 180, dur: 0.1, at: 0 },
+        { freq: 140, dur: 0.12, at: 0.08 },
+      ],
+      step: { min: 80, max: 100, dur: 0.1 },
+    },
+  };
+
+
 
   // feetRatio: fração da altura da caixa (de cima pra baixo) onde fica a
   // "linha dos pés" de cada espécie — usada no lugar do 38/44 fixo do
@@ -995,6 +1084,7 @@
     magnetic: magnetic,
     robot: robot,
     "baby-dino": babyDino,
+    slime: slime,
   };
 
 
@@ -1681,6 +1771,7 @@
     var speciesTorso = deps.speciesTorso;
     var dinoTailEl = deps.dinoTailEl;
     var circleSpinEl = deps.circleSpinEl;
+    var slimeBodyEl = deps.slimeBodyEl;
     var species = deps.species;
     var speciesDef = deps.speciesDef;
     var pos = deps.pos;
@@ -1722,6 +1813,10 @@
         robotAdvance(dx, dist, dt);
         return;
       }
+      if (species === "slime") {
+        slimeAdvance(dx, dist, dt);
+        return;
+      }
       pos.x += (dx / dist) * getSpeed() * dt;
       pos.y = getEdgeY();
       if (species === "baby-dino") babyDinoTailUpdate(dx, dt);
@@ -1741,7 +1836,7 @@
       dinoTailEl.style.transform = "rotate(" + dinoTailAngle.toFixed(2) + "deg)";
     }
     function babyDinoClearTail() {
-      if (!dinoTailEl) return;
+      if (species !== "baby-dino" || !dinoTailEl) return;
       dinoTailAngle = 0;
       dinoTailEl.style.transform = "";
     }
@@ -1807,6 +1902,7 @@
     // foto, dança): aí sim faz sentido voltar pro upright de uma vez,
     // porque o personagem já vai sumir numa animação bem diferente.
     function squareClearVisual() {
+      if (species !== "square") return;
       squareRotationDeg = 0;
       mascotSvg.style.transform = "";
       speciesTorso.style.transform = "";
@@ -2016,6 +2112,93 @@
       }
     }
 
+    // ---- "slime": anda tipo lagarta (inchworm) — a frente estica pra
+    // longe (scaleX, sem mover pos.x ainda) e só depois a parte de trás
+    // "catch up" (pos.x avança de verdade enquanto o corpo encolhe de
+    // volta ao normal), alternando sem parar. Só "pm-slime-body" (o
+    // contorno da geleia) recebe esse esticão — olhos/sobrancelhas/boca
+    // ficam FORA desse grupo (mas dentro do "pm-torso" comum, igual o
+    // circle faz com pm-circle-spin), então nunca deformam, só
+    // acompanham o mouse normalmente. transform-origin fica na borda
+    // "de trás" (0% local, ver CSS) — com o espelhamento de direção já
+    // aplicado no .pm-svg inteiro, essa borda sempre corresponde à
+    // traseira de verdade, não importa pra que lado ele anda.
+    var slimeStepPhase = "reach"; // "reach" (estica, sem avançar) | "pull" (encolhe, avança de verdade)
+    var slimeStepElapsed = 0;
+    var slimeStepX0 = 0;
+    var slimeStepSize = 0;
+    var slimeStepDir = 1;
+    var SLIME_REACH_S = 0.22;
+    var SLIME_PULL_S = 0.16;
+    var SLIME_STRETCH = 0.45; // scaleX vai de 1 até 1+SLIME_STRETCH e volta
+    function slimeBeginSegment() {
+      slimeStepPhase = "reach";
+      slimeStepElapsed = 0;
+    }
+    function slimeAdvance(dx, dist, dt) {
+      pos.y = getEdgeY();
+      if (!slimeBodyEl) return;
+      var size = getSize();
+      var dir = dx > 0 ? 1 : -1;
+      slimeStepElapsed += dt;
+      if (slimeStepPhase === "reach") {
+        var tt = clamp(slimeStepElapsed / SLIME_REACH_S, 0, 1);
+        slimeBodyEl.style.transform = "scaleX(" + (1 + tt * SLIME_STRETCH) + ")";
+        if (tt >= 1) {
+          slimeStepPhase = "pull";
+          slimeStepElapsed = 0;
+          slimeStepDir = dir;
+          slimeStepX0 = pos.x;
+          slimeStepSize = Math.min(size * SLIME_STRETCH, dist);
+        }
+      } else {
+        var ttPull = clamp(slimeStepElapsed / SLIME_PULL_S, 0, 1);
+        pos.x = slimeStepX0 + slimeStepDir * ttPull * slimeStepSize;
+        slimeBodyEl.style.transform = "scaleX(" + (1 + (1 - ttPull) * SLIME_STRETCH) + ")";
+        if (ttPull >= 1) {
+          slimeStepPhase = "reach";
+          slimeStepElapsed = 0;
+        }
+      }
+    }
+    function slimeClearVisual() {
+      if (species !== "slime") return;
+      slimeStepPhase = "reach";
+      slimeStepElapsed = 0;
+      if (slimeBodyEl) slimeBodyEl.style.transform = "";
+    }
+    // #slime-splat: cutucar achata bastante por um instante — só a
+    // classe (pm-splatting); a animação de squash-and-stretch exagerado
+    // mora no CSS, aplicada no mesmo "pm-slime-body" da locomoção (sem
+    // conflito: a cutucada nunca acontece enquanto STATE.WALKING segue
+    // escrevendo o mesmo transform via JS — vira um pulo logo em
+    // seguida, igual square/squareSquashImpact).
+    var slimeSplatTimer = null;
+    function slimeSplatImpact() {
+      if (species !== "slime") return;
+      clearTimeout(slimeSplatTimer);
+      mascot.classList.remove("pm-splatting");
+      void mascot.offsetWidth;
+      mascot.classList.add("pm-splatting");
+      slimeSplatTimer = setTimeout(function () {
+        mascot.classList.remove("pm-splatting");
+      }, 360);
+    }
+
+    // ---- ponto único pra "limpar visual de interrupção de verdade"
+    // (pulo, queda, dormir, arrasto, modo foto, dança, mover
+    // programaticamente...), chamado de mascot.js/idle.js/input.js. Cada
+    // função já se protege sozinha (só age se for mesmo a espécie dela —
+    // ver guards acima), então é seguro chamar todas incondicionalmente
+    // daqui. Espécie nova que precisar de limpeza própria: só adicionar
+    // uma linha aqui, em vez de caçar cada um dos vários pontos de
+    // interrupção espalhados pelos 3 arquivos. ----
+    function clearSpeciesVisual() {
+      squareClearVisual();
+      babyDinoClearTail();
+      slimeClearVisual();
+    }
+
     return {
       advance: advance,
       canRollAcross: canRollAcross,
@@ -2028,6 +2211,10 @@
       spinByDelta: spinByDelta,
       robotBeginSegment: robotBeginSegment,
       babyDinoClearTail: babyDinoClearTail,
+      slimeBeginSegment: slimeBeginSegment,
+      slimeClearVisual: slimeClearVisual,
+      slimeSplatImpact: slimeSplatImpact,
+      clearSpeciesVisual: clearSpeciesVisual,
     };
   }
 
@@ -2049,8 +2236,8 @@
     var getRafId = deps.getRafId;
     var clearPatrolTimer = deps.clearPatrolTimer;
     var species = deps.species;
-    var squareClearVisual = deps.squareClearVisual;
-    var babyDinoClearTail = deps.babyDinoClearTail;
+    var clearSpeciesVisual = deps.clearSpeciesVisual;
+    var slimeSplatImpact = deps.slimeSplatImpact;
     var setClasses = deps.setClasses;
     var audio = deps.audio;
     var bubble = deps.bubble;
@@ -2181,8 +2368,7 @@
     function triggerPhotoMode() {
       cancelFrame(getRafId());
       clearPatrolTimer();
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
+      clearSpeciesVisual();
       setState(STATE.WALKING);
       mascot.classList.add("pm-posing");
       setMouth("happy");
@@ -2232,8 +2418,7 @@
       }
       cancelFrame(getRafId());
       clearPatrolTimer();
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
+      clearSpeciesVisual();
       moved = false;
       pettingNow = false;
       dragStart = { x: e.clientX, y: e.clientY };
@@ -2296,6 +2481,7 @@
           if (checkAchievements) checkAchievements();
           var annoyed = registerPoke();
           emit("poke", { annoyed: annoyed });
+          if (species === "slime") slimeSplatImpact();
           // ---- #47: se ele acabou de comemorar algo, um clique logo em
           // seguida vira um "toca aqui" em vez da cutucada normal ----
           var isHighFive = performance.now() - getLastCelebrationAt() < 5000;
@@ -2361,8 +2547,7 @@
         }
         cancelFrame(getRafId());
         clearPatrolTimer();
-        if (species === "square") squareClearVisual();
-        if (species === "baby-dino") babyDinoClearTail();
+        clearSpeciesVisual();
         moved = false;
         pettingNow = false;
         dragStart = { x: touch.clientX, y: touch.clientY };
@@ -2456,8 +2641,7 @@
     var bubble = deps.bubble;
     var setMouth = deps.setMouth;
     var emit = deps.emit;
-    var squareClearVisual = deps.squareClearVisual;
-    var babyDinoClearTail = deps.babyDinoClearTail;
+    var clearSpeciesVisual = deps.clearSpeciesVisual;
     var startPatrolSegment = deps.startPatrolSegment;
     var startLoop = deps.startLoop;
     var getRafId = deps.getRafId;
@@ -2688,8 +2872,7 @@
       setResting(true);
       cancelFrame(getRafId());
       clearPatrolTimer();
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
+      clearSpeciesVisual();
       mascot.classList.add("pm-resting");
       setEyesTransition("none");
       setEyesTransform("scaleY(0.12)");
@@ -3120,6 +3303,7 @@
     var dinoSneezeTimer = null;
     // #magnetic-poeira: poeira ambiente sutil, puxada pro corpo enquanto anda.
     var magneticDustTimer = null;
+    var slimeDripTimer = null;
 
     // ---- braços: acenam de vez em quando, não o tempo todo ----
     function scheduleArmWave() {
@@ -3310,6 +3494,36 @@
       clearTimeout(magneticDustTimer);
     }
 
+    // ---- slime: borbulha/goteja sozinho de vez em quando, puro
+    // ambiente (igual a poeira do magnetic acima) — uma gotinha solta
+    // que escorrega pra baixo e some, sem afetar comportamento. Lê a cor
+    // atual (--pm-color) e copia pro próprio elemento, já que ele vive
+    // solto em document.body (fora da árvore de ".pm-mascot" que define
+    // essa variável), mesma técnica do rastro de voo em effects.js. ----
+    function spawnSlimeDrop() {
+      if (getState() !== STATE.WALKING || isResting()) return;
+      var size = getSize();
+      var drop = document.createElement("div");
+      drop.className = "pm-slime-drop";
+      drop.style.left = pos.x + size / 2 + "px";
+      drop.style.top = pos.y + size * 0.92 + "px";
+      drop.style.setProperty("--pm-color", window.getComputedStyle(mascot).getPropertyValue("--pm-color"));
+      document.body.appendChild(drop);
+      drop.addEventListener("animationend", function () {
+        drop.remove();
+      });
+    }
+    function scheduleSlimeDrip() {
+      clearTimeout(slimeDripTimer);
+      slimeDripTimer = setTimeout(function () {
+        spawnSlimeDrop();
+        scheduleSlimeDrip();
+      }, 8000 + Math.random() * 14000);
+    }
+    function stopSlimeDrip() {
+      clearTimeout(slimeDripTimer);
+    }
+
     // ---- #40: se a sessão atravessar de manhã pra tarde (etc.), um
     // comentário extra, além do que já diz ao sair ----
     function schedulePeriodCheck() {
@@ -3406,6 +3620,7 @@
       if (robotLedObserver) robotLedObserver.disconnect();
       clearTimeout(dinoSneezeTimer);
       clearTimeout(magneticDustTimer);
+      clearTimeout(slimeDripTimer);
     }
 
     return {
@@ -3422,6 +3637,8 @@
       scheduleDinoSneeze: scheduleDinoSneeze,
       scheduleMagneticDust: scheduleMagneticDust,
       stopMagneticDust: stopMagneticDust,
+      scheduleSlimeDrip: scheduleSlimeDrip,
+      stopSlimeDrip: stopSlimeDrip,
       stopArmWave: stopArmWave,
       stopMirror: stopMirror,
       stopPeriodCheck: stopPeriodCheck,
@@ -4702,6 +4919,7 @@
       var speciesTorso = mascot.querySelector(".pm-torso");
       var circleSpinEl = mascot.querySelector(".pm-circle-spin");
       var dinoTailEl = mascot.querySelector(".pm-tail");
+      var slimeBodyEl = mascot.querySelector(".pm-slime-body");
 
       // ---- #12: fantasia sazonal, aniversário, tema escuro/coruja
       // noturna: isolados em appearance.js ----
@@ -4917,6 +5135,12 @@
         "pm-dancing",
         "pm-theme-dark",
         "pm-night-owl",
+        // #slime-splat: reação de "splat" ao ser cutucado (ver
+        // slimeSplatImpact em species-movement.js). A cutucada sempre
+        // encadeia um pulinho (startJumpTo) na mesma chamada, cujo
+        // setClasses() reconstrói o className do zero — sem estar aqui,
+        // a classe seria apagada antes de qualquer frame pintar o splat.
+        "pm-splatting",
         // A classe da espécie é fixa pra vida toda da instância, mas
         // setClasses() reconstrói mascot.className do zero a cada
         // transição de estado — sem estar aqui, ela se perderia no
@@ -5253,6 +5477,7 @@
           // armWave/mirror/leaf acima, não roda pras instâncias "além do
           // limite" (dormant), pra não acumular timers demais.
           if (species === "magnetic") ambientFx.scheduleMagneticDust();
+          if (species === "slime") ambientFx.scheduleSlimeDrip();
         }
         ambientFx.scheduleBlink();
         if (species === "robot") {
@@ -5484,6 +5709,7 @@
         speciesTorso: speciesTorso,
         dinoTailEl: dinoTailEl,
         circleSpinEl: circleSpinEl,
+        slimeBodyEl: slimeBodyEl,
         species: species,
         speciesDef: speciesDef,
         pos: pos,
@@ -5509,6 +5735,9 @@
       var spinByDelta = speciesMove.spinByDelta;
       var robotBeginSegment = speciesMove.robotBeginSegment;
       var babyDinoClearTail = speciesMove.babyDinoClearTail;
+      var slimeBeginSegment = speciesMove.slimeBeginSegment;
+      var slimeSplatImpact = speciesMove.slimeSplatImpact;
+      var clearSpeciesVisual = speciesMove.clearSpeciesVisual;
 
       // ---- comportamento ambiente de mouse parado/ausente (espiada,
       // olhos seguindo o cursor, olhar à toa, soneca): isolado em
@@ -5537,8 +5766,7 @@
         bubble: bubble,
         setMouth: setMouth,
         emit: emit,
-        squareClearVisual: squareClearVisual,
-        babyDinoClearTail: babyDinoClearTail,
+        clearSpeciesVisual: clearSpeciesVisual,
         startPatrolSegment: startPatrolSegment,
         startLoop: startLoop,
         getRafId: getRafId,
@@ -5559,6 +5787,7 @@
       function startPatrolSegment() {
         if (species === "square") squareBeginSegment();
         if (species === "robot") robotBeginSegment();
+        if (species === "slime") slimeBeginSegment();
         target = pickWaypointInEdge();
       }
 
@@ -5729,8 +5958,7 @@
         // Se uma espécie com transform próprio (ex: square mid-tombo) for
         // interrompida bem no meio de um trecho, sem isso o pulo inteiro
         // herdaria esse transform torto/achatado até a próxima caminhada.
-        if (species === "square") squareClearVisual();
-        if (species === "baby-dino") babyDinoClearTail();
+        clearSpeciesVisual();
         jumpFrom.x = pos.x;
         jumpFrom.y = pos.y;
         target = dest;
@@ -5820,8 +6048,7 @@
       function startFallTo(dest, smooth) {
         cancelFrame(rafId);
         clearTimeout(patrolTimer);
-        if (species === "square") squareClearVisual();
-        if (species === "baby-dino") babyDinoClearTail();
+        clearSpeciesVisual();
         jumpFrom.x = pos.x;
         jumpFrom.y = pos.y;
         target = dest;
@@ -6364,8 +6591,7 @@
       function startThrow(vx, vy) {
         cancelFrame(rafId);
         clearTimeout(patrolTimer);
-        if (species === "square") squareClearVisual();
-        if (species === "baby-dino") babyDinoClearTail();
+        clearSpeciesVisual();
         var speed0 = Math.hypot(vx, vy);
         if (speed0 > THROW_MAX_SPEED) {
           var scale = THROW_MAX_SPEED / speed0;
@@ -6799,9 +7025,8 @@
           if (species !== "ghost") pos.y = edge.y;
           applyPos();
           mascot.classList.remove("pm-walking");
-          if (species === "square") squareClearVisual();
+          clearSpeciesVisual();
           if (species === "circle") circleSettleFlat();
-          if (species === "baby-dino") babyDinoClearTail();
           performEdgePeek();
           return;
         }
@@ -6907,8 +7132,7 @@
         cancelThrow();
         cancelFrame(rafId);
         clearTimeout(patrolTimer);
-        if (species === "square") squareClearVisual();
-        if (species === "baby-dino") babyDinoClearTail();
+        clearSpeciesVisual();
         document.removeEventListener("mousemove", onDragMove);
         document.removeEventListener("mouseup", onDragEnd);
         bubble.hide();
@@ -7002,8 +7226,8 @@
           clearTimeout(patrolTimer);
         },
         species: species,
-        squareClearVisual: squareClearVisual,
-        babyDinoClearTail: babyDinoClearTail,
+        clearSpeciesVisual: clearSpeciesVisual,
+        slimeSplatImpact: slimeSplatImpact,
         setClasses: setClasses,
         audio: audio,
         bubble: bubble,
@@ -7095,6 +7319,7 @@
         ambientFx.stopLeaf();
         ambientFx.stopCarnivalConfetti();
         ambientFx.stopMagneticDust();
+        ambientFx.stopSlimeDrip();
       }
       function resumeAmbientTimersIfNeeded() {
         if (dormant || state !== STATE.WALKING) return;
@@ -7106,6 +7331,7 @@
         ambientFx.scheduleLeaf();
         if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
         if (species === "magnetic") ambientFx.scheduleMagneticDust();
+        if (species === "slime") ambientFx.scheduleSlimeDrip();
       }
       // ---- #26-viewport: pausa/retomada COMPLETA — vai além do
       // pauseAmbientTimers/resumeAmbientTimersIfNeeded acima (que só
@@ -7178,8 +7404,7 @@
         if (state !== STATE.WALKING || resting) return;
         cancelFrame(rafId);
         clearTimeout(patrolTimer);
-        if (species === "square") squareClearVisual();
-        if (species === "baby-dino") babyDinoClearTail();
+        clearSpeciesVisual();
         mascot.classList.remove("pm-walking");
         mascot.classList.add("pm-dancing");
         setMouth("happy");
@@ -7534,8 +7759,7 @@
           cancelThrow();
           cancelFrame(rafId);
           clearTimeout(patrolTimer);
-          if (species === "square") squareClearVisual();
-          if (species === "baby-dino") babyDinoClearTail();
+          clearSpeciesVisual();
           mascotSvg.style.transition = "";
           mascotSvg.style.transform = "";
           pos.x = x;

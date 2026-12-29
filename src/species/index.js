@@ -5,6 +5,7 @@ import { ghost } from "./ghost.js";
 import { magnetic } from "./magnetic.js";
 import { robot } from "./robot.js";
 import { babyDino } from "./baby-dino.js";
+import { slime } from "./slime.js";
 
 // feetRatio: fração da altura da caixa (de cima pra baixo) onde fica a
 // "linha dos pés" de cada espécie — usada no lugar do 38/44 fixo do
@@ -20,4 +21,5 @@ export var SPECIES = {
   magnetic: magnetic,
   robot: robot,
   "baby-dino": babyDino,
+  slime: slime,
 };

@@ -16,8 +16,8 @@ export function createInputHandling(deps) {
   var getRafId = deps.getRafId;
   var clearPatrolTimer = deps.clearPatrolTimer;
   var species = deps.species;
-  var squareClearVisual = deps.squareClearVisual;
-  var babyDinoClearTail = deps.babyDinoClearTail;
+  var clearSpeciesVisual = deps.clearSpeciesVisual;
+  var slimeSplatImpact = deps.slimeSplatImpact;
   var setClasses = deps.setClasses;
   var audio = deps.audio;
   var bubble = deps.bubble;
@@ -148,8 +148,7 @@ export function createInputHandling(deps) {
   function triggerPhotoMode() {
     cancelFrame(getRafId());
     clearPatrolTimer();
-    if (species === "square") squareClearVisual();
-    if (species === "baby-dino") babyDinoClearTail();
+    clearSpeciesVisual();
     setState(STATE.WALKING);
     mascot.classList.add("pm-posing");
     setMouth("happy");
@@ -199,8 +198,7 @@ export function createInputHandling(deps) {
     }
     cancelFrame(getRafId());
     clearPatrolTimer();
-    if (species === "square") squareClearVisual();
-    if (species === "baby-dino") babyDinoClearTail();
+    clearSpeciesVisual();
     moved = false;
     pettingNow = false;
     dragStart = { x: e.clientX, y: e.clientY };
@@ -263,6 +261,7 @@ export function createInputHandling(deps) {
         if (checkAchievements) checkAchievements();
         var annoyed = registerPoke();
         emit("poke", { annoyed: annoyed });
+        if (species === "slime") slimeSplatImpact();
         // ---- #47: se ele acabou de comemorar algo, um clique logo em
         // seguida vira um "toca aqui" em vez da cutucada normal ----
         var isHighFive = performance.now() - getLastCelebrationAt() < 5000;
@@ -328,8 +327,7 @@ export function createInputHandling(deps) {
       }
       cancelFrame(getRafId());
       clearPatrolTimer();
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
+      clearSpeciesVisual();
       moved = false;
       pettingNow = false;
       dragStart = { x: touch.clientX, y: touch.clientY };

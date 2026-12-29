@@ -53,6 +53,50 @@
    olhos (.pm-eyes, acima) ficam fora dela de propósito, por isso não
    herdam a rotação e continuam sempre retos pro observador. */
 .pm-circle-spin { transform-box: fill-box; transform-origin: 50% 50%; }
+/* slime: anda tipo lagarta — só o contorno da geleia (não os
+   olhos/sobrancelhas/boca, que ficam fora desse grupo, igual o circle
+   acima) estica/encolhe a cada passo (ver slimeAdvance em
+   species-movement.js). Origem no canto inferior-esquerdo local
+   (0% 100%): com o espelhamento de direção já aplicado no .pm-svg
+   inteiro, essa borda sempre corresponde à traseira de verdade, não
+   importa pra que lado ele anda. */
+.pm-slime-body { transform-box: fill-box; transform-origin: 0% 100%; }
+/* slime: cutucar achata bastante por um instante (squash-and-stretch
+   bem mais exagerado que o idle genérico) — ver slimeSplatImpact em
+   species-movement.js. Só acontece fora de STATE.WALKING (ver
+   contexto da chamada em input.js), então nunca compete com o
+   transform que slimeAdvance escreve via JS no mesmo elemento. */
+.pm-mascot.pm-species-slime.pm-splatting .pm-slime-body { animation: pm-slime-splat 0.36s ease-out; }
+@keyframes pm-slime-splat {
+  0%   { transform: scale(1, 1); }
+  30%  { transform: scale(1.55, 0.5); }
+  60%  { transform: scale(0.85, 1.15); }
+  85%  { transform: scale(1.05, 0.96); }
+  100% { transform: scale(1, 1); }
+}
+/* slime: goteja sozinho de vez em quando (ver scheduleSlimeDrip em
+   ambient-fx.js) — uma gotinha solta que escorrega pra baixo e some,
+   puro ambiente, sem afetar comportamento. Igual .pm-magnet-dust
+   acima, não é filha de ".pm-mascot" (vive solta no body), por isso
+   fica fora do seletor ".pm-mascot ...". */
+.pm-slime-drop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 9px;
+  margin: 0 -3.5px;
+  border-radius: 0 50% 50% 50%;
+  background: var(--pm-color);
+  pointer-events: none;
+  z-index: 1;
+  animation: pm-slime-drip 1.3s ease-in forwards;
+}
+@keyframes pm-slime-drip {
+  0%   { transform: translateY(0) scale(1); opacity: 0.85; }
+  70%  { opacity: 0.6; }
+  100% { transform: translateY(22px) scale(0.6); opacity: 0; }
+}
 /* circle: marca de pneu sutil deixada periodicamente na borda em que
    está rolando (ver spawnTireMark em effects.js, chamada de
    circleAdvance em species-movement.js) — não é filha de .pm-mascot

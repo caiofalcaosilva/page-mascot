@@ -19,6 +19,7 @@ function makeDeps(overrides) {
     speciesTorso: makeEl(),
     dinoTailEl: makeEl(),
     circleSpinEl: makeEl(),
+    slimeBodyEl: makeEl(),
     species: "classic",
     speciesDef: {},
     pos: { x: 0, y: 0 },
@@ -162,4 +163,54 @@ test("squareAdvance: direção negativa de dx faz o corpo recuar (x diminui)", (
   var m = createSpeciesMovement(deps);
   m.advance(-10, 10, 0.1);
   assert.ok(pos.x < 100, "devia ter recuado, got " + pos.x);
+});
+
+test("slimeAdvance: fase 'reach' só estica o corpo (scaleX > 1), sem mover pos.x", () => {
+  var pos = { x: 50, y: 0 };
+  var slimeBodyEl = makeEl();
+  var deps = makeDeps({ species: "slime", pos: pos, slimeBodyEl: slimeBodyEl, getSize: function () { return 44; }, getEdgeY: function () { return 500; } });
+  var m = createSpeciesMovement(deps);
+  m.slimeBeginSegment();
+  m.advance(10, 10, 0.1); // dt=0.1 ainda dentro da fase reach (0.22s)
+  assert.equal(pos.x, 50, "reach não deve mover pos.x");
+  assert.equal(pos.y, 500);
+  var scale = parseFloat(slimeBodyEl.style.transform.match(/scaleX\(([\d.]+)\)/)[1]);
+  assert.ok(scale > 1, "corpo deve esticar durante reach, got " + scale);
+});
+
+test("slimeAdvance: fase 'pull' avança pos.x na direção certa e encolhe o esticão de volta", () => {
+  var pos = { x: 50, y: 0 };
+  var slimeBodyEl = makeEl();
+  var deps = makeDeps({ species: "slime", pos: pos, slimeBodyEl: slimeBodyEl, getSize: function () { return 44; }, getEdgeY: function () { return 500; } });
+  var m = createSpeciesMovement(deps);
+  m.slimeBeginSegment();
+  m.advance(10, 1000, 0.25); // dt > 0.22s: termina o reach e entra em pull nesta mesma chamada
+  assert.equal(pos.x, 50, "a troca de fase não move pos.x na mesma chamada");
+  m.advance(10, 1000, 0.08); // agora dentro da fase pull (0.16s)
+  assert.ok(pos.x > 50, "devia ter avançado durante o pull, got " + pos.x);
+  var scale = parseFloat(slimeBodyEl.style.transform.match(/scaleX\(([\d.]+)\)/)[1]);
+  assert.ok(scale > 1 && scale < 1.45, "esticão deve estar encolhendo de volta pra 1, got " + scale);
+});
+
+test("slimeAdvance: direção negativa de dx faz o corpo recuar durante o pull", () => {
+  var pos = { x: 100, y: 0 };
+  var slimeBodyEl = makeEl();
+  var deps = makeDeps({ species: "slime", pos: pos, slimeBodyEl: slimeBodyEl, getSize: function () { return 44; }, getEdgeY: function () { return 500; } });
+  var m = createSpeciesMovement(deps);
+  m.slimeBeginSegment();
+  m.advance(-10, 1000, 0.25);
+  m.advance(-10, 1000, 0.08);
+  assert.ok(pos.x < 100, "devia ter recuado, got " + pos.x);
+});
+
+test("slimeClearVisual: zera o transform do corpo", () => {
+  var pos = { x: 0, y: 0 };
+  var slimeBodyEl = makeEl();
+  var deps = makeDeps({ species: "slime", pos: pos, slimeBodyEl: slimeBodyEl });
+  var m = createSpeciesMovement(deps);
+  m.slimeBeginSegment();
+  m.advance(10, 10, 0.1);
+  assert.notEqual(slimeBodyEl.style.transform, "");
+  m.slimeClearVisual();
+  assert.equal(slimeBodyEl.style.transform, "");
 });

@@ -37,8 +37,7 @@ export function createIdleBehaviors(deps) {
   var bubble = deps.bubble;
   var setMouth = deps.setMouth;
   var emit = deps.emit;
-  var squareClearVisual = deps.squareClearVisual;
-  var babyDinoClearTail = deps.babyDinoClearTail;
+  var clearSpeciesVisual = deps.clearSpeciesVisual;
   var startPatrolSegment = deps.startPatrolSegment;
   var startLoop = deps.startLoop;
   var getRafId = deps.getRafId;
@@ -269,8 +268,7 @@ export function createIdleBehaviors(deps) {
     setResting(true);
     cancelFrame(getRafId());
     clearPatrolTimer();
-    if (species === "square") squareClearVisual();
-    if (species === "baby-dino") babyDinoClearTail();
+    clearSpeciesVisual();
     mascot.classList.add("pm-resting");
     setEyesTransition("none");
     setEyesTransform("scaleY(0.12)");

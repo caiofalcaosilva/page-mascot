@@ -276,6 +276,7 @@ export function createMascot(triggers, opts) {
     var speciesTorso = mascot.querySelector(".pm-torso");
     var circleSpinEl = mascot.querySelector(".pm-circle-spin");
     var dinoTailEl = mascot.querySelector(".pm-tail");
+    var slimeBodyEl = mascot.querySelector(".pm-slime-body");
 
     // ---- #12: fantasia sazonal, aniversário, tema escuro/coruja
     // noturna: isolados em appearance.js ----
@@ -491,6 +492,12 @@ export function createMascot(triggers, opts) {
       "pm-dancing",
       "pm-theme-dark",
       "pm-night-owl",
+      // #slime-splat: reação de "splat" ao ser cutucado (ver
+      // slimeSplatImpact em species-movement.js). A cutucada sempre
+      // encadeia um pulinho (startJumpTo) na mesma chamada, cujo
+      // setClasses() reconstrói o className do zero — sem estar aqui,
+      // a classe seria apagada antes de qualquer frame pintar o splat.
+      "pm-splatting",
       // A classe da espécie é fixa pra vida toda da instância, mas
       // setClasses() reconstrói mascot.className do zero a cada
       // transição de estado — sem estar aqui, ela se perderia no
@@ -827,6 +834,7 @@ export function createMascot(triggers, opts) {
         // armWave/mirror/leaf acima, não roda pras instâncias "além do
         // limite" (dormant), pra não acumular timers demais.
         if (species === "magnetic") ambientFx.scheduleMagneticDust();
+        if (species === "slime") ambientFx.scheduleSlimeDrip();
       }
       ambientFx.scheduleBlink();
       if (species === "robot") {
@@ -1058,6 +1066,7 @@ export function createMascot(triggers, opts) {
       speciesTorso: speciesTorso,
       dinoTailEl: dinoTailEl,
       circleSpinEl: circleSpinEl,
+      slimeBodyEl: slimeBodyEl,
       species: species,
       speciesDef: speciesDef,
       pos: pos,
@@ -1083,6 +1092,9 @@ export function createMascot(triggers, opts) {
     var spinByDelta = speciesMove.spinByDelta;
     var robotBeginSegment = speciesMove.robotBeginSegment;
     var babyDinoClearTail = speciesMove.babyDinoClearTail;
+    var slimeBeginSegment = speciesMove.slimeBeginSegment;
+    var slimeSplatImpact = speciesMove.slimeSplatImpact;
+    var clearSpeciesVisual = speciesMove.clearSpeciesVisual;
 
     // ---- comportamento ambiente de mouse parado/ausente (espiada,
     // olhos seguindo o cursor, olhar à toa, soneca): isolado em
@@ -1111,8 +1123,7 @@ export function createMascot(triggers, opts) {
       bubble: bubble,
       setMouth: setMouth,
       emit: emit,
-      squareClearVisual: squareClearVisual,
-      babyDinoClearTail: babyDinoClearTail,
+      clearSpeciesVisual: clearSpeciesVisual,
       startPatrolSegment: startPatrolSegment,
       startLoop: startLoop,
       getRafId: getRafId,
@@ -1133,6 +1144,7 @@ export function createMascot(triggers, opts) {
     function startPatrolSegment() {
       if (species === "square") squareBeginSegment();
       if (species === "robot") robotBeginSegment();
+      if (species === "slime") slimeBeginSegment();
       target = pickWaypointInEdge();
     }
 
@@ -1303,8 +1315,7 @@ export function createMascot(triggers, opts) {
       // Se uma espécie com transform próprio (ex: square mid-tombo) for
       // interrompida bem no meio de um trecho, sem isso o pulo inteiro
       // herdaria esse transform torto/achatado até a próxima caminhada.
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
+      clearSpeciesVisual();
       jumpFrom.x = pos.x;
       jumpFrom.y = pos.y;
       target = dest;
@@ -1394,8 +1405,7 @@ export function createMascot(triggers, opts) {
     function startFallTo(dest, smooth) {
       cancelFrame(rafId);
       clearTimeout(patrolTimer);
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
+      clearSpeciesVisual();
       jumpFrom.x = pos.x;
       jumpFrom.y = pos.y;
       target = dest;
@@ -1938,8 +1948,7 @@ export function createMascot(triggers, opts) {
     function startThrow(vx, vy) {
       cancelFrame(rafId);
       clearTimeout(patrolTimer);
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
+      clearSpeciesVisual();
       var speed0 = Math.hypot(vx, vy);
       if (speed0 > THROW_MAX_SPEED) {
         var scale = THROW_MAX_SPEED / speed0;
@@ -2373,9 +2382,8 @@ export function createMascot(triggers, opts) {
         if (species !== "ghost") pos.y = edge.y;
         applyPos();
         mascot.classList.remove("pm-walking");
-        if (species === "square") squareClearVisual();
+        clearSpeciesVisual();
         if (species === "circle") circleSettleFlat();
-        if (species === "baby-dino") babyDinoClearTail();
         performEdgePeek();
         return;
       }
@@ -2481,8 +2489,7 @@ export function createMascot(triggers, opts) {
       cancelThrow();
       cancelFrame(rafId);
       clearTimeout(patrolTimer);
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
+      clearSpeciesVisual();
       document.removeEventListener("mousemove", onDragMove);
       document.removeEventListener("mouseup", onDragEnd);
       bubble.hide();
@@ -2576,8 +2583,8 @@ export function createMascot(triggers, opts) {
         clearTimeout(patrolTimer);
       },
       species: species,
-      squareClearVisual: squareClearVisual,
-      babyDinoClearTail: babyDinoClearTail,
+      clearSpeciesVisual: clearSpeciesVisual,
+      slimeSplatImpact: slimeSplatImpact,
       setClasses: setClasses,
       audio: audio,
       bubble: bubble,
@@ -2669,6 +2676,7 @@ export function createMascot(triggers, opts) {
       ambientFx.stopLeaf();
       ambientFx.stopCarnivalConfetti();
       ambientFx.stopMagneticDust();
+      ambientFx.stopSlimeDrip();
     }
     function resumeAmbientTimersIfNeeded() {
       if (dormant || state !== STATE.WALKING) return;
@@ -2680,6 +2688,7 @@ export function createMascot(triggers, opts) {
       ambientFx.scheduleLeaf();
       if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
       if (species === "magnetic") ambientFx.scheduleMagneticDust();
+      if (species === "slime") ambientFx.scheduleSlimeDrip();
     }
     // ---- #26-viewport: pausa/retomada COMPLETA — vai além do
     // pauseAmbientTimers/resumeAmbientTimersIfNeeded acima (que só
@@ -2752,8 +2761,7 @@ export function createMascot(triggers, opts) {
       if (state !== STATE.WALKING || resting) return;
       cancelFrame(rafId);
       clearTimeout(patrolTimer);
-      if (species === "square") squareClearVisual();
-      if (species === "baby-dino") babyDinoClearTail();
+      clearSpeciesVisual();
       mascot.classList.remove("pm-walking");
       mascot.classList.add("pm-dancing");
       setMouth("happy");
@@ -3108,8 +3116,7 @@ export function createMascot(triggers, opts) {
         cancelThrow();
         cancelFrame(rafId);
         clearTimeout(patrolTimer);
-        if (species === "square") squareClearVisual();
-        if (species === "baby-dino") babyDinoClearTail();
+        clearSpeciesVisual();
         mascotSvg.style.transition = "";
         mascotSvg.style.transform = "";
         pos.x = x;
