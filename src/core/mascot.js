@@ -1177,9 +1177,12 @@ export function createMascot(triggers, opts) {
     // tamanhos normais (uns poucos pixels, sem tempo de voo pra
     // acumular deslocamento horizontal visível) — por isso as frações
     // aqui são bem mais generosas que a geometria real, de propósito,
-    // e a gravidade é mais branda que a do arremesso (THROW_GRAVITY),
-    // só pra dar "ar" suficiente pro quique lateral aparecer antes de
-    // assentar. ----
+    // e a gravidade é mais branda que a do arremesso (THROW_GRAVITY)
+    // pelo mesmo motivo: gravidade mais fraca por si só não cria
+    // "mais quique lateral" (isso quem dá é vx), mas alonga o tempo
+    // de voo até cair — e é só com mais tempo no ar que esse vx
+    // lateral tem chance de se acumular em deslocamento visível antes
+    // de assentar. ----
     var MAGNET_PIECE_DEFS = [
       // groundRatio: fração de `size` que cada peça percorre até
       // "tocar o chão" — cabeça cai mais que os braços, que caem mais
@@ -1253,8 +1256,12 @@ export function createMascot(triggers, opts) {
       mascotSvg.style.transform = "";
       magnetScatterSvgUnitsPerPx = 400 / size;
       var forceFactor = clamp(impactSpeed / THROW_MAX_SPEED, 0.4, 1);
-      var bodyRect = mascot.getBoundingClientRect();
-      magnetPieces = MAGNET_PIECE_DEFS.map(function (def) {
+      // Primeiro TODAS as escritas (desligar transition/animation
+      // das 6 peças), só depois TODAS as leituras de geometria (ver
+      // abaixo) — intercalar escrita e leitura de cada peça, uma de
+      // cada vez, forçaria um reflow síncrono por peça (6 ao todo)
+      // em vez de só 1.
+      var els = MAGNET_PIECE_DEFS.map(function (def) {
         var el = mascot.querySelector(def.sel);
         el.style.transition = "";
         // Cabeça/peito/braços flutuam sozinhos o tempo todo via
@@ -1266,6 +1273,11 @@ export function createMascot(triggers, opts) {
         // se moviam de verdade). Precisa desligar a animação de
         // verdade pra o transform calculado aqui valer.
         el.style.animation = "none";
+        return el;
+      });
+      var bodyRect = mascot.getBoundingClientRect();
+      magnetPieces = MAGNET_PIECE_DEFS.map(function (def, i) {
+        var el = els[i];
         // Mede a posição real (já sem animação, ainda sem nenhum
         // transform do espalhar) de CADA peça, em vez de estimar um
         // deslocamento genérico — só assim dá pra travar exatamente
@@ -1396,13 +1408,21 @@ export function createMascot(triggers, opts) {
           if (p.x < b.minPxX) {
             p.x = b.minPxX;
             p.vx = -p.vx * MAGNET_SCATTER_RESTITUTION;
+            // Mesmo amortecimento de giro do quique no chão (ver
+            // abaixo) — sem isso, só a batida no chão freava o
+            // giro, e um quique de parede/teto deixava a peça
+            // girando pra sempre no mesmo ritmo, sem motivo pra
+            // ser diferente.
+            p.vrot *= 0.5;
           } else if (p.x > b.maxPxX) {
             p.x = b.maxPxX;
             p.vx = -p.vx * MAGNET_SCATTER_RESTITUTION;
+            p.vrot *= 0.5;
           }
           if (p.y < b.minPxY) {
             p.y = b.minPxY;
             p.vy = -p.vy * MAGNET_SCATTER_RESTITUTION;
+            p.vrot *= 0.5;
           }
           if (p.y >= b.groundY) {
             p.y = b.groundY;
@@ -2021,6 +2041,13 @@ export function createMascot(triggers, opts) {
 
     // ---- voltar pra dentro da âncora: sugado, girando, some por trás ----
     function startReturn() {
+      // hide() pode chamar isso com state===THROWN (guard mais
+      // permissivo que o do clique no gatilho) — sem isso, o loop do
+      // arremesso/espalhar do magnetic (rafId/magnetScatterRafId são
+      // variáveis separadas) ficava órfão rodando em paralelo, e ao
+      // terminar fazia state=WALKING, reaparecendo o mascote depois
+      // da página já ter mandado escondê-lo.
+      cancelThrow();
       cancelAnimationFrame(rafId);
       clearTimeout(patrolTimer);
       if (species === "square") squareClearVisual();
@@ -2432,6 +2459,12 @@ export function createMascot(triggers, opts) {
         clearInterval(greetCheckTimer);
         proximity.destroy();
         clearTimeout(danceTimer);
+        // Se a instância for destruída bem no meio do magnetic se
+        // espalhando (voo, queda, tremor ou remontagem), esse loop
+        // tem seu próprio rAF/timer (magnetScatterRafId/
+        // magnetTrembleTimer), separados de rafId — sem isso, ele
+        // continuaria rodando sobre um elemento já desanexado.
+        resetMagnetPieces();
         cancelAnimationFrame(rafId);
         document.removeEventListener("mousemove", onDragMove);
         document.removeEventListener("mouseup", onDragEnd);
