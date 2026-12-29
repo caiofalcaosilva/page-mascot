@@ -4,6 +4,8 @@
 // nunca mexer no loop de locomoção. Por isso fica fora daqui
 // dance()/fleeFromCursor(), que cancelam/reiniciam o rAF e por isso
 // continuam em mascot.js. ----
+import { scheduleFrame } from "./scheduler.js";
+
 export function createEffects(deps) {
   var mascot = deps.mascot;
   var STATE = deps.STATE;
@@ -131,7 +133,7 @@ export function createEffects(deps) {
     // quadro seguinte — sem esse adiamento de 1 frame, a transição de
     // opacidade nunca dispara (o navegador aplicaria os dois estados
     // no mesmo paint).
-    requestAnimationFrame(function () {
+    scheduleFrame(function () {
       el.classList.add("pm-trail-fade");
     });
     setTimeout(function () {

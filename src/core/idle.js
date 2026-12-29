@@ -6,6 +6,8 @@
 // coordenadas do mouse continuam em mascot.js (lidas por locomoção,
 // reações de scroll/formulário etc.), e chegam aqui via getter/setter
 // injetados, como em input.js. ----
+import { cancelFrame } from "./scheduler.js";
+
 export function createIdleBehaviors(deps) {
   var mascot = deps.mascot;
   var mascotSvg = deps.mascotSvg;
@@ -257,7 +259,7 @@ export function createIdleBehaviors(deps) {
   function enterRestingNow() {
     if (isResting() || getState() !== STATE.WALKING) return;
     setResting(true);
-    cancelAnimationFrame(getRafId());
+    cancelFrame(getRafId());
     clearPatrolTimer();
     if (species === "square") squareClearVisual();
     if (species === "baby-dino") babyDinoClearTail();

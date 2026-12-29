@@ -7,6 +7,7 @@
 // startJumpTo/startFallTo — nunca é chamado de dentro da própria
 // locomoção. ----
 import { onNetworkError } from "./network-monitor.js";
+import { scheduleFrame } from "./scheduler.js";
 
 export function createPageEventReactions(deps) {
   var mascot = deps.mascot;
@@ -32,7 +33,7 @@ export function createPageEventReactions(deps) {
   function onScroll() {
     if (scrollCheckScheduled) return;
     scrollCheckScheduled = true;
-    requestAnimationFrame(function () {
+    scheduleFrame(function () {
       scrollCheckScheduled = false;
       handleScrollCheck();
     });
@@ -58,7 +59,7 @@ export function createPageEventReactions(deps) {
   function onScrollBottomCheck() {
     if (bottomCheckScheduled) return;
     bottomCheckScheduled = true;
-    requestAnimationFrame(function () {
+    scheduleFrame(function () {
       bottomCheckScheduled = false;
       if (bottomCommented || getState() !== STATE.WALKING || isResting()) return;
       var doc = document.documentElement;
@@ -77,7 +78,7 @@ export function createPageEventReactions(deps) {
   function onWindowResize() {
     if (resizeScheduled) return;
     resizeScheduled = true;
-    requestAnimationFrame(function () {
+    scheduleFrame(function () {
       resizeScheduled = false;
       handleScrollCheck();
     });
