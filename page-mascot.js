@@ -2935,6 +2935,62 @@
 
 
 
+  // ---- funções puras de física/matemática, extraídas pra fora do
+  // closure de createMascot só pra ficarem testáveis isoladamente (ver
+  // test/) — continuam sendo usadas exatamente como antes por todo o
+  // resto deste arquivo, via escopo de módulo. ----
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+  function shadeColor(hex, amt) {
+    if (typeof hex !== "string") return hex;
+    var c = hex.replace("#", "");
+    if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+    if (!/^[0-9a-fA-F]{6}$/.test(c)) return hex;
+    var num = parseInt(c, 16);
+    var r = clamp((num >> 16) + amt, 0, 255);
+    var g = clamp(((num >> 8) & 0xff) + amt, 0, 255);
+    var b = clamp((num & 0xff) + amt, 0, 255);
+    return "#" + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
+  }
+  // #bouncyJump: pulo pelo ar comum (um arco único e suave) vs. quique
+  // de bola (3 saltos de altura decrescente) — usado por species com
+  // bouncyJump:true (hoje só circle), pra lacunas grandes demais pra
+  // rolar (ver canRollAcross em species-movement.js). Também extraída
+  // pra fora do closure (recebe tudo que antes lia de fora como
+  // parâmetros) só pra ficar testável isoladamente.
+  function jumpArcHeight(tt, ctx) {
+    var jumpSmooth = ctx.jumpSmooth;
+    var species = ctx.species;
+    var speciesDef = ctx.speciesDef;
+    var size = ctx.size;
+    var amp0 = jumpSmooth ? 12 : 46;
+    // O ghost nunca faz um arco de verdade — mesmo nos poucos caminhos
+    // que ainda usam STATE.JUMPING de verdade (ir pra casa, soltar
+    // depois de arrastado, recuperação de scroll), ele só balança
+    // suavemente pra cima e pra baixo, como se estivesse flutuando o
+    // percurso inteiro.
+    if (species === "ghost") return Math.sin(tt * Math.PI * 4) * size * 0.08;
+    // hoppyJump: 3 pulinhos de altura IGUAL (não decrescente) ao longo
+    // do mesmo voo — diferente do bouncyJump do circle, que simula uma
+    // bola perdendo força a cada quique.
+    if (speciesDef.hoppyJump) {
+      var hopCount = 3;
+      var hopIdx = Math.min(hopCount - 1, Math.floor(tt * hopCount));
+      var hopT = tt * hopCount - hopIdx;
+      return (jumpSmooth ? 10 : 30) * Math.sin(hopT * Math.PI);
+    }
+    if (!speciesDef.bouncyJump) return amp0 * Math.sin(tt * Math.PI);
+    var bounceCount = 3;
+    var segIdx = Math.min(bounceCount - 1, Math.floor(tt * bounceCount));
+    var segT = tt * bounceCount - segIdx;
+    var amp = amp0 * Math.pow(0.5, segIdx);
+    return amp * Math.sin(segT * Math.PI);
+  }
+
   function createMascot(triggers, opts) {
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         return {
@@ -3212,25 +3268,8 @@
       function randomFrom(arr) {
         return arr[Math.floor(Math.random() * arr.length)];
       }
-      function clamp(v, min, max) {
-        return Math.max(min, Math.min(max, v));
-      }
-      function lerp(a, b, t) {
-        return a + (b - a) * t;
-      }
       function clampX(x) {
         return clamp(x, 10, window.innerWidth - 10 - size);
-      }
-      function shadeColor(hex, amt) {
-        if (typeof hex !== "string") return hex;
-        var c = hex.replace("#", "");
-        if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
-        if (!/^[0-9a-fA-F]{6}$/.test(c)) return hex;
-        var num = parseInt(c, 16);
-        var r = clamp((num >> 16) + amt, 0, 255);
-        var g = clamp(((num >> 8) & 0xff) + amt, 0, 255);
-        var b = clamp((num & 0xff) + amt, 0, 255);
-        return "#" + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
       }
       function isNearMascot(el, maxDist) {
         if (!el || !el.getBoundingClientRect) return false;
@@ -3978,38 +4017,10 @@
         cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(jumpStep);
       }
-      // #bouncyJump: pulo pelo ar comum (um arco único e suave) vs. quique
-      // de bola (3 saltos de altura decrescente) — usado por species com
-      // bouncyJump:true (hoje só circle), pra lacunas grandes demais pra
-      // rolar (ver canRollAcross).
-      function jumpArcHeight(tt) {
-        var amp0 = jumpSmooth ? 12 : 46;
-        // O ghost nunca faz um arco de verdade — mesmo nos poucos
-        // caminhos que ainda usam STATE.JUMPING de verdade (ir pra casa,
-        // soltar depois de arrastado, recuperação de scroll), ele só
-        // balança suavemente pra cima e pra baixo, como se estivesse
-        // flutuando o percurso inteiro.
-        if (species === "ghost") return Math.sin(tt * Math.PI * 4) * size * 0.08;
-        // hoppyJump: 3 pulinhos de altura IGUAL (não decrescente) ao longo
-        // do mesmo voo — diferente do bouncyJump do circle, que simula uma
-        // bola perdendo força a cada quique.
-        if (speciesDef.hoppyJump) {
-          var hopCount = 3;
-          var hopIdx = Math.min(hopCount - 1, Math.floor(tt * hopCount));
-          var hopT = tt * hopCount - hopIdx;
-          return (jumpSmooth ? 10 : 30) * Math.sin(hopT * Math.PI);
-        }
-        if (!speciesDef.bouncyJump) return amp0 * Math.sin(tt * Math.PI);
-        var bounceCount = 3;
-        var segIdx = Math.min(bounceCount - 1, Math.floor(tt * bounceCount));
-        var segT = tt * bounceCount - segIdx;
-        var amp = amp0 * Math.pow(0.5, segIdx);
-        return amp * Math.sin(segT * Math.PI);
-      }
       function jumpStep(ts) {
         if (state !== STATE.JUMPING) return;
         var tt = clamp((ts - jumpStart) / jumpDuration, 0, 1);
-        var arc = jumpArcHeight(tt);
+        var arc = jumpArcHeight(tt, { jumpSmooth: jumpSmooth, species: species, speciesDef: speciesDef, size: size });
         var newX = lerp(jumpFrom.x, target.x, tt);
         if (species === "circle") spinByDelta(newX - pos.x);
         pos.x = newX;
