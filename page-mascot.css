@@ -65,22 +65,48 @@
   50%      { transform: translateX(2px); }
 }
 /* magnetic: cabeça, peito e braços flutuam sozinhos, fora de sincronia
-   entre si ("flutuando magneticamente uns nos outros") — mesmo
-   keyframe simples (translateY) em todos, com atraso (animation-delay)
-   diferente pra cada um. Os braços usam :not(.pm-waving) pra não
-   brigar com o aceno. As PERNAS ficam de fora dessa flutuação de
-   propósito: são a única parte apoiada no chão, então não fazem
-   sentido pairando — em vez disso, andam com passo pendular (giro no
-   quadril, ver pm-magnet-walk-leg-* mais abaixo). */
+   entre si ("flutuando magneticamente uns nos outros") — cada parte
+   tem seu PRÓPRIO keyframe (não só uma translateY compartilhada):
+   trajetórias com paradas irregulares (percentuais não equidistantes)
+   misturando translateX/translateY com um rotate() — o pivô fica no
+   centro (cabeça/peito) ou no ombro (braços), então o giro faz um
+   lado da própria peça subir enquanto o outro desce, feito um balanço
+   de verdade, não só a peça inteira deslizando junto. Os braços usam
+   :not(.pm-waving) pra não brigar com o aceno. As PERNAS ficam de fora
+   dessa flutuação de propósito: são a única parte apoiada no chão,
+   então não fazem sentido pairando — em vez disso, andam com passo
+   pendular (giro no quadril, ver pm-magnet-walk-leg-* mais abaixo). */
 .pm-magnet-head, .pm-magnet-chest { transform-box: fill-box; transform-origin: 50% 50%; }
-@keyframes pm-magnet-float {
-  0%, 100% { transform: translateY(-4px); }
-  50%      { transform: translateY(4px); }
+@keyframes pm-magnet-float-head {
+  0%   { transform: translate(0, -7px) rotate(-6deg); }
+  22%  { transform: translate(3px, 2px) rotate(4deg); }
+  48%  { transform: translate(-2px, 8px) rotate(7deg); }
+  74%  { transform: translate(-4px, -3px) rotate(-3deg); }
+  100% { transform: translate(0, -7px) rotate(-6deg); }
 }
-.pm-mascot.pm-species-magnetic .pm-magnet-head { animation: pm-magnet-float 3.2s ease-in-out infinite; }
-.pm-mascot.pm-species-magnetic .pm-magnet-chest { animation: pm-magnet-float 2.8s ease-in-out infinite; animation-delay: 0.4s; }
-.pm-mascot.pm-species-magnetic:not(.pm-waving) .pm-arm-left { animation: pm-magnet-float 2.4s ease-in-out infinite; animation-delay: 0.7s; }
-.pm-mascot.pm-species-magnetic:not(.pm-waving) .pm-arm-right { animation: pm-magnet-float 2.4s ease-in-out infinite reverse; animation-delay: 1.3s; }
+@keyframes pm-magnet-float-chest {
+  0%   { transform: translate(-1px, 6px) rotate(5deg); }
+  30%  { transform: translate(-4px, -4px) rotate(-6deg); }
+  58%  { transform: translate(3px, -8px) rotate(3deg); }
+  85%  { transform: translate(4px, 3px) rotate(-4deg); }
+  100% { transform: translate(-1px, 6px) rotate(5deg); }
+}
+@keyframes pm-magnet-float-arm-left {
+  0%   { transform: translate(-2px, -8px) rotate(-10deg); }
+  35%  { transform: translate(4px, 4px) rotate(8deg); }
+  65%  { transform: translate(-3px, 7px) rotate(-6deg); }
+  100% { transform: translate(-2px, -8px) rotate(-10deg); }
+}
+@keyframes pm-magnet-float-arm-right {
+  0%   { transform: translate(2px, 7px) rotate(9deg); }
+  40%  { transform: translate(-4px, -6px) rotate(-8deg); }
+  70%  { transform: translate(3px, -1px) rotate(6deg); }
+  100% { transform: translate(2px, 7px) rotate(9deg); }
+}
+.pm-mascot.pm-species-magnetic .pm-magnet-head { animation: pm-magnet-float-head 3.2s ease-in-out infinite; }
+.pm-mascot.pm-species-magnetic .pm-magnet-chest { animation: pm-magnet-float-chest 2.8s ease-in-out infinite; animation-delay: 0.4s; }
+.pm-mascot.pm-species-magnetic:not(.pm-waving) .pm-arm-left { animation: pm-magnet-float-arm-left 2.4s ease-in-out infinite; animation-delay: 0.7s; }
+.pm-mascot.pm-species-magnetic:not(.pm-waving) .pm-arm-right { animation: pm-magnet-float-arm-right 2.4s ease-in-out infinite; animation-delay: 1.3s; }
 /* andar "humano desengonçado": giro no quadril (pivô já é 50% 0% por
    padrão em .pm-leg-left/.pm-leg-right), mas com keyframes assimétricos
    — a perna vai mais longe pra frente do que volta pra trás, e passa

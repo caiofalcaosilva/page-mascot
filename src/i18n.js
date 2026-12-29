@@ -76,6 +76,12 @@ export var I18N = {
       "Por favor, não faz isso de novo.",
       "Eu apaguei por um segundo ali.",
     ],
+    reassembled: [
+      "Ufa, remontado!",
+      "Essa doeu... mas tá tudo no lugar.",
+      "Peças no lugar certo de novo.",
+      "Isso quase me desmagnetizou!",
+    ],
   },
   en: {
     goodbye: "See ya!",
@@ -151,6 +157,12 @@ export var I18N = {
       "Please don't do that again.",
       "I blacked out there for a second.",
     ],
+    reassembled: [
+      "Phew, back together!",
+      "That hurt... but everything's back in place.",
+      "Pieces back where they belong.",
+      "That almost demagnetized me!",
+    ],
   },
   es: {
     goodbye: "¡Hasta luego!",
@@ -225,6 +237,12 @@ export var I18N = {
       "Eso fue... intenso.",
       "Por favor, no hagas eso de nuevo.",
       "Me desmayé un segundo ahí.",
+    ],
+    reassembled: [
+      "¡Uf, ya estoy entero de nuevo!",
+      "Eso dolió... pero todo está en su lugar.",
+      "Piezas de vuelta en su sitio.",
+      "¡Eso casi me desmagnetiza!",
     ],
   },
 };

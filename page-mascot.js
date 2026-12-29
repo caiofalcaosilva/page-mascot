@@ -101,6 +101,12 @@
         "Por favor, não faz isso de novo.",
         "Eu apaguei por um segundo ali.",
       ],
+      reassembled: [
+        "Ufa, remontado!",
+        "Essa doeu... mas tá tudo no lugar.",
+        "Peças no lugar certo de novo.",
+        "Isso quase me desmagnetizou!",
+      ],
     },
     en: {
       goodbye: "See ya!",
@@ -176,6 +182,12 @@
         "Please don't do that again.",
         "I blacked out there for a second.",
       ],
+      reassembled: [
+        "Phew, back together!",
+        "That hurt... but everything's back in place.",
+        "Pieces back where they belong.",
+        "That almost demagnetized me!",
+      ],
     },
     es: {
       goodbye: "¡Hasta luego!",
@@ -250,6 +262,12 @@
         "Eso fue... intenso.",
         "Por favor, no hagas eso de nuevo.",
         "Me desmayé un segundo ahí.",
+      ],
+      reassembled: [
+        "¡Uf, ya estoy entero de nuevo!",
+        "Eso dolió... pero todo está en su lugar.",
+        "Piezas de vuelta en su sitio.",
+        "¡Eso casi me desmagnetiza!",
       ],
     },
   };
@@ -4017,12 +4035,319 @@
       // retomar nesse momento.
       var throwRecovering = false;
 
+      // ---- #magnetic-desmontável: ao bater com força numa parede/teto,
+      // os pedaços se soltam e caem espalhados, cada um com sua própria
+      // física local (gravidade + quique, até assentar num "chão" que é
+      // mais raso pra pernas — já perto do chão real — e bem mais fundo
+      // pra cabeça — ver MAGNET_PIECE_DEFS). Depois de assentados, tremem/
+      // flutuam de leve por um tempo e só então se puxam de volta ao
+      // lugar — substitui por completo a tontura/desmaio normal só pro
+      // magnetic, nesse caso específico.
+      //
+      // As distâncias de queda e o chute inicial são proporcionais a
+      // `size`: usar a razão real da grade do SVG (ex.: braços caem só
+      // 50/400 ≈ 12% da altura) deixava o espalhar quase imperceptível em
+      // tamanhos normais (uns poucos pixels, sem tempo de voo pra
+      // acumular deslocamento horizontal visível) — por isso as frações
+      // aqui são bem mais generosas que a geometria real, de propósito,
+      // e a gravidade é mais branda que a do arremesso (THROW_GRAVITY),
+      // só pra dar "ar" suficiente pro quique lateral aparecer antes de
+      // assentar. ----
+      var MAGNET_PIECE_DEFS = [
+        // groundRatio: fração de `size` que cada peça percorre até
+        // "tocar o chão" — cabeça cai mais que os braços, que caem mais
+        // que as pernas (já perto do chão de verdade), mas nenhuma cai
+        // tão pouco a ponto de não dar pra notar.
+        // originX/originY: mesmo transform-origin do CSS de cada peça
+        // (page-mascot.css) — o giro não acontece em volta do centro
+        // do retângulo, então o cálculo de limite de tela precisa
+        // saber o pivô de verdade pra não deixar a ponta mais longe
+        // dele escapar da borda.
+        { sel: ".pm-magnet-head", groundRatio: 0.7, originX: 0.5, originY: 0.5 },
+        { sel: ".pm-magnet-chest", groundRatio: 0.5, originX: 0.5, originY: 0.5 },
+        { sel: ".pm-arm-left", groundRatio: 0.45, originX: 1, originY: 0.5 },
+        { sel: ".pm-arm-right", groundRatio: 0.45, originX: 0, originY: 0.5 },
+        { sel: ".pm-leg-left", groundRatio: 0.3, originX: 0.5, originY: 0 },
+        { sel: ".pm-leg-right", groundRatio: 0.3, originX: 0.5, originY: 0 },
+      ];
+      var MAGNET_SCATTER_GRAVITY = 900; // px/s² — bem mais branda que THROW_GRAVITY, de propósito
+      var MAGNET_SCATTER_RESTITUTION = 0.35;
+      var MAGNET_SCATTER_MAX_BOUNCES = 3;
+      var MAGNET_SCATTER_STOP_SPEED = 20; // px/s
+      var MAGNET_SETTLE_PAUSE = 900; // ms — fica parado no chão antes de começar a tremer/levitar
+      var MAGNET_TREMBLE_HOLD = 2000; // ms — "leve flutuada... tremer um pouco"
+      var MAGNET_REASSEMBLE_MS = 1100; // ms — devagar o bastante pra dar tempo de ver voltando pro lugar
+      var magnetScattering = false;
+      var magnetPieces = null;
+      var magnetScatterLastTs = 0;
+      var magnetScatterRafId = 0;
+      var magnetSettledAt = 0;
+      var magnetTrembleUntil = 0;
+      var magnetTrembleTimer = null;
+      // A arte do magnetic mora num <svg viewBox="0 0 400 400"> —
+      // translate(Npx) num elemento lá dentro desloca N unidades desse
+      // espaço de 400, não N pixels reais da tela (o navegador encolhe
+      // tudo pelo fator size/400 ao renderizar). A física abaixo é toda
+      // calculada em pixels reais (proporcional a `size`, como o resto
+      // do arremesso) — esse fator converte de volta pra unidades do
+      // viewBox só na hora de escrever o transform, senão o espalhar
+      // fica praticamente invisível num mascote pequeno.
+      var magnetScatterSvgUnitsPerPx = 1;
+
+      // Devolve cada pedaço pra pose montada normal, sem animação —
+      // usado tanto ao terminar de remontar de verdade quanto ao
+      // interromper o espalhar na marra (#cancelThrow, pegar no meio).
+      function resetMagnetPieces() {
+        cancelAnimationFrame(magnetScatterRafId);
+        clearTimeout(magnetTrembleTimer);
+        if (magnetPieces) {
+          magnetPieces.forEach(function (p) {
+            p.el.style.transition = "";
+            p.el.style.transform = "";
+            p.el.style.animation = "";
+          });
+        }
+        magnetScattering = false;
+        magnetPieces = null;
+      }
+
+      function startMagnetScatter(impactSpeed) {
+        if (magnetScattering) return;
+        magnetScattering = true;
+        // O corpo inteiro parava de "voar" só na aparência (a
+        // tontura/desmaio normal ficava suprimida), mas o throwStep
+        // continuava rodando por baixo, arrastando o <svg> inteiro
+        // (e as peças juntas dentro dele) pela tela — por isso parecia
+        // só "bagunçado se ajustando" em vez de pedaços soltando e
+        // caindo cada um no seu lugar. Travar aqui (ver chamadores em
+        // throwStep) e neutralizar o giro da jogada: dali em diante só
+        // o transform local de cada peça manda.
+        mascotSvg.style.transition = "";
+        mascotSvg.style.transform = "";
+        magnetScatterSvgUnitsPerPx = 400 / size;
+        var forceFactor = clamp(impactSpeed / THROW_MAX_SPEED, 0.4, 1);
+        var bodyRect = mascot.getBoundingClientRect();
+        magnetPieces = MAGNET_PIECE_DEFS.map(function (def) {
+          var el = mascot.querySelector(def.sel);
+          el.style.transition = "";
+          // Cabeça/peito/braços flutuam sozinhos o tempo todo via
+          // animação CSS contínua (ver pm-magnet-float-* no CSS) — só
+          // pausá-la (animation-play-state) não bastava: uma animação,
+          // mesmo pausada, continua ganhando do transform inline do
+          // mesmo elemento na cascata, então o espalhar nunca aparecia
+          // nessas 4 peças (só as pernas, que não têm essa animação,
+          // se moviam de verdade). Precisa desligar a animação de
+          // verdade pra o transform calculado aqui valer.
+          el.style.animation = "none";
+          // Mede a posição real (já sem animação, ainda sem nenhum
+          // transform do espalhar) de CADA peça, em vez de estimar um
+          // deslocamento genérico — só assim dá pra travar exatamente
+          // na borda real da tela sem nenhuma sobrar pra fora,
+          // independente do tamanho/posição de cada peça dentro do
+          // corpo (braço já começa mais pra fora, cabeça é mais larga
+          // etc.). O "chão" de cada peça também vira a borda de baixo
+          // real da tela (nenhuma mais fica flutuando numa "base" solta
+          // no meio do ar, no ponto em que bateu na parede) — groundRatio
+          // só entorta um pouco esse chão pra cima, pra dar uma
+          // variedade de quem toca primeiro, sem nunca ultrapassar.
+          var pieceRect = el.getBoundingClientRect();
+          var offLeft = pieceRect.left - bodyRect.left;
+          var offTop = pieceRect.top - bodyRect.top;
+          // p.x/p.y somam direto em cima de pos.x/pos.y (coordenada de
+          // página, por causa do position:absolute) — tem que entrar
+          // na conta, senão o limite fica deslocado exatamente pela
+          // distância que o corpo já caiu até travar na parede.
+          // Cada peça também gira (vrot) sem parar enquanto voa, em
+          // torno do SEU próprio pivô (ver originX/originY acima, que
+          // reproduz o transform-origin real do CSS — não é o centro
+          // do retângulo pra braço/perna). Qualquer canto pode acabar
+          // apontando em qualquer direção a partir do pivô, então o
+          // raio de giro seguro é a maior distância do pivô até um dos
+          // 4 cantos — não a diagonal inteira nem a metade da largura.
+          var originPxX = def.originX * pieceRect.width;
+          var originPxY = def.originY * pieceRect.height;
+          var corners = [
+            [0 - originPxX, 0 - originPxY],
+            [pieceRect.width - originPxX, 0 - originPxY],
+            [0 - originPxX, pieceRect.height - originPxY],
+            [pieceRect.width - originPxX, pieceRect.height - originPxY],
+          ];
+          var rotRadius = 0;
+          for (var c = 0; c < corners.length; c++) {
+            var dist = Math.sqrt(corners[c][0] * corners[c][0] + corners[c][1] * corners[c][1]);
+            if (dist > rotRadius) rotRadius = dist;
+          }
+          var minPxX = window.scrollX - pos.x - offLeft - originPxX + rotRadius;
+          var maxPxX = window.scrollX + window.innerWidth - pos.x - offLeft - originPxX - rotRadius;
+          var minPxY = window.scrollY - pos.y - offTop - originPxY + rotRadius;
+          var maxPxY = window.scrollY + window.innerHeight - pos.y - offTop - originPxY - rotRadius;
+          return {
+            el: el,
+            sel: def.sel,
+            minPxX: minPxX,
+            maxPxX: maxPxX,
+            minPxY: minPxY,
+            groundY: maxPxY - def.groundRatio * size * 0.3,
+            x: 0,
+            y: 0,
+            // Chute inicial proporcional a `size`, não um px/s fixo —
+            // senão um mascote grande espalharia pouco (relativamente) e
+            // um pequeno espalharia demais.
+            vx: (Math.random() * 2 - 1) * size * 4 * forceFactor,
+            vy: -(size * 1.5 + Math.random() * size) * forceFactor,
+            rot: 0,
+            vrot: (Math.random() * 2 - 1) * 420 * forceFactor,
+            bounces: 0,
+            settled: false,
+          };
+        });
+        magnetScatterLastTs = performance.now();
+        magnetScatterRafId = requestAnimationFrame(magnetScatterStep);
+      }
+
+      function magnetScatterStep(ts) {
+        if (!magnetScattering) return;
+        var dt = Math.min((ts - magnetScatterLastTs) / 1000, 0.032);
+        magnetScatterLastTs = ts;
+        var allSettled = true;
+        for (var i = 0; i < magnetPieces.length; i++) {
+          var p = magnetPieces[i];
+          if (!p.settled) {
+            p.vy += MAGNET_SCATTER_GRAVITY * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.rot += p.vrot * dt;
+            // Nenhuma peça pode ultrapassar a borda da tela — limites
+            // exatos medidos pra essa peça específica (ver
+            // startMagnetScatter), não uma margem genérica.
+            if (p.x < p.minPxX) {
+              p.x = p.minPxX;
+              p.vx = -p.vx * MAGNET_SCATTER_RESTITUTION;
+            } else if (p.x > p.maxPxX) {
+              p.x = p.maxPxX;
+              p.vx = -p.vx * MAGNET_SCATTER_RESTITUTION;
+            }
+            if (p.y < p.minPxY) {
+              p.y = p.minPxY;
+              p.vy = -p.vy * MAGNET_SCATTER_RESTITUTION;
+            }
+            if (p.y >= p.groundY) {
+              p.y = p.groundY;
+              p.bounces++;
+              if (p.bounces >= MAGNET_SCATTER_MAX_BOUNCES || Math.abs(p.vy) < MAGNET_SCATTER_STOP_SPEED) {
+                p.vy = 0;
+                p.vx = 0;
+                p.vrot = 0;
+                p.settled = true;
+              } else {
+                p.vy = -p.vy * MAGNET_SCATTER_RESTITUTION;
+                p.vx *= 0.6;
+                p.vrot *= 0.5;
+              }
+            }
+            allSettled = false;
+          }
+          p.el.style.transform =
+            "translate(" +
+            (p.x * magnetScatterSvgUnitsPerPx).toFixed(2) +
+            "px," +
+            (p.y * magnetScatterSvgUnitsPerPx).toFixed(2) +
+            "px) rotate(" +
+            p.rot.toFixed(2) +
+            "deg)";
+        }
+        if (allSettled) {
+          magnetSettledAt = performance.now();
+          magnetTrembleUntil = magnetSettledAt + MAGNET_SETTLE_PAUSE + MAGNET_TREMBLE_HOLD;
+          magnetScatterRafId = requestAnimationFrame(magnetScatterTrembleStep);
+          return;
+        }
+        magnetScatterRafId = requestAnimationFrame(magnetScatterStep);
+      }
+
+      // Depois de cair, fica parado de verdade por um tempo (sem
+      // nenhum jitter ainda) antes de começar a "leve flutuada... tremer
+      // um pouco" — só então começa o jitter, até o tempo de espera
+      // acabar, aí sim começa a remontagem de verdade.
+      function magnetScatterTrembleStep() {
+        if (!magnetScattering) return;
+        var tNow = performance.now();
+        if (tNow < magnetSettledAt + MAGNET_SETTLE_PAUSE) {
+          magnetScatterRafId = requestAnimationFrame(magnetScatterTrembleStep);
+          return;
+        }
+        magnetPieces.forEach(function (p, i) {
+          var jx = Math.sin(tNow / 90 + i * 1.7) * 2.2;
+          var jy = Math.sin(tNow / 70 + i * 2.3) * 2.2 - 1.4;
+          var jr = Math.sin(tNow / 110 + i * 0.9) * 2.5;
+          // O tremor em si nunca pode empurrar a peça pra fora da tela
+          // (mesmos limites exatos do espalhar).
+          var tx = clamp(p.x + jx, p.minPxX, p.maxPxX);
+          var ty = clamp(p.y + jy, p.minPxY, p.groundY);
+          p.el.style.transform =
+            "translate(" +
+            (tx * magnetScatterSvgUnitsPerPx).toFixed(2) +
+            "px," +
+            (ty * magnetScatterSvgUnitsPerPx).toFixed(2) +
+            "px) rotate(" +
+            (p.rot + jr).toFixed(2) +
+            "deg)";
+        });
+        if (tNow < magnetTrembleUntil) {
+          magnetScatterRafId = requestAnimationFrame(magnetScatterTrembleStep);
+          return;
+        }
+        startMagnetReassemble();
+      }
+
+      function startMagnetReassemble() {
+        // Centro de retorno = o tronco: o corpo "sobe" (ou desce) pra
+        // onde o peito realmente caiu — não fica remontando no ponto no
+        // ar onde bateu na parede. Desloca pos.x/y pelo tanto que o
+        // peito andou, e subtrai esse mesmo tanto de toda peça (o
+        // próprio peito inclusive, que assim já fica exatamente em
+        // translate(0,0)) — ninguém pula de lugar nesse instante, só
+        // muda em relação a quê a remontagem converge.
+        var chest = magnetPieces.filter(function (p) {
+          return p.sel === ".pm-magnet-chest";
+        })[0];
+        if (chest) {
+          // Captura antes de mexer em qualquer peça — chest.x/y mudam
+          // assim que o próprio peito for processado no forEach abaixo.
+          var chestX = chest.x;
+          var chestY = chest.y;
+          pos.x += chestX;
+          pos.y += chestY;
+          applyPos();
+          magnetPieces.forEach(function (p) {
+            p.x -= chestX;
+            p.y -= chestY;
+          });
+        }
+        audio.tone(480, 0.04, "sine", 0.1, 0);
+        audio.tone(520, 0.05, "sine", 0.09, 0.05);
+        magnetPieces.forEach(function (p) {
+          p.el.style.transition = "transform " + MAGNET_REASSEMBLE_MS / 1000 + "s cubic-bezier(0.34, 1.56, 0.64, 1)";
+          p.el.style.transform = "translate(0px,0px) rotate(0deg)";
+        });
+        magnetTrembleTimer = setTimeout(function () {
+          if (!magnetScattering) return;
+          resetMagnetPieces();
+          state = STATE.WALKING;
+          bubble.show(randomFrom(dict.reassembled), 2200);
+          setMouth("neutral");
+          if (resting) return;
+          startJumpTo(pickNearestTarget());
+        }, MAGNET_REASSEMBLE_MS + 30);
+      }
+
       // ---- permite pegar o mascote a qualquer momento do arremesso
-      // (voo, arrasto no chão ou tontura/desmaio) — ele não deveria
-      // ficar "intangível" só por estar no meio de uma reação física.
-      // Cancela o que estiver rolando (rAF e o timer de despertar) e
-      // limpa qualquer giro/transição pendentes antes do arrasto normal
-      // assumir o controle. ----
+      // (voo, arrasto no chão, tontura/desmaio ou o magnetic se
+      // espalhando/remontando) — ele não deveria ficar "intangível" só
+      // por estar no meio de uma reação física. Cancela o que estiver
+      // rolando (rAF e o timer de despertar) e limpa qualquer giro/
+      // transição pendentes antes do arrasto normal assumir o
+      // controle. ----
       function cancelThrow() {
         cancelAnimationFrame(rafId);
         clearTimeout(patrolTimer);
@@ -4032,6 +4357,7 @@
         throwWillFaint = false;
         mascotSvg.style.transition = "";
         mascotSvg.style.transform = "";
+        resetMagnetPieces();
       }
 
       function startThrow(vx, vy) {
@@ -4144,6 +4470,12 @@
         var minY = window.scrollY + 2;
         var floorY = window.scrollY + window.innerHeight - size;
         var bounced = false;
+        // Velocidade de ANTES do ricochete (a restituição, logo abaixo,
+        // sempre perde energia — nunca bate em 2300px/s DEPOIS de um
+        // ricochete, já que o arremesso em si tem teto de 2800px/s). O
+        // espalhar do magnetic precisa da força real do baque, não do
+        // que sobrou depois de perder metade da energia na parede.
+        var preBounceSpeed = Math.hypot(throwVX, throwVY);
         if (nx < minX) {
           nx = minX;
           throwVX = -throwVX * THROW_WALL_RESTITUTION;
@@ -4216,6 +4548,17 @@
           var bounceIntensity = clamp(impact / THROW_MAX_SPEED, 0.2, 1);
           audio.tone(240 - bounceIntensity * 40, 0.05, "square", 0.04 + bounceIntensity * 0.14, 0);
           effects.spawnParticles(pos.x + size / 2, pos.y + size / 2);
+          // Jogado com força e bateu numa parede/teto: pro magnetic, os
+          // pedaços se soltam e se espalham em vez de só ricochetear
+          // inteiro — substitui a tontura/desmaio normal dele só nesse
+          // caso (ver startMagnetScatter).
+          if (species === "magnetic" && preBounceSpeed >= THROW_FAINT_IMPACT) {
+            // O corpo trava exatamente no ponto do baque — a partir
+            // daqui quem continua a animação são as peças soltas
+            // (startMagnetScatter), não o voo do corpo inteiro.
+            startMagnetScatter(preBounceSpeed);
+            return;
+          }
         }
         rafId = requestAnimationFrame(throwStep);
       }
@@ -4250,7 +4593,10 @@
         }
         if (Math.abs(throwVX) < THROW_SLIDE_STOP_SPEED) {
           throwOnGround = false;
-          playThrowImpactReaction(throwWillFaint);
+          // Se o magnetic já se espalhou em pedaços (ver
+          // startMagnetScatter), é essa sequência quem decide quando ele
+          // acorda/volta a andar — não a tontura/desmaio normal.
+          if (!magnetScattering) playThrowImpactReaction(throwWillFaint);
           return;
         }
         rafId = requestAnimationFrame(throwSlideStep);
