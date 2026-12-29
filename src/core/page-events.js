@@ -1,9 +1,13 @@
 // ---- reações a eventos globais da página: scroll (reposiciona se sair
 // da área visível, comenta perto do fim da página), redimensionamento
-// de janela/zoom, envio/validação de formulário, e erro de script (modo
-// debug). Isolado do resto do createMascot() porque só reage a eventos
-// de window/document e decide, no máximo, chamar startJumpTo/startFallTo
-// — nunca é chamado de dentro da própria locomoção. ----
+// de janela/zoom, envio/validação de formulário, erro de script e erro
+// de rede (fetch/XHR — modo debug). Isolado do resto do createMascot()
+// porque só reage a eventos de window/document (e, pro erro de rede,
+// a network-monitor.js) e decide, no máximo, chamar
+// startJumpTo/startFallTo — nunca é chamado de dentro da própria
+// locomoção. ----
+import { onNetworkError } from "./network-monitor.js";
+
 export function createPageEventReactions(deps) {
   var mascot = deps.mascot;
   var STATE = deps.STATE;
@@ -111,6 +115,12 @@ export function createPageEventReactions(deps) {
 
   // ---- #39: se algo quebrar na página (debug apenas), fica preocupado ----
   var onWindowError = null;
+  // ---- #erro-de-rede: generalização do #39 acima pra falhas de rede
+  // de verdade (fetch/XHR — ver network-monitor.js), mesmo gate de
+  // debug:true. Reaproveita a mesma reação de humor triste, mas com
+  // uma frase mais específica no balão, já que aqui dá pra saber que
+  // foi uma requisição (não um erro de script qualquer) que falhou. ----
+  var unsubscribeNetworkError = null;
   if (debugEnabled) {
     onWindowError = function () {
       if (getState() === STATE.WALKING || getState() === STATE.JUMPING) {
@@ -121,6 +131,15 @@ export function createPageEventReactions(deps) {
       }
     };
     window.addEventListener("error", onWindowError);
+    unsubscribeNetworkError = onNetworkError(function () {
+      if (getState() === STATE.WALKING || getState() === STATE.JUMPING) {
+        setMouth("sad");
+        bubble.queue(t("networkError"), 1600);
+        setTimeout(function () {
+          if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+        }, 1600);
+      }
+    });
   }
 
   function destroy() {
@@ -131,6 +150,7 @@ export function createPageEventReactions(deps) {
     document.removeEventListener("submit", onFormSubmit, true);
     document.removeEventListener("invalid", onFormInvalid, true);
     if (onWindowError) window.removeEventListener("error", onWindowError);
+    if (unsubscribeNetworkError) unsubscribeNetworkError();
   }
 
   return {

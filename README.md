@@ -93,6 +93,7 @@ momento.
 | `species` | `"classic" \| "square"` | `"classic"` | Qual criatura mostrar. Cada uma tem sua própria arte e física de locomoção (ver "Espécies" abaixo); as demais opções (cor, fantasia, humor, fala, som...) continuam valendo pra todas. |
 | `onBeforeDestroy` | `() => void` | — | Chamado ANTES de `destroy()` começar a limpar qualquer coisa (antes do primeiro timer/rAF cancelado ou elemento removido). Útil pra quem integra salvar algum estado (ex: `getPosition()`) antes da instância sumir. |
 | `reducedFlash` | `boolean` | `false` | Desliga só os efeitos "estroboscópicos" (troca rápida de opacidade/cor — ex.: o glitch do `robot`, o pisca-pisca de título/favicon do `attentionAlert`), sem desligar o resto do movimento normal (andar, pular etc.), diferente de `prefers-reduced-motion`, que desliga o recurso inteiro. |
+| `tour` | `Array<{selector: string, message: string}>` | `[]` | Paradas do "tour guiado" (ver `mascot.startTour()` na API). Cada item é um seletor CSS normal da página + a frase a dizer naquela parada; um seletor que não bate com nada é simplesmente pulado. |
 
 ## Espécies
 
@@ -115,7 +116,7 @@ var mascot = PageMascot.init({ trigger: "#minha-foto" });
 
 mascot.emerge();          // força ele a sair
 mascot.hide();             // força ele a voltar
-mascot.getStats();         // { pokes, drags, emerges }
+mascot.getStats();         // { pokes, drags, emerges, throws, wakes }
 mascot.setMuted(true);      // muda (ou consulta, se omitido) o mudo; persiste
 mascot.isMuted();
 mascot.say("Oi, tudo bem?"); // fala algo específico, sob demanda
@@ -124,6 +125,7 @@ mascot.getMood();            // o que ele está fazendo agora (ex. "walking", "h
 mascot.setSize(80);          // redimensiona com transição suave, sem recriar a instância
 mascot.getPosition();        // { x, y } — posição atual em coordenadas de página
 mascot.moveTo(100, 200);     // teletransporta pra lá, sem animação (cancela qualquer animação em andamento)
+mascot.startTour();         // inicia o "tour guiado" configurado em options.tour, do primeiro passo em diante
 mascot.destroy();           // remove tudo e desfaz o wrapper
 ```
 
@@ -251,8 +253,31 @@ terminar de remontar as peças).
 - **Foco do teclado**: navegando com Tab, ele acompanha o elemento focado.
 - **Formulários**: comemora perto de um `submit`, fica preocupado quando a
   validação nativa reprova um campo (`invalid`).
-- **Konami Code em debug**: com `debug: true`, um erro de JavaScript na
-  página o deixa preocupado por um instante.
+- **Erros da página em debug**: com `debug: true`, um erro de
+  JavaScript na página o deixa preocupado por um instante; uma
+  requisição de rede que falha (`fetch()` com status de erro ou
+  rejeitando, ou um `XMLHttpRequest` terminando em erro/timeout/status
+  de erro) tem a mesma reação, com uma frase específica no balão
+  ("Ixi, uma requisição falhou."). A interceptação de `fetch`/`XHR` é
+  transparente (nunca altera nem suprime a chamada original) e só é
+  instalada quando alguma instância usa `debug: true` — fora disso,
+  nada muda no comportamento de rede da página.
+- **Tour guiado** (`mascot.startTour()`, com a opção `tour`): visita em
+  sequência os elementos configurados, falando a mensagem de cada
+  parada antes de seguir pra próxima; um seletor que não existe na
+  página é pulado sem travar o tour.
+- **Conquistas**: desbloqueia e persiste em `localStorage` (mesmo
+  prefixo de `storageKey`) pequenas conquistas pela forma como é usado
+  — ver lista completa logo abaixo. Ao desbloquear uma pela primeira
+  vez, mostra um popup dourado discreto (acima do balão de fala) com o
+  nome da conquista.
+- **Sincronização entre abas** (`BroadcastChannel`, quando o navegador
+  suporta): se a mesma página estiver aberta em mais de uma aba com o
+  mesmo `storageKey`, desbloquear uma conquista numa aba marca como
+  desbloqueada nas outras também (sem repetir o popup se ambas
+  alcançarem a conquista quase ao mesmo tempo). Sem suporte a
+  `BroadcastChannel` (navegadores antigos), a sincronização
+  simplesmente não acontece — nada quebra.
 - **Hora do dia**: se a sessão atravessar de manhã pra tarde (etc.) ele
   comenta de novo, além da saudação do momento em que saiu; perto do fim de
   uma página comprida, comenta que "quase chegou" (uma vez por visita).
@@ -282,6 +307,19 @@ terminar de remontar as peças).
   mesmo ponto da borda.
 - **Tom secundário**: as pernas usam um tom derivado automaticamente da cor
   principal (`color`), em vez de tudo de uma cor só.
+
+## Conquistas
+
+Persistidas em `localStorage` sob `page-mascot:achievements:<storageKey>`
+(mesma convenção de `storageKey` usada por `rememberSeen`/`setMuted`), e
+sincronizadas entre abas da mesma origem via `BroadcastChannel` (ver
+"Sincronização entre abas" acima). Lista implementada:
+
+| Conquista | Como desbloquear |
+|---|---|
+| Arremessador (`thrown10`) | Arremessar o bichinho de verdade (física de arremesso — arrastar e soltar rápido) 10 vezes. |
+| Cutucador Profissional (`poked50`) | Cutucar (clicar rápido nele) o bichinho 50 vezes. |
+| Sono Interrompido (`wake5`) | Deixar o bichinho dormir e acordá-lo (mexendo o mouse/clicando) 5 vezes. |
 
 ## Demo
 

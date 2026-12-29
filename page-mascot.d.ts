@@ -60,12 +60,25 @@ export interface PageMascotOptions {
   onBeforeDestroy?: () => void;
   /** Desliga só os efeitos "estroboscópicos" (troca rápida de opacidade/cor, ex.: glitch do robot, pisca-pisca de atenção da aba), diferente de prefers-reduced-motion, que desliga o recurso inteiro. Padrão: false. */
   reducedFlash?: boolean;
+  /** Paradas do "tour guiado" (ver startTour() na instância). Cada item é um seletor CSS + a mensagem dita naquela parada; seletores que não existem na página são pulados. Padrão: []. */
+  tour?: PageMascotTourStep[];
+}
+
+export interface PageMascotTourStep {
+  /** Seletor CSS do elemento onde ele para nesta etapa. Se não existir na página, a etapa é pulada. */
+  selector: string;
+  /** Mensagem mostrada no balão de fala ao chegar nesta etapa. */
+  message: string;
 }
 
 export interface PageMascotStats {
   pokes: number;
   drags: number;
   emerges: number;
+  /** Quantas vezes a física de arremesso de verdade foi ativada (arrastar e soltar rápido). */
+  throws: number;
+  /** Quantas vezes ele dormiu (soneca por inatividade) e foi acordado. */
+  wakes: number;
 }
 
 export interface PageMascotPosition {
@@ -124,6 +137,8 @@ export interface PageMascotInstance {
   getPosition(): PageMascotPosition;
   /** Posiciona o mascote imediatamente (sem animação) nas coordenadas de página dadas. Cancela qualquer animação em andamento (pulo/arremesso/retorno) antes de mover. */
   moveTo(x: number, y: number): void;
+  /** Inicia (ou reinicia, do passo 0) o tour guiado configurado em options.tour. Sem nenhum passo configurado, não faz nada. */
+  startTour(): void;
 }
 
 export interface PageMascotStatic {

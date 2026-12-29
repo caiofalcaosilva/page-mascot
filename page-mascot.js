@@ -85,6 +85,7 @@
       stumble: ["Opa!", "Uou, quase!", "Essa foi por pouco."],
       formHappy: "Conseguiu! 🎉",
       formSad: "Ixi, deu erro ali.",
+      networkError: "Ixi, uma requisição falhou.",
       elementGone: "Ué, cadê?",
       caught: "Peguei!",
       greetCrowd: "Eaew, galera toda aqui!",
@@ -175,6 +176,7 @@
       stumble: ["Whoa!", "Whoops, close one!", "That was a close call."],
       formHappy: "You did it! 🎉",
       formSad: "Uh oh, something broke.",
+      networkError: "Uh oh, a request failed.",
       elementGone: "Huh, where'd it go?",
       caught: "Got it!",
       greetCrowd: "Whoa, everyone's here!",
@@ -263,6 +265,7 @@
       stumble: ["¡Uy!", "¡Uy, por poco!", "Esa estuvo cerca."],
       formHappy: "¡Lo lograste! 🎉",
       formSad: "Uy, algo salió mal.",
+      networkError: "Uy, una solicitud falló.",
       elementGone: "¿Eh, dónde quedó?",
       caught: "¡Lo atrapé!",
       greetCrowd: "¡Uy, todo el mundo está aquí!",
@@ -1670,6 +1673,9 @@
     var strongPokePhrase = deps.strongPokePhrase;
     var getLastCelebrationAt = deps.getLastCelebrationAt;
     var t = deps.t;
+    // ---- #conquistas: "poked50" conta cutucadas (ver stats.pokes++
+    // logo abaixo) ----
+    var checkAchievements = deps.checkAchievements;
 
     function randomFrom(arr) {
       return arr[Math.floor(Math.random() * arr.length)];
@@ -1826,6 +1832,7 @@
           pettingNow = false;
         } else {
           stats.pokes++;
+          if (checkAchievements) checkAchievements();
           var annoyed = registerPoke();
           emit("poke", { annoyed: annoyed });
           if (playful) {
@@ -1981,6 +1988,13 @@
     var startLoop = deps.startLoop;
     var getRafId = deps.getRafId;
     var clearPatrolTimer = deps.clearPatrolTimer;
+    // ---- #conquistas: "wake5" conta quantas vezes ele dormiu e foi
+    // acordado (ver wakeFromResting abaixo) — "stats" é o mesmo objeto
+    // compartilhado que getStats() expõe, checkAchievements() é injetado
+    // só pra não importar achievements.js aqui (idle.js continua sem
+    // saber nada do sistema de conquistas além de avisar que algo mudou). ----
+    var stats = deps.stats;
+    var checkAchievements = deps.checkAchievements;
 
     var DREAM_BITS = ["💤", "🦋", "🍪", "⭐", "zzz..."];
     var PEEK_INTERVAL = deps.PEEK_INTERVAL;
@@ -2214,6 +2228,10 @@
         startLoop();
       }
       emit("wake", {});
+      if (stats) {
+        stats.wakes++;
+        if (checkAchievements) checkAchievements();
+      }
     }
     restingWatchdog = setInterval(function () {
       if (getState() === STATE.WALKING && !isResting() && performance.now() - getLastMouseMove() > 45000) {
@@ -2257,12 +2275,96 @@
   }
 
 
+  // ---- #erro-de-rede: generaliza a reação de erro de JavaScript já
+  // existente (ver page-events.js) pra falhas de rede de verdade —
+  // fetch() respondendo com status >= 400 ou rejeitando (erro de
+  // rede/CORS), e XMLHttpRequest terminando em erro/timeout ou com
+  // status >= 400. Interceptar fetch/XHR globalmente é sensível, então
+  // o monkey-patch aqui é estritamente TRANSPARENTE: nunca lança nem
+  // suprime nada por conta própria, sempre repassa a chamada original
+  // (ou a Promise original) exatamente como ela viria sem este módulo —
+  // só observa o resultado "por cima", depois de repassar. Instalado
+  // uma única vez por página (igual a attention.js/konami.js, via uma
+  // flag em window, não module-scope, pra cobrir o caso raro de duas
+  // cópias do bundle na mesma página), independente de quantas
+  // instâncias do mascote existirem. Só é ativado de fato (ver
+  // page-events.js) quando alguma instância tem debug:true — nenhuma
+  // instância "normal" paga o custo nem muda o comportamento de rede da
+  // página à toa. ----
+  var NET_ERROR_LISTENERS = (window.__pageMascotNetListeners = window.__pageMascotNetListeners || []);
+
+  function notifyNetError() {
+    for (var i = 0; i < NET_ERROR_LISTENERS.length; i++) {
+      try {
+        NET_ERROR_LISTENERS[i]();
+      } catch (e) {
+        /* um assinante não pode derrubar os outros nem a interceptação */
+      }
+    }
+  }
+
+  function installNetworkPatch() {
+    if (window.__pageMascotNetPatched) return;
+    window.__pageMascotNetPatched = true;
+    if (typeof window.fetch === "function") {
+      var originalFetch = window.fetch;
+      window.fetch = function () {
+        // "result" é exatamente a Promise que originalFetch devolveria
+        // sem este módulo — devolvida tal e qual pra quem chamou
+        // fetch(); só penduramos um then()/catch() de observação, que
+        // não altera o valor com que ela resolve/rejeita.
+        var result = originalFetch.apply(this, arguments);
+        if (result && typeof result.then === "function") {
+          result.then(
+            function (response) {
+              if (response && response.status >= 400) notifyNetError();
+            },
+            function () {
+              notifyNetError();
+            }
+          );
+        }
+        return result;
+      };
+    }
+    if (typeof window.XMLHttpRequest === "function") {
+      var originalOpen = window.XMLHttpRequest.prototype.open;
+      window.XMLHttpRequest.prototype.open = function () {
+        // addEventListener (não onerror/onload) pra nunca pisar num
+        // handler que o próprio código da página já tenha atribuído.
+        this.addEventListener("error", notifyNetError);
+        this.addEventListener("timeout", notifyNetError);
+        this.addEventListener("load", function () {
+          if (this.status >= 400) notifyNetError();
+        });
+        return originalOpen.apply(this, arguments);
+      };
+    }
+  }
+
+  // Inscreve um assinante pra ser avisado (sem nenhum argumento — só
+  // "algo deu errado numa requisição") a cada falha de rede observada.
+  // Garante a interceptação instalada antes de inscrever. Retorna uma
+  // função pra cancelar a inscrição.
+  function onNetworkError(cb) {
+    installNetworkPatch();
+    NET_ERROR_LISTENERS.push(cb);
+    return function unsubscribe() {
+      var idx = NET_ERROR_LISTENERS.indexOf(cb);
+      if (idx >= 0) NET_ERROR_LISTENERS.splice(idx, 1);
+    };
+  }
+
+
   // ---- reações a eventos globais da página: scroll (reposiciona se sair
   // da área visível, comenta perto do fim da página), redimensionamento
-  // de janela/zoom, envio/validação de formulário, e erro de script (modo
-  // debug). Isolado do resto do createMascot() porque só reage a eventos
-  // de window/document e decide, no máximo, chamar startJumpTo/startFallTo
-  // — nunca é chamado de dentro da própria locomoção. ----
+  // de janela/zoom, envio/validação de formulário, erro de script e erro
+  // de rede (fetch/XHR — modo debug). Isolado do resto do createMascot()
+  // porque só reage a eventos de window/document (e, pro erro de rede,
+  // a network-monitor.js) e decide, no máximo, chamar
+  // startJumpTo/startFallTo — nunca é chamado de dentro da própria
+  // locomoção. ----
+
   function createPageEventReactions(deps) {
     var mascot = deps.mascot;
     var STATE = deps.STATE;
@@ -2370,6 +2472,12 @@
 
     // ---- #39: se algo quebrar na página (debug apenas), fica preocupado ----
     var onWindowError = null;
+    // ---- #erro-de-rede: generalização do #39 acima pra falhas de rede
+    // de verdade (fetch/XHR — ver network-monitor.js), mesmo gate de
+    // debug:true. Reaproveita a mesma reação de humor triste, mas com
+    // uma frase mais específica no balão, já que aqui dá pra saber que
+    // foi uma requisição (não um erro de script qualquer) que falhou. ----
+    var unsubscribeNetworkError = null;
     if (debugEnabled) {
       onWindowError = function () {
         if (getState() === STATE.WALKING || getState() === STATE.JUMPING) {
@@ -2380,6 +2488,15 @@
         }
       };
       window.addEventListener("error", onWindowError);
+      unsubscribeNetworkError = onNetworkError(function () {
+        if (getState() === STATE.WALKING || getState() === STATE.JUMPING) {
+          setMouth("sad");
+          bubble.queue(t("networkError"), 1600);
+          setTimeout(function () {
+            if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+          }, 1600);
+        }
+      });
     }
 
     function destroy() {
@@ -2390,6 +2507,7 @@
       document.removeEventListener("submit", onFormSubmit, true);
       document.removeEventListener("invalid", onFormInvalid, true);
       if (onWindowError) window.removeEventListener("error", onWindowError);
+      if (unsubscribeNetworkError) unsubscribeNetworkError();
     }
 
     return {
@@ -2934,6 +3052,288 @@
   }
 
 
+  // ---- #tour: modo "tour guiado" — visita, em sequência, uma lista de
+  // elementos marcados via seletor CSS (opção `tour`), falando a
+  // mensagem correspondente em cada parada. Formato escolhido:
+  // options.tour = [{ selector: "string", message: "string" }, ...] —
+  // um array simples de seletor CSS + texto, em vez de exigir um
+  // atributo tipo data-pm-tour-step no HTML, porque fica mais flexível
+  // (qualquer elemento da página serve de parada, mesmo um que já
+  // existia antes do mascote chegar, sem precisar marcar o HTML de
+  // antemão) e mais simples de configurar só via JS/JSON. Um seletor que
+  // não bate com nenhum elemento na página é simplesmente pulado, sem
+  // travar o tour nem interromper as paradas seguintes. Isolado do resto
+  // do createMascot() no mesmo padrão dos outros módulos de
+  // comportamento (idle.js, page-events.js etc.): só mexe no que recebe
+  // via deps, com destroy() cancelando qualquer timer pendente. Não
+  // inicia sozinho — só via o método público startTour(), chamado sob
+  // demanda (ver API em mascot.js). ----
+  function createTour(deps) {
+    var STATE = deps.STATE;
+    var getState = deps.getState;
+    var emergeFn = deps.emerge;
+    var startJumpTo = deps.startJumpTo;
+    var bubble = deps.bubble;
+    var rectPage = deps.rectPage;
+    var getSize = deps.getSize;
+    var steps = Array.isArray(deps.steps) ? deps.steps : [];
+
+    // Duração aproximada da animação de emerge() (ver pm-launch no CSS) —
+    // só começa a andar pelas paradas depois que ela tiver terminado,
+    // senão o primeiro pulo do tour cortaria a saída pela metade.
+    var EMERGE_SETTLE_MS = 550;
+    var TOUR_STOP_MS = 2200; // quanto tempo o balão de cada parada fica visível
+    var TOUR_PAUSE_MS = 500; // pausa extra depois que o balão some, antes do próximo pulo
+
+    var tourTimer = null;
+    // Incrementado a cada start()/destroy() — invalida callbacks de uma
+    // execução anterior (ex.: startTour() chamado de novo no meio de um
+    // tour em andamento), sem precisar cancelar o jumpArriveCallback em
+    // voo dentro de mascot.js.
+    var tourToken = 0;
+
+    function stepTargetFor(el) {
+      var r = rectPage(el);
+      var size = getSize();
+      return { x: r.left + r.width / 2 - size / 2, y: r.top - size * 0.7 };
+    }
+
+    function runStep(idx, token) {
+      if (token !== tourToken) return;
+      if (idx >= steps.length) return;
+      var step = steps[idx];
+      var el = step && typeof step.selector === "string" ? document.querySelector(step.selector) : null;
+      if (!el) {
+        runStep(idx + 1, token);
+        return;
+      }
+      startJumpTo(stepTargetFor(el), function () {
+        if (token !== tourToken) return;
+        bubble.queue(step.message || "", TOUR_STOP_MS);
+        tourTimer = setTimeout(function () {
+          runStep(idx + 1, token);
+        }, TOUR_STOP_MS + TOUR_PAUSE_MS);
+      });
+    }
+
+    function start() {
+      if (!steps.length) return;
+      clearTimeout(tourTimer);
+      tourToken++;
+      var token = tourToken;
+      if (getState() === STATE.HIDDEN || getState() === STATE.PEEKING) {
+        emergeFn();
+        tourTimer = setTimeout(function () {
+          runStep(0, token);
+        }, EMERGE_SETTLE_MS);
+      } else {
+        runStep(0, token);
+      }
+    }
+
+    function destroy() {
+      tourToken++;
+      clearTimeout(tourTimer);
+    }
+
+    return { start: start, destroy: destroy };
+  }
+
+
+  // ---- #sync-entre-abas: sincroniza estado entre abas/documentos da
+  // mesma origem rodando o mesmo widget, via BroadcastChannel — a mesma
+  // ideia de "instâncias se notando" que REGISTRY já faz NA MESMA
+  // página (ver a atração do species "magnetic" entre instâncias), só
+  // que entre abas diferentes, onde não dá pra compartilhar um array em
+  // memória. O que é sincronizado aqui: as conquistas do sistema de
+  // achievements (ver achievements.js) — desbloquear uma numa aba marca
+  // como desbloqueada nas outras também. Um canal por storageKey (mesmo
+  // namespacing que STORAGE_KEY/MUTE_KEY já usam em mascot.js), não um
+  // só pra tudo, pra duas páginas com storageKey diferentes (ver opção
+  // `storageKey`) não se misturarem. Verifica suporte a BroadcastChannel
+  // antes de usar (ver syncSupported abaixo) — sem suporte (navegadores
+  // antigos), broadcastAchievement/onAchievementBroadcast viram no-ops
+  // seguros, sem quebrar nada. ----
+  var syncSupported = typeof BroadcastChannel !== "undefined";
+  // Canais guardados em window (não module-scope) pelo mesmo motivo do
+  // REGISTRY: cobrir o caso de duas cópias do bundle na mesma página
+  // ainda assim compartilharem o mesmo canal por storageKey.
+  var syncChannels = (window.__pageMascotSyncChannels = window.__pageMascotSyncChannels || {});
+
+  function syncChannelFor(storageKeySuffix) {
+    if (!syncSupported) return null;
+    var name = "page-mascot:sync:" + storageKeySuffix;
+    if (!syncChannels[name]) {
+      try {
+        syncChannels[name] = new BroadcastChannel(name);
+      } catch (e) {
+        return null;
+      }
+    }
+    return syncChannels[name];
+  }
+
+  // Avisa as outras abas (nunca a própria — BroadcastChannel não entrega
+  // mensagens de volta a quem postou) que a conquista "id" foi
+  // desbloqueada nesta aba.
+  function broadcastAchievement(storageKeySuffix, id) {
+    var ch = syncChannelFor(storageKeySuffix);
+    if (!ch) return;
+    try {
+      ch.postMessage({ type: "achievement", id: id });
+    } catch (e) {
+      /* ignora (ex.: canal fechado por outra instância em pleno destroy) */
+    }
+  }
+
+  // Inscreve "cb(id)" pra ser chamado sempre que OUTRA aba desbloquear
+  // uma conquista. Retorna uma função pra cancelar a inscrição — sempre
+  // segura de chamar, mesmo sem suporte a BroadcastChannel (nesse caso é
+  // um no-op).
+  function onAchievementBroadcast(storageKeySuffix, cb) {
+    var ch = syncChannelFor(storageKeySuffix);
+    if (!ch) return function () {};
+    function onMessage(e) {
+      if (e.data && e.data.type === "achievement" && typeof e.data.id === "string") cb(e.data.id);
+    }
+    ch.addEventListener("message", onMessage);
+    return function unsubscribe() {
+      ch.removeEventListener("message", onMessage);
+    };
+  }
+
+
+
+  // ---- #conquistas: sistema simples de "achievements", persistidos em
+  // localStorage sob o MESMO prefixo/convenção que STORAGE_KEY/MUTE_KEY
+  // já usam em mascot.js ("page-mascot:<algo>:" + storageKey). Lista
+  // implementada (documentada também no README):
+  //   - "thrown10": arremessou o bichinho (física de arremesso de
+  //     verdade, ver startThrow em mascot.js) 10 vezes.
+  //   - "poked50": cutucou o bichinho 50 vezes.
+  //   - "wake5": o bichinho dormiu (soneca por inatividade) e foi
+  //     acordado 5 vezes.
+  // "check" recebe o objeto "stats" compartilhado da instância (o mesmo
+  // que getStats() expõe) e decide se a conquista já foi alcançada —
+  // nenhum contador próprio e paralelo, só lê o que o resto do código já
+  // mantém. Ao desbloquear uma pela primeira vez (localmente OU avisada
+  // por outra aba via tab-sync.js), mostra um popup discreto (variação
+  // visual do balão de fala, mas acima dele, pra não competir) com o
+  // nome da conquista. ----
+  var ACHIEVEMENTS = [
+    {
+      id: "thrown10",
+      check: function (stats) {
+        return stats.throws >= 10;
+      },
+      name: { pt: "Arremessador", en: "Thrower", es: "Lanzador" },
+    },
+    {
+      id: "poked50",
+      check: function (stats) {
+        return stats.pokes >= 50;
+      },
+      name: { pt: "Cutucador Profissional", en: "Professional Poker", es: "Molestador Profesional" },
+    },
+    {
+      id: "wake5",
+      check: function (stats) {
+        return stats.wakes >= 5;
+      },
+      name: { pt: "Sono Interrompido", en: "Interrupted Nap", es: "Siesta Interrumpida" },
+    },
+  ];
+
+  function createAchievements(deps) {
+    var mascot = deps.mascot;
+    var stats = deps.stats;
+    var lang = deps.lang;
+    var storageKeySuffix = deps.storageKeySuffix;
+
+    var STORAGE_KEY = "page-mascot:achievements:" + storageKeySuffix;
+    var unlocked = loadUnlocked();
+
+    function loadUnlocked() {
+      try {
+        if (window.localStorage) {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw) || {};
+        }
+      } catch (e) {
+        /* localStorage indisponível ou JSON inválido — segue sem persistir */
+      }
+      return {};
+    }
+    function saveUnlocked() {
+      try {
+        if (window.localStorage) localStorage.setItem(STORAGE_KEY, JSON.stringify(unlocked));
+      } catch (e) {
+        /* ignora */
+      }
+    }
+    function findAchievement(id) {
+      for (var i = 0; i < ACHIEVEMENTS.length; i++) {
+        if (ACHIEVEMENTS[i].id === id) return ACHIEVEMENTS[i];
+      }
+      return null;
+    }
+    function nameFor(ach) {
+      return ach.name[lang] || ach.name.pt;
+    }
+    var popupTimer = null;
+    function showPopup(ach) {
+      var el = mascot.querySelector(".pm-achievement");
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "pm-achievement";
+        mascot.appendChild(el);
+      }
+      clearTimeout(popupTimer);
+      el.textContent = "\uD83C\uDFC6 " + nameFor(ach);
+      // Força reflow antes de religar a classe, pra reiniciar a
+      // transição mesmo se uma segunda conquista chegar enquanto a
+      // primeira ainda estava visível.
+      el.classList.remove("pm-visible");
+      void el.offsetWidth;
+      el.classList.add("pm-visible");
+      popupTimer = setTimeout(function () {
+        el.classList.remove("pm-visible");
+      }, 2600);
+    }
+    // fromRemote: true quando a conquista chegou via BroadcastChannel de
+    // outra aba (nesse caso não propaga de volta via broadcastAchievement
+    // — sem isso, duas abas ficariam ecoando a mesma notificação pra
+    // sempre). Em ambos os casos, só desbloqueia/mostra o popup se ainda
+    // não estava desbloqueada — é essa checagem (unlocked[id]) que evita
+    // duplicar o popup quando as duas abas alcançam a conquista quase ao
+    // mesmo tempo.
+    function unlock(id, fromRemote) {
+      if (unlocked[id]) return;
+      unlocked[id] = true;
+      saveUnlocked();
+      if (!fromRemote) broadcastAchievement(storageKeySuffix, id);
+      var ach = findAchievement(id);
+      if (ach) showPopup(ach);
+    }
+    function checkAll() {
+      for (var i = 0; i < ACHIEVEMENTS.length; i++) {
+        var ach = ACHIEVEMENTS[i];
+        if (!unlocked[ach.id] && ach.check(stats)) unlock(ach.id, false);
+      }
+    }
+    var unsubscribeRemote = onAchievementBroadcast(storageKeySuffix, function (id) {
+      unlock(id, true);
+    });
+
+    function destroy() {
+      clearTimeout(popupTimer);
+      unsubscribeRemote();
+    }
+
+    return { checkAll: checkAll, destroy: destroy };
+  }
+
+
 
   // ---- funções puras de física/matemática, extraídas pra fora do
   // closure de createMascot só pra ficarem testáveis isoladamente (ver
@@ -2998,7 +3398,7 @@
           hide: function () {},
           destroy: function () {},
           getStats: function () {
-            return { pokes: 0, drags: 0, emerges: 0 };
+            return { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0 };
           },
           setMuted: function () {
             return true;
@@ -3016,6 +3416,7 @@
             return { x: 0, y: 0 };
           },
           moveTo: function () {},
+          startTour: function () {},
         };
       }
 
@@ -3058,6 +3459,10 @@
       // atenção da aba), mantendo o resto do movimento normal (andar,
       // pular etc.) intacto. ----
       var reducedFlash = !!opts.reducedFlash;
+      // ---- #tour: modo "tour guiado" — ver tour.js pro formato exato
+      // e a justificativa da escolha (array de { selector, message },
+      // em vez de um atributo data-pm-tour-step no HTML). ----
+      var tourSteps = Array.isArray(opts.tour) ? opts.tour : [];
 
       // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
       var anchors = triggers.map(function (el) {
@@ -3202,7 +3607,7 @@
       function getMouseXY() {
         return { x: lastMouseX, y: lastMouseY };
       }
-      var stats = { pokes: 0, drags: 0, emerges: 0 };
+      var stats = { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0 };
 
       var patrolTimer = null;
       function stopPatrol() {
@@ -3367,6 +3772,24 @@
         /* localStorage indisponível (modo privado etc.) — segue sem persistir */
       }
       var PEEK_INTERVAL = hasSeenBefore ? 12000 : 5000;
+
+      // ---- #conquistas: contadores simples (pokes/drags/throws/wakes,
+      // todos em "stats") persistidos em localStorage sob o MESMO
+      // prefixo/convenção de STORAGE_KEY/MUTE_KEY acima, e sincronizados
+      // entre abas da mesma origem via BroadcastChannel (ver tab-sync.js,
+      // usado por dentro de achievements.js) — ver lista completa e
+      // justificativa em achievements.js/README. Criado aqui, antes de
+      // idle.js/input.js (que avisam checkAchievements() a cada
+      // cutucada/soneca/arremesso), e destruído em destroy() mais abaixo. ----
+      var achievements = createAchievements({
+        mascot: mascot,
+        stats: stats,
+        lang: lang,
+        storageKeySuffix: storageKeySuffix,
+      });
+      function checkAchievements() {
+        achievements.checkAll();
+      }
 
       // ---- #13: volume e mudo persistente ----
       var muted = opts.sound === false;
@@ -3851,6 +4274,8 @@
           clearTimeout(patrolTimer);
         },
         PEEK_INTERVAL: PEEK_INTERVAL,
+        stats: stats,
+        checkAchievements: checkAchievements,
       });
       var stopIdleLook = idle.stopIdleLook;
       var wakeFromResting = idle.wakeFromResting;
@@ -4583,6 +5008,11 @@
         // arremesso de verdade vai mesmo ativar, não um arrasto normal.
         // vx/vy já vêm clampados ao THROW_MAX_SPEED acima.
         emit("thrown", { vx: throwVX, vy: throwVY });
+        // ---- #conquistas: "thrown10" conta arremessos de verdade (só
+        // chega aqui quando a física de arremesso realmente ativa, ver
+        // THROW_MIN_SPEED em input.js — não um arrasto solto suave) ----
+        stats.throws++;
+        checkAchievements();
         rafId = requestAnimationFrame(throwIsGhost ? throwStepGhost : throwStep);
       }
       // Ghost: sem gravidade, só desacelera no ar por resistência até
@@ -4896,6 +5326,22 @@
         debugEnabled: debugEnabled,
       });
 
+      // ---- #tour: modo "tour guiado" sob demanda (ver startTour() na
+      // API pública) — isolado em tour.js, mesmo padrão dos outros
+      // módulos de comportamento. ----
+      var tour = createTour({
+        STATE: STATE,
+        getState: getState,
+        emerge: emerge,
+        startJumpTo: startJumpTo,
+        bubble: bubble,
+        rectPage: rectPage,
+        getSize: function () {
+          return size;
+        },
+        steps: tourSteps,
+      });
+
       // ---- efeitos "de enfeite" (aceno, espelho, piscar, glitch, chilro,
       // troca de período do dia, folha que cai): isolados em
       // ambient-fx.js ----
@@ -5172,6 +5618,7 @@
         strongPokePhrase: strongPokePhrase,
         getLastCelebrationAt: getLastCelebrationAt,
         t: t,
+        checkAchievements: checkAchievements,
       });
       var onDragMove = inputHandling.onDragMove;
       var onDragEnd = inputHandling.onDragEnd;
@@ -5387,7 +5834,14 @@
           if (state !== STATE.HIDDEN && state !== STATE.PEEKING) startReturn();
         },
         getStats: function () {
-          return { pokes: stats.pokes, drags: stats.drags, emerges: stats.emerges };
+          return { pokes: stats.pokes, drags: stats.drags, emerges: stats.emerges, throws: stats.throws, wakes: stats.wakes };
+        },
+        // #tour: inicia o tour guiado configurado em options.tour, do
+        // primeiro passo em diante (não dá pra retomar um tour parado no
+        // meio — cada chamada começa do passo 0). Sem nenhum passo
+        // configurado, não faz nada.
+        startTour: function () {
+          tour.start();
         },
         setMuted: function (v) {
           muted = typeof v === "boolean" ? v : !muted;
@@ -5524,6 +5978,8 @@
           document.removeEventListener("visibilitychange", onVisibilityChange);
           document.removeEventListener("focusin", onFocusIn);
           pageEvents.destroy();
+          tour.destroy();
+          achievements.destroy();
           appearance.destroy();
           if (contentObserver) contentObserver.disconnect();
           if (removalObserver) removalObserver.disconnect();

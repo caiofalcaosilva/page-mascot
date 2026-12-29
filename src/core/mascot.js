@@ -14,6 +14,8 @@ import { createAmbientFx } from "./ambient-fx.js";
 import { createEffects } from "./effects.js";
 import { createAppearance } from "./appearance.js";
 import { createProximityReactions } from "./proximity.js";
+import { createTour } from "./tour.js";
+import { createAchievements } from "./achievements.js";
 
 // ---- funções puras de física/matemática, extraídas pra fora do
 // closure de createMascot só pra ficarem testáveis isoladamente (ver
@@ -78,7 +80,7 @@ export function createMascot(triggers, opts) {
         hide: function () {},
         destroy: function () {},
         getStats: function () {
-          return { pokes: 0, drags: 0, emerges: 0 };
+          return { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0 };
         },
         setMuted: function () {
           return true;
@@ -96,6 +98,7 @@ export function createMascot(triggers, opts) {
           return { x: 0, y: 0 };
         },
         moveTo: function () {},
+        startTour: function () {},
       };
     }
 
@@ -138,6 +141,10 @@ export function createMascot(triggers, opts) {
     // atenção da aba), mantendo o resto do movimento normal (andar,
     // pular etc.) intacto. ----
     var reducedFlash = !!opts.reducedFlash;
+    // ---- #tour: modo "tour guiado" — ver tour.js pro formato exato
+    // e a justificativa da escolha (array de { selector, message },
+    // em vez de um atributo data-pm-tour-step no HTML). ----
+    var tourSteps = Array.isArray(opts.tour) ? opts.tour : [];
 
     // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
     var anchors = triggers.map(function (el) {
@@ -282,7 +289,7 @@ export function createMascot(triggers, opts) {
     function getMouseXY() {
       return { x: lastMouseX, y: lastMouseY };
     }
-    var stats = { pokes: 0, drags: 0, emerges: 0 };
+    var stats = { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0 };
 
     var patrolTimer = null;
     function stopPatrol() {
@@ -447,6 +454,24 @@ export function createMascot(triggers, opts) {
       /* localStorage indisponível (modo privado etc.) — segue sem persistir */
     }
     var PEEK_INTERVAL = hasSeenBefore ? 12000 : 5000;
+
+    // ---- #conquistas: contadores simples (pokes/drags/throws/wakes,
+    // todos em "stats") persistidos em localStorage sob o MESMO
+    // prefixo/convenção de STORAGE_KEY/MUTE_KEY acima, e sincronizados
+    // entre abas da mesma origem via BroadcastChannel (ver tab-sync.js,
+    // usado por dentro de achievements.js) — ver lista completa e
+    // justificativa em achievements.js/README. Criado aqui, antes de
+    // idle.js/input.js (que avisam checkAchievements() a cada
+    // cutucada/soneca/arremesso), e destruído em destroy() mais abaixo. ----
+    var achievements = createAchievements({
+      mascot: mascot,
+      stats: stats,
+      lang: lang,
+      storageKeySuffix: storageKeySuffix,
+    });
+    function checkAchievements() {
+      achievements.checkAll();
+    }
 
     // ---- #13: volume e mudo persistente ----
     var muted = opts.sound === false;
@@ -931,6 +956,8 @@ export function createMascot(triggers, opts) {
         clearTimeout(patrolTimer);
       },
       PEEK_INTERVAL: PEEK_INTERVAL,
+      stats: stats,
+      checkAchievements: checkAchievements,
     });
     var stopIdleLook = idle.stopIdleLook;
     var wakeFromResting = idle.wakeFromResting;
@@ -1663,6 +1690,11 @@ export function createMascot(triggers, opts) {
       // arremesso de verdade vai mesmo ativar, não um arrasto normal.
       // vx/vy já vêm clampados ao THROW_MAX_SPEED acima.
       emit("thrown", { vx: throwVX, vy: throwVY });
+      // ---- #conquistas: "thrown10" conta arremessos de verdade (só
+      // chega aqui quando a física de arremesso realmente ativa, ver
+      // THROW_MIN_SPEED em input.js — não um arrasto solto suave) ----
+      stats.throws++;
+      checkAchievements();
       rafId = requestAnimationFrame(throwIsGhost ? throwStepGhost : throwStep);
     }
     // Ghost: sem gravidade, só desacelera no ar por resistência até
@@ -1976,6 +2008,22 @@ export function createMascot(triggers, opts) {
       debugEnabled: debugEnabled,
     });
 
+    // ---- #tour: modo "tour guiado" sob demanda (ver startTour() na
+    // API pública) — isolado em tour.js, mesmo padrão dos outros
+    // módulos de comportamento. ----
+    var tour = createTour({
+      STATE: STATE,
+      getState: getState,
+      emerge: emerge,
+      startJumpTo: startJumpTo,
+      bubble: bubble,
+      rectPage: rectPage,
+      getSize: function () {
+        return size;
+      },
+      steps: tourSteps,
+    });
+
     // ---- efeitos "de enfeite" (aceno, espelho, piscar, glitch, chilro,
     // troca de período do dia, folha que cai): isolados em
     // ambient-fx.js ----
@@ -2252,6 +2300,7 @@ export function createMascot(triggers, opts) {
       strongPokePhrase: strongPokePhrase,
       getLastCelebrationAt: getLastCelebrationAt,
       t: t,
+      checkAchievements: checkAchievements,
     });
     var onDragMove = inputHandling.onDragMove;
     var onDragEnd = inputHandling.onDragEnd;
@@ -2467,7 +2516,14 @@ export function createMascot(triggers, opts) {
         if (state !== STATE.HIDDEN && state !== STATE.PEEKING) startReturn();
       },
       getStats: function () {
-        return { pokes: stats.pokes, drags: stats.drags, emerges: stats.emerges };
+        return { pokes: stats.pokes, drags: stats.drags, emerges: stats.emerges, throws: stats.throws, wakes: stats.wakes };
+      },
+      // #tour: inicia o tour guiado configurado em options.tour, do
+      // primeiro passo em diante (não dá pra retomar um tour parado no
+      // meio — cada chamada começa do passo 0). Sem nenhum passo
+      // configurado, não faz nada.
+      startTour: function () {
+        tour.start();
       },
       setMuted: function (v) {
         muted = typeof v === "boolean" ? v : !muted;
@@ -2604,6 +2660,8 @@ export function createMascot(triggers, opts) {
         document.removeEventListener("visibilitychange", onVisibilityChange);
         document.removeEventListener("focusin", onFocusIn);
         pageEvents.destroy();
+        tour.destroy();
+        achievements.destroy();
         appearance.destroy();
         if (contentObserver) contentObserver.disconnect();
         if (removalObserver) removalObserver.disconnect();
