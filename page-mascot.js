@@ -1607,6 +1607,7 @@
     var resetPatrolCount = deps.resetPatrolCount;
     var startJumpTo = deps.startJumpTo;
     var startThrow = deps.startThrow;
+    var cancelThrow = deps.cancelThrow;
     var pickNearestTarget = deps.pickNearestTarget;
     var startPatrolSegment = deps.startPatrolSegment;
     var startLoop = deps.startLoop;
@@ -1693,17 +1694,30 @@
     }
 
     mascot.addEventListener("mousedown", function (e) {
-      if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) return;
-      e.preventDefault();
-      touchMouseActivity();
-      if (isResting()) wakeFromResting();
-      var nowTs = performance.now();
-      if (nowTs - lastClickAt < 320) {
-        lastClickAt = 0;
-        triggerPhotoMode();
+      // ---- #física-de-arremesso: ele nunca deveria ficar "intangível"
+      // enquanto está voando, arrastando no chão ou tonto/desmaiado —
+      // dá pra pegá-lo a qualquer momento do arremesso, cancelando a
+      // física em andamento (sem o duplo-clique de modo foto nesse
+      // caso: não faz sentido nesse meio-tempo). ----
+      if (getState() === STATE.THROWN) {
+        e.preventDefault();
+        touchMouseActivity();
+        cancelThrow();
+        setState(STATE.WALKING);
+      } else if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) {
         return;
+      } else {
+        e.preventDefault();
+        touchMouseActivity();
+        if (isResting()) wakeFromResting();
+        var nowTs = performance.now();
+        if (nowTs - lastClickAt < 320) {
+          lastClickAt = 0;
+          triggerPhotoMode();
+          return;
+        }
+        lastClickAt = nowTs;
       }
-      lastClickAt = nowTs;
       cancelAnimationFrame(getRafId());
       clearPatrolTimer();
       if (species === "square") squareClearVisual();
@@ -1806,10 +1820,19 @@
     mascot.addEventListener(
       "touchstart",
       function (e) {
-        if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) return;
         var touch = e.touches[0];
-        touchMouseActivity();
-        if (isResting()) wakeFromResting();
+        // ---- #física-de-arremesso: mesmo motivo do mousedown — pode
+        // pegar a qualquer momento do arremesso. ----
+        if (getState() === STATE.THROWN) {
+          touchMouseActivity();
+          cancelThrow();
+          setState(STATE.WALKING);
+        } else if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) {
+          return;
+        } else {
+          touchMouseActivity();
+          if (isResting()) wakeFromResting();
+        }
         cancelAnimationFrame(getRafId());
         clearPatrolTimer();
         if (species === "square") squareClearVisual();
@@ -3964,21 +3987,52 @@
       var THROW_GRAVITY = 2600; // px/s² — mais forte que a gravidade real de propósito, pra caber num voo curto e cômico
       var THROW_MAX_SPEED = 2800; // px/s — teto pra um flick absurdo não virar um projétil insano
       var THROW_WALL_RESTITUTION = 0.5; // energia mantida a cada ricochete (perde a metade)
-      var THROW_FAINT_IMPACT = 1700; // px/s de impacto (arremesso, ricochete ou a própria queda) a partir do qual desmaia
+      var THROW_FAINT_IMPACT = 2300; // px/s de impacto (arremesso, ricochete ou a própria queda) a partir do qual desmaia — alto de propósito, só um baque bem forte desmaia
       var THROW_SPIN_RATE = 0.6; // grau de giro no ar por px percorrido na horizontal
       var THROW_SLIDE_FRICTION = 2000; // px/s² — freia o arrasto no chão
       var THROW_SLIDE_STOP_SPEED = 15; // px/s — abaixo disso, considera parado de vez
+      // Ghost não tem física de chão (flutua livre, atravessa tudo,
+      // nunca toca o chão — mesma razão de já ser excluído do tropeço
+      // aleatório e da espiada de borda em outro lugar deste arquivo).
+      // Arremessá-lo não faz ele "cair": sem gravidade, só resistência
+      // do ar freando até parar, flutuando onde for que pare.
+      var THROW_GHOST_DRAG = 1400; // px/s² — resistência do ar
 
       // Enquanto true, o rAF em andamento é throwSlideStep (arrastando no
       // chão), não throwStep (ainda no ar) — só usado por
       // resumeLoopIfNeeded pra retomar a função certa se a aba ficar em
       // segundo plano no meio do arremesso.
       var throwOnGround = false;
+      // Enquanto true, o arremesso em andamento é o do ghost (sem
+      // gravidade/chão) — usado por resumeLoopIfNeeded pra retomar o
+      // rAF certo.
+      var throwIsGhost = false;
+      // Decidido no instante do impacto com o chão: se vai desmaiar,
+      // continua rolando durante o arrasto (ver throwSlideStep) em vez
+      // de endireitar, pra desmaiar na posição em que realmente parou.
+      var throwWillFaint = false;
       // Enquanto true, o impacto já terminou e ele só está tonto/
       // desmaiado esperando acordar (um setTimeout comum, sem rAF) —
       // usado por resumeLoopIfNeeded pra saber que não há voo pra
       // retomar nesse momento.
       var throwRecovering = false;
+
+      // ---- permite pegar o mascote a qualquer momento do arremesso
+      // (voo, arrasto no chão ou tontura/desmaio) — ele não deveria
+      // ficar "intangível" só por estar no meio de uma reação física.
+      // Cancela o que estiver rolando (rAF e o timer de despertar) e
+      // limpa qualquer giro/transição pendentes antes do arrasto normal
+      // assumir o controle. ----
+      function cancelThrow() {
+        cancelAnimationFrame(rafId);
+        clearTimeout(patrolTimer);
+        throwRecovering = false;
+        throwOnGround = false;
+        throwIsGhost = false;
+        throwWillFaint = false;
+        mascotSvg.style.transition = "";
+        mascotSvg.style.transform = "";
+      }
 
       function startThrow(vx, vy) {
         cancelAnimationFrame(rafId);
@@ -3997,11 +4051,78 @@
         throwPeakImpact = speed0;
         throwSpinDeg = 0;
         throwOnGround = false;
+        throwIsGhost = species === "ghost";
         throwLastTs = performance.now();
         state = STATE.THROWN;
         setClasses("pm-out pm-thrown");
+        // Garante giro instantâneo quadro a quadro (sem herdar a
+        // transição suave que o pouso anterior deixou, ver throwStep).
+        mascotSvg.style.transition = "";
         audio.tone(320, 0.05, "triangle", 0.12, 0);
-        rafId = requestAnimationFrame(throwStep);
+        rafId = requestAnimationFrame(throwIsGhost ? throwStepGhost : throwStep);
+      }
+      // Ghost: sem gravidade, só desacelera no ar por resistência até
+      // parar — ricocheteia nas 4 bordas da área visível (igual ele já
+      // flutua livre só dentro da viewport), mas nunca "cai": a reação
+      // de tontura/desmaio acontece flutuando, onde quer que ele tenha
+      // parado, nunca no chão.
+      function throwStepGhost(ts) {
+        if (state !== STATE.THROWN) return;
+        var dt = Math.min((ts - throwLastTs) / 1000, 0.032);
+        throwLastTs = ts;
+        var speed = Math.hypot(throwVX, throwVY);
+        if (speed > 0) {
+          var dragFactor = Math.max(0, 1 - (THROW_GHOST_DRAG * dt) / speed);
+          throwVX *= dragFactor;
+          throwVY *= dragFactor;
+        }
+        var nx = pos.x + throwVX * dt;
+        var ny = pos.y + throwVY * dt;
+
+        var minX = window.scrollX + 2;
+        var maxX = window.scrollX + window.innerWidth - size - 2;
+        var minY = window.scrollY + 2;
+        var maxY = window.scrollY + window.innerHeight - size - 2;
+        var bounced = false;
+        if (nx < minX) {
+          nx = minX;
+          throwVX = -throwVX * THROW_WALL_RESTITUTION;
+          bounced = true;
+        } else if (nx > maxX) {
+          nx = maxX;
+          throwVX = -throwVX * THROW_WALL_RESTITUTION;
+          bounced = true;
+        }
+        if (ny < minY) {
+          ny = minY;
+          throwVY = -throwVY * THROW_WALL_RESTITUTION;
+          bounced = true;
+        } else if (ny > maxY) {
+          ny = maxY;
+          throwVY = -throwVY * THROW_WALL_RESTITUTION;
+          bounced = true;
+        }
+        pos.x = nx;
+        pos.y = ny;
+        applyPos();
+        updateDebug();
+
+        if (bounced) {
+          var impact = Math.hypot(throwVX, throwVY);
+          if (impact > throwPeakImpact) throwPeakImpact = impact;
+          var bounceIntensity = clamp(impact / THROW_MAX_SPEED, 0.2, 1);
+          audio.tone(240 - bounceIntensity * 40, 0.05, "square", 0.04 + bounceIntensity * 0.14, 0);
+          effects.spawnParticles(pos.x + size / 2, pos.y + size / 2);
+        }
+
+        if (Math.hypot(throwVX, throwVY) < THROW_SLIDE_STOP_SPEED) {
+          standingEl = null;
+          // Ghost nunca desmaia — já morreu antes, não faz sentido ele
+          // "apagar" de novo. No máximo fica tonto/assustado.
+          playThrowImpactReaction(false);
+          return;
+        }
+        rafId = requestAnimationFrame(throwStepGhost);
       }
       // Voo físico: gravidade de verdade, ricocheteando nas paredes
       // esquerda/direita/teto da área visível (perdendo energia a cada
@@ -4044,12 +4165,37 @@
           // velocidade horizontal que ainda tinha no momento do impacto.
           var floorImpact = Math.hypot(throwVX, throwVY);
           if (floorImpact > throwPeakImpact) throwPeakImpact = floorImpact;
+          // Intensidade do baque — som e volume devem refletir a força
+          // real do impacto, não ser sempre o mesmo "toc" não importa se
+          // foi um tombo leve ou uma pancada forte.
+          var floorIntensity = clamp(floorImpact / THROW_MAX_SPEED, 0.2, 1);
+          // Decide aqui, no instante do impacto, se vai desmaiar — o
+          // impacto do chão é sempre o último que pode contar (depois
+          // disso só arrasto, sem mais choques), então throwPeakImpact
+          // já está no valor final que a reação vai usar.
+          throwWillFaint = throwPeakImpact >= THROW_FAINT_IMPACT;
           pos.x = nx;
           pos.y = floorY;
           applyPos();
-          mascotSvg.style.transform = "";
+          if (throwWillFaint) {
+            // Vai desmaiar: continua rolando (ver throwSlideStep) em vez
+            // de endireitar — desmaia na posição exata em que parar de
+            // rolar, não de pé.
+          } else {
+            // Não vai desmaiar: só tontura, continua caindo em pé —
+            // desacelera o giro até a posição ereta mais próxima em vez
+            // de travar em 0deg num único quadro (um giro de verdade não
+            // para instantaneamente ao tocar o chão, ele vai freando).
+            var nearestUpright = Math.round(throwSpinDeg / 360) * 360;
+            mascotSvg.style.transition = "transform 0.18s ease-out";
+            mascotSvg.style.transform = "rotate(" + nearestUpright + "deg)";
+            setTimeout(function () {
+              mascotSvg.style.transition = "";
+              mascotSvg.style.transform = "";
+            }, 190);
+          }
           standingEl = null;
-          audio.tone(200, 0.06, "square", 0.14, 0);
+          audio.tone(220 - floorIntensity * 40, 0.06, "square", 0.05 + floorIntensity * 0.15, 0);
           effects.spawnParticles(pos.x + size / 2, pos.y + size / 2);
           startThrowSlide(throwVX);
           return;
@@ -4065,7 +4211,10 @@
         if (bounced) {
           var impact = Math.hypot(throwVX, throwVY);
           if (impact > throwPeakImpact) throwPeakImpact = impact;
-          audio.tone(220, 0.05, "square", 0.13, 0);
+          // Mesma ideia do baque no chão: um raspão de leve na parede não
+          // pode soar igual a uma batida forte.
+          var bounceIntensity = clamp(impact / THROW_MAX_SPEED, 0.2, 1);
+          audio.tone(240 - bounceIntensity * 40, 0.05, "square", 0.04 + bounceIntensity * 0.14, 0);
           effects.spawnParticles(pos.x + size / 2, pos.y + size / 2);
         }
         rafId = requestAnimationFrame(throwStep);
@@ -4091,9 +4240,17 @@
         var maxX = window.scrollX + window.innerWidth - size - 2;
         pos.x = clamp(pos.x + throwVX * dt, minX, maxX);
         applyPos();
+        // Vai desmaiar: continua rolando, girando junto com a mesma
+        // velocidade (já freando pelo atrito) que também freia o
+        // arrasto — pára de rolar exatamente quando pára de escorregar,
+        // na posição em que realmente ficou, não de pé.
+        if (throwWillFaint) {
+          throwSpinDeg += throwVX * dt * THROW_SPIN_RATE;
+          mascotSvg.style.transform = "rotate(" + throwSpinDeg + "deg)";
+        }
         if (Math.abs(throwVX) < THROW_SLIDE_STOP_SPEED) {
           throwOnGround = false;
-          playThrowImpactReaction(throwPeakImpact >= THROW_FAINT_IMPACT);
+          playThrowImpactReaction(throwWillFaint);
           return;
         }
         rafId = requestAnimationFrame(throwSlideStep);
@@ -4438,6 +4595,7 @@
         },
         startJumpTo: startJumpTo,
         startThrow: startThrow,
+        cancelThrow: cancelThrow,
         pickNearestTarget: pickNearestTarget,
         startPatrolSegment: startPatrolSegment,
         startLoop: startLoop,
@@ -4472,7 +4630,7 @@
           // comum, que continua contando sozinho mesmo em segundo plano.
           if (!throwRecovering) {
             throwLastTs = performance.now();
-            rafId = requestAnimationFrame(throwOnGround ? throwSlideStep : throwStep);
+            rafId = requestAnimationFrame(throwIsGhost ? throwStepGhost : throwOnGround ? throwSlideStep : throwStep);
           }
         } else if (state === STATE.RETURNING) {
           if (mascot.classList.contains("pm-pipe")) {

@@ -277,10 +277,12 @@
   75%  { transform: rotate(7deg); }
   100% { transform: rotate(0deg); }
 }
-/* desmaio: tomba de lado (pivô já é 50% 100%, nos próprios "pés") e
-   fecha os olhos — igual visualmente ao piscar (#11), só que sem
-   voltar sozinho, até a própria pm-fainted ser removida pelo JS. */
-.pm-mascot.pm-fainted .pm-torso { transform: rotate(82deg); transition: transform 0.3s ease-out; }
+/* desmaio: a posição tombada em si já vem do giro físico real do
+   arremesso (mascotSvg.style.transform, continuado durante o arrasto
+   em throwSlideStep) — aqui só fecha os olhos, igual visualmente ao
+   piscar (#11), só que sem voltar sozinho, até a própria pm-fainted
+   ser removida pelo JS. Nenhum rotate() fixo aqui: um valor fixo
+   brigaria com o ângulo real em que ele parou de rolar. */
 .pm-mascot.pm-fainted .pm-eyes { transform: scaleY(0.12) !important; transition: none !important; }
 
 /* #17: "modo foto" — congela a pose igual o #4 (dorme) já fazia. */

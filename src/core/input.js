@@ -29,6 +29,7 @@ export function createInputHandling(deps) {
   var resetPatrolCount = deps.resetPatrolCount;
   var startJumpTo = deps.startJumpTo;
   var startThrow = deps.startThrow;
+  var cancelThrow = deps.cancelThrow;
   var pickNearestTarget = deps.pickNearestTarget;
   var startPatrolSegment = deps.startPatrolSegment;
   var startLoop = deps.startLoop;
@@ -115,17 +116,30 @@ export function createInputHandling(deps) {
   }
 
   mascot.addEventListener("mousedown", function (e) {
-    if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) return;
-    e.preventDefault();
-    touchMouseActivity();
-    if (isResting()) wakeFromResting();
-    var nowTs = performance.now();
-    if (nowTs - lastClickAt < 320) {
-      lastClickAt = 0;
-      triggerPhotoMode();
+    // ---- #física-de-arremesso: ele nunca deveria ficar "intangível"
+    // enquanto está voando, arrastando no chão ou tonto/desmaiado —
+    // dá pra pegá-lo a qualquer momento do arremesso, cancelando a
+    // física em andamento (sem o duplo-clique de modo foto nesse
+    // caso: não faz sentido nesse meio-tempo). ----
+    if (getState() === STATE.THROWN) {
+      e.preventDefault();
+      touchMouseActivity();
+      cancelThrow();
+      setState(STATE.WALKING);
+    } else if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) {
       return;
+    } else {
+      e.preventDefault();
+      touchMouseActivity();
+      if (isResting()) wakeFromResting();
+      var nowTs = performance.now();
+      if (nowTs - lastClickAt < 320) {
+        lastClickAt = 0;
+        triggerPhotoMode();
+        return;
+      }
+      lastClickAt = nowTs;
     }
-    lastClickAt = nowTs;
     cancelAnimationFrame(getRafId());
     clearPatrolTimer();
     if (species === "square") squareClearVisual();
@@ -228,10 +242,19 @@ export function createInputHandling(deps) {
   mascot.addEventListener(
     "touchstart",
     function (e) {
-      if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) return;
       var touch = e.touches[0];
-      touchMouseActivity();
-      if (isResting()) wakeFromResting();
+      // ---- #física-de-arremesso: mesmo motivo do mousedown — pode
+      // pegar a qualquer momento do arremesso. ----
+      if (getState() === STATE.THROWN) {
+        touchMouseActivity();
+        cancelThrow();
+        setState(STATE.WALKING);
+      } else if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) {
+        return;
+      } else {
+        touchMouseActivity();
+        if (isResting()) wakeFromResting();
+      }
       cancelAnimationFrame(getRafId());
       clearPatrolTimer();
       if (species === "square") squareClearVisual();
