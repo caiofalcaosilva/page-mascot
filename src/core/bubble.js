@@ -43,6 +43,53 @@ export function createBubbleQueue(deps) {
     bubbleEl.classList.remove("pm-visible");
     if (onHide) onHide();
   }
+  // ---- #diálogo: balão com dois botões (ex. "sim"/"não") em vez de só
+  // texto — usado pelo sistema de afeto (ver affection.js) pra perguntar
+  // algo e reagir à resposta, sem precisar de nenhum componente de UI
+  // novo: mesmo elemento ".pm-bubble", mesmas cores/bordas retas, só com
+  // ".pm-bubble-text" + dois <button> dentro em vez de só texto solto.
+  // Não entra na fila (bubbleQueue) — é uma pergunta pontual que espera
+  // clique, não teria sentido ser substituída sozinha por outra fala
+  // depois de alguns segundos. Fica visível até o usuário escolher.
+  function choice(text, yesLabel, noLabel, onChoice) {
+    clearTimeout(bubbleTimer);
+    bubbleEl.textContent = "";
+    var textEl = document.createElement("div");
+    textEl.className = "pm-bubble-text";
+    textEl.textContent = text;
+    var choicesEl = document.createElement("div");
+    choicesEl.className = "pm-bubble-choices";
+    var yesBtn = document.createElement("button");
+    yesBtn.type = "button";
+    yesBtn.className = "pm-bubble-btn";
+    yesBtn.textContent = yesLabel;
+    var noBtn = document.createElement("button");
+    noBtn.type = "button";
+    noBtn.className = "pm-bubble-btn";
+    noBtn.textContent = noLabel;
+    function respond(value) {
+      yesBtn.onclick = null;
+      noBtn.onclick = null;
+      hide();
+      if (onChoice) onChoice(value);
+    }
+    yesBtn.onclick = function (e) {
+      e.stopPropagation();
+      respond(true);
+    };
+    noBtn.onclick = function (e) {
+      e.stopPropagation();
+      respond(false);
+    };
+    choicesEl.appendChild(yesBtn);
+    choicesEl.appendChild(noBtn);
+    bubbleEl.appendChild(textEl);
+    bubbleEl.appendChild(choicesEl);
+    bubbleEl.classList.add("pm-visible");
+    sfxBubble();
+    if (onShow) onShow(text);
+    if (attentionAlert) requestAttention();
+  }
   function processQueue() {
     if (bubbleBusy || !bubbleQueue.length) return;
     bubbleBusy = true;
@@ -65,5 +112,5 @@ export function createBubbleQueue(deps) {
     clearTimeout(bubbleQueueTimer);
   }
 
-  return { show: show, hide: hide, queue: queue, destroy: destroy };
+  return { show: show, hide: hide, queue: queue, choice: choice, destroy: destroy };
 }
