@@ -91,6 +91,7 @@ momento.
 | `attentionAlert` | `boolean` | `true` | Enquanto a aba está em segundo plano, pisca o título/favicon da página quando ele tem algo a "dizer" (ex: ao decidir voltar sozinho). |
 | `maxInstances` | `number` | `24` | Instâncias além desse total continuam clicáveis, mas saem da deambulação "de enfeite" (aceno, espelho, folha, etc.), pra páginas com muitos gatilhos não acumularem timers demais. |
 | `species` | `"classic" \| "square"` | `"classic"` | Qual criatura mostrar. Cada uma tem sua própria arte e física de locomoção (ver "Espécies" abaixo); as demais opções (cor, fantasia, humor, fala, som...) continuam valendo pra todas. |
+| `onBeforeDestroy` | `() => void` | — | Chamado ANTES de `destroy()` começar a limpar qualquer coisa (antes do primeiro timer/rAF cancelado ou elemento removido). Útil pra quem integra salvar algum estado (ex: `getPosition()`) antes da instância sumir. |
 
 ## Espécies
 
@@ -120,6 +121,8 @@ mascot.say("Oi, tudo bem?"); // fala algo específico, sob demanda
 mascot.react("happy");       // "happy" | "sad" | "surprised" — reação a um evento externo
 mascot.getMood();            // o que ele está fazendo agora (ex. "walking", "hidden")
 mascot.setSize(80);          // redimensiona com transição suave, sem recriar a instância
+mascot.getPosition();        // { x, y } — posição atual em coordenadas de página
+mascot.moveTo(100, 200);     // teletransporta pra lá, sem animação (cancela qualquer animação em andamento)
 mascot.destroy();           // remove tudo e desfaz o wrapper
 ```
 
@@ -140,7 +143,13 @@ Lista: `pagemascot:emerge`, `pagemascot:hide`, `pagemascot:poke` (`detail.annoye
 `pagemascot:dragstart`, `pagemascot:dragend`, `pagemascot:sleep`,
 `pagemascot:wake`, `pagemascot:startle`, `pagemascot:greet`, `pagemascot:flee`,
 `pagemascot:dance`, `pagemascot:peek`, `pagemascot:catch`,
-`pagemascot:react` (`detail.emotion`).
+`pagemascot:react` (`detail.emotion`), `pagemascot:thrown`
+(`detail.vx`/`detail.vy` — a velocidade inicial, disparado só quando a
+velocidade de soltura realmente ativa a física de arremesso, não num
+arrasto normal), `pagemascot:scatter` (`detail.impactSpeed` — só a
+espécie `magnetic`, no instante em que se desmonta em peças ao bater
+forte numa parede) e `pagemascot:reassembled` (só `magnetic`, ao
+terminar de remontar as peças).
 
 ## Como funciona
 

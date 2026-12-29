@@ -36,6 +36,10 @@ export function createMascot(triggers, opts) {
           return "hidden";
         },
         setSize: function () {},
+        getPosition: function () {
+          return { x: 0, y: 0 };
+        },
+        moveTo: function () {},
       };
     }
 
@@ -67,6 +71,10 @@ export function createMascot(triggers, opts) {
     var scrollMode = opts.scrollMode === "float" ? "float" : "snap";
     var attentionAlert = opts.attentionAlert !== false;
     var maxInstances = opts.maxInstances || 24;
+    // ---- hook de integração: avisa ANTES de destroy() começar a
+    // desmontar qualquer coisa, pra quem integra salvar estado (ex.
+    // posição atual via getPosition()) antes da instância sumir ----
+    var onBeforeDestroy = typeof opts.onBeforeDestroy === "function" ? opts.onBeforeDestroy : null;
 
     // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
     var anchors = triggers.map(function (el) {
@@ -1244,6 +1252,10 @@ export function createMascot(triggers, opts) {
     function startMagnetScatter(impactSpeed) {
       if (magnetScattering) return;
       magnetScattering = true;
+      // #eventos: dispara no instante exato em que as peças se soltam
+      // (só a espécie magnetic chega aqui, ao bater forte numa parede
+      // em pleno arremesso — ver chamador em throwStep).
+      emit("scatter", { impactSpeed: impactSpeed });
       // O corpo inteiro parava de "voar" só na aparência (a
       // tontura/desmaio normal ficava suprimida), mas o throwStep
       // continuava rodando por baixo, arrastando o <svg> inteiro
@@ -1530,6 +1542,7 @@ export function createMascot(triggers, opts) {
         resetMagnetPieces();
         state = STATE.WALKING;
         bubble.show(randomFrom(dict.reassembled), 2200);
+        emit("reassembled", {});
         setMouth("neutral");
         if (resting) return;
         startJumpTo(pickNearestTarget());
@@ -1580,6 +1593,11 @@ export function createMascot(triggers, opts) {
       // transição suave que o pouso anterior deixou, ver throwStep).
       mascotSvg.style.transition = "";
       audio.tone(320, 0.05, "triangle", 0.12, 0);
+      // #eventos: só chega aqui quando a velocidade de soltura já
+      // passou do THROW_MIN_SPEED (ver input.js) — ou seja, a física de
+      // arremesso de verdade vai mesmo ativar, não um arrasto normal.
+      // vx/vy já vêm clampados ao THROW_MAX_SPEED acima.
+      emit("thrown", { vx: throwVX, vy: throwVY });
       rafId = requestAnimationFrame(throwIsGhost ? throwStepGhost : throwStep);
     }
     // Ghost: sem gravidade, só desacelera no ar por resistência até
@@ -2443,9 +2461,53 @@ export function createMascot(triggers, opts) {
           mascot.style.transition = "";
         }, 320);
       },
+      // #getPosition: posição ATUAL em coordenadas de página — o mesmo
+      // sistema que pos.x/pos.y já usa internamente (ver applyPos()).
+      // Lê a variável ao vivo, nunca uma posição congelada do create().
+      getPosition: function () {
+        return { x: pos.x, y: pos.y };
+      },
+      // #moveTo: teletransporte direto (sem animação) pra coordenadas
+      // de página. Reaproveita applyPos() — a mesma função interna que
+      // todo o resto do código usa pra refletir pos.x/y na tela — em
+      // vez de duplicar a lógica de posicionamento.
+      moveTo: function (x, y) {
+        if (destroyed || typeof x !== "number" || typeof y !== "number" || isNaN(x) || isNaN(y)) return;
+        // Chamado em pleno pulo/arremesso/retorno (ou o magnetic se
+        // espalhando): cancela tudo que estiver rodando primeiro, no
+        // mesmo padrão que cancelThrow()/startReturn() já usam antes
+        // de uma mudança de estado abrupta — senão o rAF em andamento
+        // continuaria escrevendo por cima da posição nova no quadro
+        // seguinte, e o mascote "voltaria" sozinho pra trajetória antiga.
+        cancelThrow();
+        cancelAnimationFrame(rafId);
+        clearTimeout(patrolTimer);
+        if (species === "square") squareClearVisual();
+        if (species === "baby-dino") babyDinoClearTail();
+        mascotSvg.style.transition = "";
+        mascotSvg.style.transform = "";
+        pos.x = x;
+        pos.y = y;
+        applyPos();
+        standingEl = null;
+        // Escondido/espiando: só guarda a posição pra quando emergir
+        // de novo decidir sozinho (emerge() recalcula pos a partir da
+        // âncora) — não há nada visível pra retomar agora.
+        if (state === STATE.HIDDEN || state === STATE.PEEKING) return;
+        state = STATE.WALKING;
+        setClasses("pm-out pm-walking");
+        startJumpTo(pickNearestTarget());
+      },
       destroy: function () {
         if (destroyed) return;
         destroyed = true;
+        if (onBeforeDestroy) {
+          try {
+            onBeforeDestroy();
+          } catch (e) {
+            /* erro de quem integra não pode travar a limpeza */
+          }
+        }
         clearTimeout(patrolTimer);
         bubble.destroy();
         clearTimeout(homesickTimer);
