@@ -9,43 +9,107 @@
   :root {
     --bg: #11151a;
     --surface: #1b2129;
+    --surface-2: #212934;
     --border: #2a323d;
+    --border-strong: #394353;
     --fg: #e7ecf2;
     --muted: #8a97a8;
     --accent: #4287f5;
+    --accent-soft: rgba(66, 135, 245, 0.14);
+    --accent-2: #f5b942;
+    --radius: 12px;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    background: var(--bg);
+    background:
+      radial-gradient(640px 320px at 12% -10%, rgba(66, 135, 245, 0.16), transparent 60%),
+      radial-gradient(520px 300px at 92% 8%, rgba(138, 79, 245, 0.10), transparent 60%),
+      var(--bg);
     color: var(--fg);
     font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
     line-height: 1.5;
   }
   .wrap {
-    max-width: 760px;
+    max-width: 820px;
     margin: 0 auto;
     padding: 64px 24px 320px;
   }
-  h1 { font-size: 28px; margin-bottom: 4px; }
-  .sub { color: var(--muted); margin-bottom: 48px; }
+  .eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 24px; max-width: 56ch; }
+  .quicknav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 44px;
+  }
+  .quicknav a {
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 1px dashed transparent;
+  }
+  .quicknav a:hover { color: var(--fg); border-bottom-color: var(--border-strong); }
+
+  section { margin-bottom: 56px; }
+  section:last-of-type { margin-bottom: 0; }
+  section > h2 { font-size: 18px; margin: 0 0 4px; }
+  section > .hint { margin: 0 0 20px; }
+
   .hero {
     display: flex;
     align-items: center;
     gap: 24px;
     padding: 24px;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius);
     background: var(--surface);
-    margin-bottom: 40px;
+  }
+  .hero-avatars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    flex-shrink: 0;
   }
   .avatar {
-    width: 96px;
-    height: 96px;
+    position: relative;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--accent), #8a4ff5);
     flex-shrink: 0;
     cursor: pointer;
+    transition: transform 0.18s ease;
+  }
+  .avatar:hover { transform: scale(1.06); }
+  .avatar-badge {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--fg);
+    pointer-events: none;
   }
   .hero p { margin: 0; color: var(--muted); }
   .hero strong { color: var(--fg); }
@@ -54,36 +118,53 @@
     color: var(--muted);
     margin-top: 6px;
   }
+  code {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
   .toolbar {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
-    margin-bottom: 32px;
+    margin-bottom: 18px;
   }
-  .toolbar button {
+  button {
     font: inherit;
     font-size: 13px;
+    cursor: pointer;
+  }
+  .btn-secondary {
     padding: 8px 14px;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--fg);
-    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
   }
-  .toolbar button:hover { border-color: var(--accent); }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 16px;
-    margin-bottom: 48px;
+  .btn-secondary:hover { border-color: var(--accent); background: var(--surface-2); }
+  .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary:disabled:hover { border-color: var(--border); background: var(--surface); }
+  .btn-primary {
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: white;
   }
-  .card {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 18px;
-    background: var(--surface);
+  .btn-primary:hover { filter: brightness(1.08); }
+  .stats-line {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0;
+    white-space: pre-line;
   }
-  .card h3 { margin: 0 0 6px; font-size: 15px; }
-  .card p { margin: 0; color: var(--muted); font-size: 13px; }
+
   a.btn {
     display: inline-block;
     padding: 10px 18px;
@@ -94,25 +175,65 @@
     font-size: 14px;
     margin-right: 10px;
   }
-  code {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 13px;
+
+  .tabs-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
   }
+  .tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    padding: 8px 10px 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--fg); border-color: var(--border-strong); }
+  .tab-btn.is-active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--fg);
+  }
+  .tab-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--muted);
+    opacity: 0.7;
+  }
+  .tab-close:hover { opacity: 1; color: #ff6b6b; background: rgba(255, 107, 107, 0.12); }
+  .tab-add {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px dashed var(--border-strong);
+    background: transparent;
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+  .tab-add:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .tab-panel.is-hidden { display: none; }
+
   .panel {
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius);
     background: var(--surface);
     padding: 20px 24px;
-    margin-bottom: 32px;
   }
-  .panel h2 {
-    font-size: 15px;
-    margin: 0 0 4px;
-  }
-  .panel .hint { margin: 0 0 16px; }
   .panel-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -125,6 +246,7 @@
     margin-bottom: 4px;
   }
   .field select,
+  .field input[type="text"],
   .field input[type="range"] {
     width: 100%;
     font: inherit;
@@ -152,137 +274,193 @@
   .field-check label { margin: 0; color: var(--fg); }
   .panel-footer {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
     margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
   }
-  .panel-footer button {
-    font: inherit;
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    background: var(--surface);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  .species-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+  }
+  .species-card {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: var(--surface);
+    color: var(--fg);
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .species-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  .species-card.is-active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .species-card strong {
+    display: block;
     font-size: 13px;
-    font-weight: 600;
-    padding: 9px 18px;
+    font-family: ui-monospace, "SF Mono", monospace;
+    margin-bottom: 4px;
+  }
+  .species-card span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .achievement-list {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+  }
+  .achievement-list li {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    border: 1px solid var(--border);
     border-radius: 8px;
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: white;
-    cursor: pointer;
+    padding: 10px 14px;
+    background: var(--surface);
+    font-size: 13px;
+  }
+  .achievement-list strong { color: var(--fg); min-width: 170px; flex-shrink: 0; }
+  .achievement-list span { color: var(--muted); }
+
+  .playground-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatar, .card, .species-card, .btn-secondary, .btn-primary, .tab-btn, .tab-add { transition: none; }
   }
 </style>
 </head>
 <body>
   <div class="wrap">
+    <span class="eyebrow">page-mascot · demo ao vivo</span>
     <h1>page-mascot</h1>
-    <p class="sub">Clique no avatar colorido para trazer o bichinho. Clique nele de novo para fazer o bichinho voltar.</p>
+    <p class="sub">Clique numa das bolinhas coloridas para trazer aquele bichinho. Clique nela de novo para ele voltar. Tudo nesta página é interativo — mexa nas opções e nas seções abaixo pra ver o que o pacote faz.</p>
 
-    <div class="hero">
-      <div class="avatar" id="avatar"></div>
-      <p><strong>Essa bolinha é o gatilho.</strong><br>Qualquer elemento serve — uma foto, uma logo, um botão.
-        <span class="hint">Marcado aqui só com <code>data-page-mascot</code>, sem nenhuma linha de JS.</span></p>
-    </div>
+    <nav class="quicknav">
+      <a href="#painel">Painel ao vivo</a>
+      <a href="#interacoes">Interações</a>
+      <a href="#especies">Espécies</a>
+      <a href="#conquistas">Conquistas &amp; afeto</a>
+      <a href="#playground">Tour &amp; API</a>
+    </nav>
 
-    <div class="panel">
+    <section id="hero-section">
+      <div class="hero">
+        <div class="hero-avatars" id="hero-avatars"></div>
+        <p><strong>Cada bolinha é o gatilho de um bichinho.</strong><br>Dá pra ter vários ao mesmo tempo — configure cada um numa aba do painel abaixo e clique em <strong>+</strong> pra adicionar mais um.
+          <span class="hint">Qualquer elemento serve de gatilho — uma foto, uma logo, um botão — aqui é só uma div marcada com <code>trigger</code>.</span></p>
+      </div>
+    </section>
+
+    <section id="painel">
       <h2>Painel ao vivo</h2>
-      <p class="hint">Mude as opções e clique em "Aplicar" — o bichinho atual some e um novo já nasce com elas, sem editar nenhum código.</p>
-      <div class="panel-grid">
-        <div class="field">
-          <label for="opt-color">Cor do corpo</label>
-          <input type="color" id="opt-color" value="#4287f5">
-        </div>
-        <div class="field">
-          <label for="opt-eyeColor">Cor dos olhos</label>
-          <input type="color" id="opt-eyeColor" value="#0e0d0d">
-        </div>
-        <div class="field">
-          <label for="opt-size">Tamanho (<span id="opt-size-out">44</span>px)</label>
-          <input type="range" id="opt-size" min="28" max="96" value="44">
-        </div>
-        <div class="field">
-          <label for="opt-species">Espécie</label>
-          <select id="opt-species">
-            <option value="classic" selected>classic</option>
-            <option value="square">square</option>
-            <option value="circle">circle</option>
-            <option value="ghost">ghost</option>
-            <option value="magnetic">magnetic</option>
-            <option value="robot">robot</option>
-            <option value="baby-dino">baby-dino</option>
-            <option value="slime">slime</option>
-            <option value="cacto">cacto</option>
-            <option value="ufo">ufo</option>
-            <option value="fish-in-bubble">fish-in-bubble</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="opt-costume">Fantasia</label>
-          <select id="opt-costume">
-            <option value="auto" selected>auto (pela data)</option>
-            <option value="none">none</option>
-            <option value="party">party</option>
-            <option value="carnival">carnival</option>
-            <option value="winter">winter</option>
-            <option value="christmas">christmas</option>
-            <option value="halloween">halloween</option>
-            <option value="valentine">valentine</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="opt-lang">Idioma</label>
-          <select id="opt-lang">
-            <option value="pt" selected>pt</option>
-            <option value="en">en</option>
-            <option value="es">es</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="opt-scrollMode">Reação ao scroll</label>
-          <select id="opt-scrollMode">
-            <option value="snap" selected>snap (cai/pula)</option>
-            <option value="float">float (plana suave)</option>
-          </select>
-        </div>
-        <div class="field field-check">
-          <input type="checkbox" id="opt-sound" checked>
-          <label for="opt-sound">Som</label>
-        </div>
-        <div class="field field-check">
-          <input type="checkbox" id="opt-music" checked>
-          <label for="opt-music">Música</label>
-        </div>
-        <div class="field field-check">
-          <input type="checkbox" id="opt-playful" checked>
-          <label for="opt-playful">Brincalhão (pulinho+balão)</label>
-        </div>
-        <div class="field field-check">
-          <input type="checkbox" id="opt-shy">
-          <label for="opt-shy">Arisco (foge do cursor)</label>
-        </div>
-        <div class="field field-check">
-          <input type="checkbox" id="opt-debug">
-          <label for="opt-debug">Debug (borda + estado)</label>
-        </div>
+      <p class="hint">Cada aba configura um mascote diferente — mude as opções e clique em "Aplicar". Clique em <strong>+</strong> pra adicionar outro mascote, com sua própria aba e seu próprio gatilho. Todos continuam rodando na página ao mesmo tempo, mesmo trocando de aba aqui.</p>
+      <div class="tabs-bar" id="tabs-bar">
+        <button class="tab-add" id="btn-add-tab" title="Adicionar outro mascote">+</button>
       </div>
-      <div class="panel-footer">
-        <button id="btn-apply">Aplicar e recriar o bichinho</button>
-        <span class="hint" style="margin:0;">Dica: digite ↑ ↑ ↓ ↓ ← → ← → B A em qualquer lugar da página.</span>
+      <div id="tab-panels"></div>
+      <p class="hint">Dica: digite ↑ ↑ ↓ ↓ ← → ← → B A em qualquer lugar da página — afeta todos os mascotes criados.</p>
+    </section>
+
+    <section id="interacoes">
+      <h2>Interações</h2>
+      <p class="hint">Cada card demonstra um jeito diferente de mexer com o bichinho. Os botões abaixo atuam no mascote da <strong>aba selecionada</strong> no painel.</p>
+      <div class="toolbar">
+        <button class="btn-secondary" id="btn-mute">Mutar/desmutar o avatar</button>
+        <button class="btn-secondary" id="btn-stats">Ver estatísticas do avatar</button>
       </div>
-    </div>
+      <p class="stats-line" id="stats-out"></p>
+      <div class="grid">
+        <div class="card" data-pm-landing><h3>Card um</h3><p>O bichinho anda pela borda destes cards e pula entre eles.</p></div>
+        <div class="card" data-pm-landing><h3>Card dois</h3><p>Role a página — se ele sair da tela, ele cai ou pula de volta.</p></div>
+        <div class="card" data-pm-landing><h3>Card três</h3><p>Clique nele: pulinho + balão de fala.</p></div>
+        <div class="card" data-pm-landing><h3>Card quatro</h3><p>Arraste devagar: ele reclama e, ao soltar, pousa no card mais próximo.</p></div>
+        <div class="card" data-pm-landing><h3>Física de arremesso</h3><p>Arraste <strong>rápido</strong> e solte perto de uma borda da tela — ele voa de verdade, ricocheteia e pode ficar tonto ou desmaiar.</p></div>
+        <div class="card" data-pm-landing data-pm-treasure><h3>Card tesouro</h3><p>Marcado com <code>data-pm-treasure</code> — se ele pousar aqui, acha um acessório temporário (coroinha) por uns segundos.</p></div>
+      </div>
+      <p class="hint" style="margin-top: 16px;">
+        <a class="btn" href="#">Botão</a>
+        <a class="btn" href="#">Outro botão</a>
+        — links e botões comuns também servem de poleiro, sem nenhuma marcação especial.
+      </p>
+    </section>
 
-    <div class="toolbar">
-      <button id="btn-mute">Mutar/desmutar o avatar</button>
-      <button id="btn-stats">Ver estatísticas do avatar</button>
-      <span id="stats-out" class="hint" style="align-self:center;"></span>
-    </div>
+    <section id="especies">
+      <h2>Espécies</h2>
+      <p class="hint">Cada uma com sua própria arte e física de locomoção. Clique numa para trocar o bichinho da <strong>aba selecionada</strong> (o mesmo que "Aplicar" faria, só mais rápido).</p>
+      <div class="species-grid" id="species-gallery">
+        <button class="species-card" data-species="classic"><strong>classic</strong><span>Anda normal, pulando em arco entre elementos.</span></button>
+        <button class="species-card" data-species="square"><strong>square</strong><span>Bloco sem pernas: tomba, desliza ou pula, sorteando a cada trecho.</span></button>
+        <button class="species-card" data-species="circle"><strong>circle</strong><span>Bolinha que rola de verdade, girando proporcional à distância.</span></button>
+        <button class="species-card" data-species="ghost"><strong>ghost</strong><span>Flutua livre pela tela, semi-transparente, ignorando as bordas.</span></button>
+        <button class="species-card" data-species="magnetic"><strong>magnetic</strong><span>Peças flutuando magneticamente; só as pernas tocam o chão.</span></button>
+        <button class="species-card" data-species="robot"><strong>robot</strong><span>Passos rígidos e secos, com glitch visual ocasional.</span></button>
+        <button class="species-card" data-species="baby-dino"><strong>baby-dino</strong><span>Filhote de perfil, cauda de pêndulo e pulinhos fofos.</span></button>
+        <button class="species-card" data-species="slime"><strong>slime</strong><span>Geleia que anda feito lagarta, esticando e puxando o corpo.</span></button>
+        <button class="species-card" data-species="cacto"><strong>cacto</strong><span>Saguaro enraizado: agacha e salta, nunca se inclina.</span></button>
+        <button class="species-card" data-species="ufo"><strong>ufo</strong><span>Disco voador com luzes piscando em rodízio na borda.</span></button>
+        <button class="species-card" data-species="fish-in-bubble"><strong>fish-in-bubble</strong><span>Bolha d'água com um peixinho nadando lá dentro.</span></button>
+      </div>
+    </section>
 
-    <div class="grid">
-      <div class="card" data-pm-landing><h3>Card um</h3><p>O bichinho anda pela borda destes cards e pula entre eles.</p></div>
-      <div class="card" data-pm-landing><h3>Card dois</h3><p>Role a página — se ele sair da tela, ele cai ou pula de volta.</p></div>
-      <div class="card" data-pm-landing><h3>Card três</h3><p>Clique nele: pulinho + balão de fala.</p></div>
-      <div class="card" data-pm-landing><h3>Card quatro</h3><p>Arraste-o: ele reclama e, ao soltar, pousa no card mais próximo.</p></div>
-      <div class="card" data-pm-landing data-pm-treasure><h3>Card tesouro</h3><p>Marcado com <code>data-pm-treasure</code> — se ele pousar aqui, acha um acessório temporário (coroinha) por uns segundos.</p></div>
-    </div>
+    <section id="conquistas">
+      <h2>Conquistas &amp; afeto</h2>
+      <p class="hint">Sistemas escondidos que recompensam quem interage bastante — "Ver estatísticas" acima também mostra o progresso deles, para a aba selecionada. Cada mascote guarda o próprio progresso, separado dos outros.</p>
+      <ul class="achievement-list">
+        <li><strong>Arremessador</strong><span>arremessar de verdade (arrastar rápido e soltar) 10 vezes.</span></li>
+        <li><strong>Cutucador Profissional</strong><span>cutucar o bichinho 50 vezes.</span></li>
+        <li><strong>Sono Interrompido</strong><span>deixar ele dormir e acordá-lo 5 vezes.</span></li>
+        <li><strong>Afeto</strong><span>sobe com carinho/cutucadas/high-fives; patamares em 15, 40 e 80 pontos — "Conhecidos", "Amigos" e "Melhores amigos".</span></li>
+      </ul>
+    </section>
 
-    <a class="btn" href="#">Botão</a>
-    <a class="btn" href="#">Outro botão</a>
+    <section id="playground">
+      <h2>Tour guiado &amp; API</h2>
+      <p class="hint">Esses botões chamam métodos diretos da instância (<code>startTour()</code>, <code>say()</code>, <code>react()</code>) no mascote da <strong>aba selecionada</strong> — úteis se você vai controlar o bichinho a partir do seu próprio código.</p>
+      <div class="playground-row">
+        <button class="btn-secondary" id="btn-tour">Iniciar tour guiado</button>
+      </div>
+      <div class="playground-row">
+        <button class="btn-secondary" id="btn-say">avatar.say("...")</button>
+        <button class="btn-secondary" id="btn-react-happy">react("happy")</button>
+        <button class="btn-secondary" id="btn-react-sad">react("sad")</button>
+        <button class="btn-secondary" id="btn-react-surprised">react("surprised")</button>
+      </div>
+    </section>
 
     <p class="hint">Veja o <a href="../README.md" style="color:var(--accent)">README</a> para a lista completa de opções.</p>
   </div>
@@ -290,51 +468,327 @@
   <script src="../page-mascot.js" defer></script>
   <script defer>
     document.addEventListener("DOMContentLoaded", function () {
-      var avatar = null;
+      var instances = {}; // id (number) -> { avatar }
+      var activeTabId = null;
+      var nextId = 1;
 
-      function readPanelOptions() {
+      var TAB_HUES = [220, 350, 150, 280, 40, 190, 320, 95];
+
+      function avatarGradient(id) {
+        var hue = TAB_HUES[(id - 1) % TAB_HUES.length];
+        return "linear-gradient(135deg, hsl(" + hue + ", 80%, 60%), hsl(" + (hue + 45) + ", 70%, 50%))";
+      }
+
+      function tourStepsFor(id) {
+        return [
+          { selector: "#avatar-" + id, message: "Esse é o gatilho que te trouxe até aqui." },
+          { selector: "#painel", message: "Aqui dá pra mudar cor, tamanho, espécie e mais, tudo ao vivo — e dá pra configurar vários bichinhos de uma vez, em abas." },
+          { selector: "#especies", message: "Tem 11 espécies diferentes — cada uma anda de um jeito." },
+          { selector: "#conquistas", message: "E tem conquistas e afeto escondidos, pra quem interagir bastante." },
+        ];
+      }
+
+      function panelFieldsHTML(id) {
+        return (
+          '<div class="panel-grid">' +
+            '<div class="field">' +
+              '<label for="opt-color-' + id + '">Cor do corpo</label>' +
+              '<input type="color" id="opt-color-' + id + '" value="#4287f5">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="opt-eyeColor-' + id + '">Cor dos olhos</label>' +
+              '<input type="color" id="opt-eyeColor-' + id + '" value="#0e0d0d">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="opt-size-' + id + '">Tamanho (<span id="opt-size-out-' + id + '">44</span>px)</label>' +
+              '<input type="range" id="opt-size-' + id + '" min="28" max="96" value="44">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="opt-species-' + id + '">Espécie</label>' +
+              '<select id="opt-species-' + id + '">' +
+                '<option value="classic" selected>classic</option>' +
+                '<option value="square">square</option>' +
+                '<option value="circle">circle</option>' +
+                '<option value="ghost">ghost</option>' +
+                '<option value="magnetic">magnetic</option>' +
+                '<option value="robot">robot</option>' +
+                '<option value="baby-dino">baby-dino</option>' +
+                '<option value="slime">slime</option>' +
+                '<option value="cacto">cacto</option>' +
+                '<option value="ufo">ufo</option>' +
+                '<option value="fish-in-bubble">fish-in-bubble</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="opt-costume-' + id + '">Fantasia</label>' +
+              '<select id="opt-costume-' + id + '">' +
+                '<option value="auto" selected>auto (pela data)</option>' +
+                '<option value="none">none</option>' +
+                '<option value="party">party</option>' +
+                '<option value="carnival">carnival</option>' +
+                '<option value="winter">winter</option>' +
+                '<option value="christmas">christmas</option>' +
+                '<option value="halloween">halloween</option>' +
+                '<option value="valentine">valentine</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="opt-lang-' + id + '">Idioma</label>' +
+              '<select id="opt-lang-' + id + '">' +
+                '<option value="pt" selected>pt</option>' +
+                '<option value="en">en</option>' +
+                '<option value="es">es</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="opt-scrollMode-' + id + '">Reação ao scroll</label>' +
+              '<select id="opt-scrollMode-' + id + '">' +
+                '<option value="snap" selected>snap (cai/pula)</option>' +
+                '<option value="float">float (plana suave)</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="opt-name-' + id + '">Nome (easter egg)</label>' +
+              '<input type="text" id="opt-name-' + id + '" placeholder="ex.: bob">' +
+            '</div>' +
+            '<div class="field field-check">' +
+              '<input type="checkbox" id="opt-sound-' + id + '" checked>' +
+              '<label for="opt-sound-' + id + '">Som</label>' +
+            '</div>' +
+            '<div class="field field-check">' +
+              '<input type="checkbox" id="opt-music-' + id + '" checked>' +
+              '<label for="opt-music-' + id + '">Música</label>' +
+            '</div>' +
+            '<div class="field field-check">' +
+              '<input type="checkbox" id="opt-playful-' + id + '" checked>' +
+              '<label for="opt-playful-' + id + '">Brincalhão (pulinho+balão)</label>' +
+            '</div>' +
+            '<div class="field field-check">' +
+              '<input type="checkbox" id="opt-shy-' + id + '">' +
+              '<label for="opt-shy-' + id + '">Arisco (foge do cursor)</label>' +
+            '</div>' +
+            '<div class="field field-check">' +
+              '<input type="checkbox" id="opt-dragGuide-' + id + '">' +
+              '<label for="opt-dragGuide-' + id + '">Linha-guia ao arrastar</label>' +
+            '</div>' +
+            '<div class="field field-check">' +
+              '<input type="checkbox" id="opt-debug-' + id + '">' +
+              '<label for="opt-debug-' + id + '">Debug (borda + estado)</label>' +
+            '</div>' +
+          '</div>' +
+          '<div class="panel-footer">' +
+            '<button class="btn-primary" data-action="apply">Aplicar e recriar o bichinho</button>' +
+            '<button class="btn-secondary" data-action="remove">Remover este mascote</button>' +
+            '<span class="hint" style="margin:0;" id="name-hint-' + id + '"></span>' +
+          '</div>'
+        );
+      }
+
+      function readPanelOptions(id) {
+        var name = document.getElementById("opt-name-" + id).value.trim();
         return {
-          trigger: "#avatar",
-          color: document.getElementById("opt-color").value,
-          eyeColor: document.getElementById("opt-eyeColor").value,
-          size: Number(document.getElementById("opt-size").value),
-          species: document.getElementById("opt-species").value,
-          costume: document.getElementById("opt-costume").value,
-          lang: document.getElementById("opt-lang").value,
-          scrollMode: document.getElementById("opt-scrollMode").value,
-          sound: document.getElementById("opt-sound").checked,
-          music: document.getElementById("opt-music").checked,
-          playful: document.getElementById("opt-playful").checked,
-          shy: document.getElementById("opt-shy").checked,
-          debug: document.getElementById("opt-debug").checked,
+          trigger: "#avatar-" + id,
+          storageKey: "demo-tab-" + id,
+          color: document.getElementById("opt-color-" + id).value,
+          eyeColor: document.getElementById("opt-eyeColor-" + id).value,
+          size: Number(document.getElementById("opt-size-" + id).value),
+          species: document.getElementById("opt-species-" + id).value,
+          costume: document.getElementById("opt-costume-" + id).value,
+          lang: document.getElementById("opt-lang-" + id).value,
+          scrollMode: document.getElementById("opt-scrollMode-" + id).value,
+          sound: document.getElementById("opt-sound-" + id).checked,
+          music: document.getElementById("opt-music-" + id).checked,
+          playful: document.getElementById("opt-playful-" + id).checked,
+          shy: document.getElementById("opt-shy-" + id).checked,
+          dragGuide: document.getElementById("opt-dragGuide-" + id).checked,
+          debug: document.getElementById("opt-debug-" + id).checked,
+          name: name || undefined,
+          tour: tourStepsFor(id),
         };
       }
 
-      function rebuildMascot() {
-        if (avatar) avatar.destroy();
-        avatar = PageMascot.init(readPanelOptions());
-        window.pmAvatar = avatar; // exposto só pra facilitar testar pelo console do devtools
-        document.getElementById("btn-mute").textContent = "Mutar/desmutar o avatar";
+      function getActiveAvatar() {
+        return activeTabId !== null && instances[activeTabId] ? instances[activeTabId].avatar : null;
+      }
+
+      function updateSpeciesGallery() {
+        var select = activeTabId !== null ? document.getElementById("opt-species-" + activeTabId) : null;
+        var current = select ? select.value : null;
+        document.querySelectorAll(".species-card").forEach(function (el) {
+          el.classList.toggle("is-active", el.getAttribute("data-species") === current);
+        });
+      }
+
+      function updateNameHint(id) {
+        var nameEl = document.getElementById("opt-name-" + id);
+        var hintEl = document.getElementById("name-hint-" + id);
+        if (!nameEl || !hintEl) return;
+        var name = nameEl.value.trim();
+        hintEl.textContent = name
+          ? 'Digite "' + name + '" em qualquer lugar da página pra ele acenar.'
+          : "";
+      }
+
+      function updateToolbarForActiveTab() {
+        var avatar = getActiveAvatar();
+        var muteBtn = document.getElementById("btn-mute");
+        muteBtn.textContent = avatar && avatar.isMuted() ? "Desmutar o avatar" : "Mutar/desmutar o avatar";
         document.getElementById("stats-out").textContent = "";
       }
 
-      rebuildMascot();
+      function updateRemoveButtonsState() {
+        var count = Object.keys(instances).length;
+        document.querySelectorAll('.panel [data-action="remove"]').forEach(function (btn) {
+          btn.disabled = count <= 1;
+          btn.title = count <= 1 ? "Pelo menos um mascote precisa continuar existindo" : "";
+        });
+      }
 
-      document.getElementById("btn-apply").addEventListener("click", rebuildMascot);
+      function rebuildMascot(id) {
+        if (instances[id].avatar) instances[id].avatar.destroy();
+        var opts = readPanelOptions(id);
+        instances[id].avatar = PageMascot.init(opts);
+        window.pmInstances = instances; // exposto só pra facilitar testar pelo console do devtools
+        updateNameHint(id);
+        if (id === activeTabId) {
+          updateSpeciesGallery();
+          updateToolbarForActiveTab();
+        }
+      }
 
-      document.getElementById("opt-size").addEventListener("input", function () {
-        document.getElementById("opt-size-out").textContent = this.value;
-      });
+      function switchTab(id) {
+        activeTabId = id;
+        document.querySelectorAll(".tab-btn").forEach(function (btn) {
+          btn.classList.toggle("is-active", Number(btn.getAttribute("data-tab-id")) === id);
+        });
+        document.querySelectorAll(".tab-panel").forEach(function (panel) {
+          panel.classList.toggle("is-hidden", panel.id !== "tab-panel-" + id);
+        });
+        updateSpeciesGallery();
+        updateToolbarForActiveTab();
+      }
+
+      function removeTab(id) {
+        if (Object.keys(instances).length <= 1) return;
+        if (instances[id] && instances[id].avatar) instances[id].avatar.destroy();
+        delete instances[id];
+
+        var tabBtn = document.querySelector('.tab-btn[data-tab-id="' + id + '"]');
+        if (tabBtn) tabBtn.remove();
+        var panel = document.getElementById("tab-panel-" + id);
+        if (panel) panel.remove();
+        var av = document.getElementById("avatar-" + id);
+        if (av) av.remove();
+
+        if (activeTabId === id) {
+          var remaining = Object.keys(instances).map(Number);
+          switchTab(remaining[0]);
+        }
+        updateRemoveButtonsState();
+      }
+
+      function createTab() {
+        var id = nextId++;
+        instances[id] = { avatar: null };
+
+        var tabBtn = document.createElement("button");
+        tabBtn.className = "tab-btn";
+        tabBtn.setAttribute("data-tab-id", String(id));
+        tabBtn.innerHTML = "Mascote " + id + ' <span class="tab-close" data-action="close-tab">×</span>';
+        tabBtn.addEventListener("click", function (e) {
+          if (e.target.getAttribute("data-action") === "close-tab") {
+            e.stopPropagation();
+            removeTab(id);
+            return;
+          }
+          switchTab(id);
+        });
+        document.getElementById("btn-add-tab").insertAdjacentElement("beforebegin", tabBtn);
+
+        var panel = document.createElement("div");
+        panel.className = "panel tab-panel";
+        panel.id = "tab-panel-" + id;
+        panel.innerHTML = panelFieldsHTML(id);
+        document.getElementById("tab-panels").appendChild(panel);
+
+        panel.querySelector('[data-action="apply"]').addEventListener("click", function () {
+          rebuildMascot(id);
+        });
+        panel.querySelector('[data-action="remove"]').addEventListener("click", function () {
+          removeTab(id);
+        });
+        document.getElementById("opt-size-" + id).addEventListener("input", function () {
+          document.getElementById("opt-size-out-" + id).textContent = this.value;
+        });
+        document.getElementById("opt-name-" + id).addEventListener("input", function () {
+          updateNameHint(id);
+        });
+
+        var av = document.createElement("div");
+        av.className = "avatar";
+        av.id = "avatar-" + id;
+        av.title = "Mascote " + id;
+        av.style.background = avatarGradient(id);
+        av.innerHTML = '<span class="avatar-badge">' + id + '</span>';
+        document.getElementById("hero-avatars").appendChild(av);
+
+        switchTab(id);
+        rebuildMascot(id);
+        updateRemoveButtonsState();
+        return id;
+      }
+
+      document.getElementById("btn-add-tab").addEventListener("click", createTab);
+
+      createTab();
 
       document.getElementById("btn-mute").addEventListener("click", function () {
+        var avatar = getActiveAvatar();
+        if (!avatar) return;
         var muted = avatar.setMuted();
         this.textContent = muted ? "Desmutar o avatar" : "Mutar/desmutar o avatar";
       });
 
       document.getElementById("btn-stats").addEventListener("click", function () {
+        var avatar = getActiveAvatar();
+        if (!avatar) return;
         var s = avatar.getStats();
+        var a = avatar.getAffection();
+        var tierNames = ["ainda nenhum", "Conhecidos", "Amigos", "Melhores amigos"];
         document.getElementById("stats-out").textContent =
-          "cutucadas: " + s.pokes + " · arrastos: " + s.drags + " · saídas: " + s.emerges;
+          "cutucadas: " + s.pokes + " (meta: 50) · arremessos: " + s.throws + " (meta: 10) · " +
+          "acordares: " + s.wakes + " (meta: 5) · emergidas: " + s.emerges + "\n" +
+          "afeto: " + a.score + " pontos · patamar: " + tierNames[a.tier];
+      });
+
+      document.querySelectorAll(".species-card").forEach(function (el) {
+        el.addEventListener("click", function () {
+          if (activeTabId === null) return;
+          document.getElementById("opt-species-" + activeTabId).value = el.getAttribute("data-species");
+          rebuildMascot(activeTabId);
+        });
+      });
+
+      document.getElementById("btn-tour").addEventListener("click", function () {
+        var avatar = getActiveAvatar();
+        if (avatar) avatar.startTour();
+      });
+
+      document.getElementById("btn-say").addEventListener("click", function () {
+        var avatar = getActiveAvatar();
+        if (avatar) avatar.say("Oi, tudo bem?");
+      });
+      document.getElementById("btn-react-happy").addEventListener("click", function () {
+        var avatar = getActiveAvatar();
+        if (avatar) avatar.react("happy");
+      });
+      document.getElementById("btn-react-sad").addEventListener("click", function () {
+        var avatar = getActiveAvatar();
+        if (avatar) avatar.react("sad");
+      });
+      document.getElementById("btn-react-surprised").addEventListener("click", function () {
+        var avatar = getActiveAvatar();
+        if (avatar) avatar.react("surprised");
       });
     });
   </script>
