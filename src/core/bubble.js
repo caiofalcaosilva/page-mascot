@@ -9,6 +9,13 @@ export function createBubbleQueue(deps) {
   var bubbleEl = deps.bubbleEl;
   var sfxBubble = deps.sfxBubble;
   var attentionAlert = deps.attentionAlert;
+  // ---- #acessibilidade: avisa mascot.js quando o balão aparece/some,
+  // pra manter o aria-label do elemento raiz ("Mascote falando: ...")
+  // em dia sem duplicar nenhum estado aqui — bubble.js continua sem
+  // saber nada de aria/texto de outros idiomas, só repassa o texto
+  // que já mostra. ----
+  var onShow = deps.onShow;
+  var onHide = deps.onHide;
 
   var bubbleTimer = null;
   var bubbleQueueTimer = null;
@@ -19,10 +26,12 @@ export function createBubbleQueue(deps) {
     bubbleEl.textContent = text;
     bubbleEl.classList.add("pm-visible");
     sfxBubble();
+    if (onShow) onShow(text);
     clearTimeout(bubbleTimer);
     if (autoHideMs) {
       bubbleTimer = setTimeout(function () {
         bubbleEl.classList.remove("pm-visible");
+        if (onHide) onHide();
       }, autoHideMs);
     }
     // ---- #34: toda vez que ele tem algo a "dizer" com a aba em
@@ -32,6 +41,7 @@ export function createBubbleQueue(deps) {
   function hide() {
     clearTimeout(bubbleTimer);
     bubbleEl.classList.remove("pm-visible");
+    if (onHide) onHide();
   }
   function processQueue() {
     if (bubbleBusy || !bubbleQueue.length) return;

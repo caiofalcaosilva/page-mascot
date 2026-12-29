@@ -785,3 +785,29 @@
 @media (prefers-reduced-motion: reduce) {
   .pm-mascot { display: none; }
 }
+
+/* #acessibilidade: prefers-contrast: more — mesmo padrão da media
+   query de prefers-reduced-motion acima, mas em vez de desligar o
+   recurso, só reforça o contraste visual: borda do balão mais grossa
+   e escura, com fundo/texto em preto-e-branco puro (contraste máximo,
+   em vez de depender das cores customizadas via --pm-bubble-bg/-fg,
+   que podem não ter contraste suficiente), e um contorno bem definido
+   ao redor do corpo todo do bichinho (drop-shadow nas 4 direções sobre
+   o <svg> inteiro — contorna a silhueta renderizada, não cada pixel
+   individualmente, então funciona igual pra qualquer espécie/cor sem
+   precisar de regra por espécie), pra ele se destacar melhor do fundo
+   da página por trás dele. */
+@media (prefers-contrast: more) {
+  .pm-bubble {
+    border-width: 3px;
+    border-color: #000;
+    background: #000;
+    color: #fff;
+  }
+  .pm-bubble::after {
+    background: #000;
+  }
+  .pm-svg {
+    filter: drop-shadow(1.5px 0 0 #000) drop-shadow(-1.5px 0 0 #000) drop-shadow(0 1.5px 0 #000) drop-shadow(0 -1.5px 0 #000);
+  }
+}

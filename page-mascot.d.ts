@@ -58,6 +58,8 @@ export interface PageMascotOptions {
   species?: PageMascotSpecies;
   /** Chamado ANTES de destroy() começar a limpar qualquer coisa (antes do primeiro cancelAnimationFrame/clearTimeout/remoção de elemento) — útil para salvar estado antes da instância sumir. */
   onBeforeDestroy?: () => void;
+  /** Desliga só os efeitos "estroboscópicos" (troca rápida de opacidade/cor, ex.: glitch do robot, pisca-pisca de atenção da aba), diferente de prefers-reduced-motion, que desliga o recurso inteiro. Padrão: false. */
+  reducedFlash?: boolean;
 }
 
 export interface PageMascotStats {

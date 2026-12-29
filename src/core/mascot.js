@@ -75,6 +75,13 @@ export function createMascot(triggers, opts) {
     // desmontar qualquer coisa, pra quem integra salvar estado (ex.
     // posição atual via getPosition()) antes da instância sumir ----
     var onBeforeDestroy = typeof opts.onBeforeDestroy === "function" ? opts.onBeforeDestroy : null;
+    // ---- #acessibilidade: diferente de prefers-reduced-motion (que já
+    // desliga o recurso inteiro, ver topo desta função), esta opção é
+    // cirúrgica — desliga só os efeitos "estroboscópicos" (troca rápida
+    // de opacidade/cor, tipo o glitch do robot e o pisca-pisca de
+    // atenção da aba), mantendo o resto do movimento normal (andar,
+    // pular etc.) intacto. ----
+    var reducedFlash = !!opts.reducedFlash;
 
     // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
     var anchors = triggers.map(function (el) {
@@ -342,6 +349,33 @@ export function createMascot(triggers, opts) {
         return mascot.classList.contains(c);
       });
       mascot.className = "pm-mascot" + (extra ? " " + extra : "") + (sticky.length ? " " + sticky.join(" ") : "");
+      updateAria();
+    }
+
+    // ---- #acessibilidade: aria-label dinâmico pro elemento raiz,
+    // descrevendo pra leitores de tela o que ele está fazendo agora.
+    // Chamada por setClasses() (acima) — o mesmo ponto único por onde
+    // passa toda transição de estado visual já existente no arquivo —
+    // em vez de um sistema de rastreamento de estado próprio e
+    // paralelo. Escondido/espiando não tem o que anunciar (ele nem
+    // está "disponível" de verdade pra quem usa leitor de tela), por
+    // isso some da árvore de acessibilidade (aria-hidden) nesses dois
+    // estados, igual já fazia desde a criação do elemento. ----
+    function updateAria() {
+      if (state === STATE.HIDDEN || state === STATE.PEEKING) {
+        mascot.setAttribute("aria-hidden", "true");
+        mascot.removeAttribute("aria-label");
+        return;
+      }
+      mascot.removeAttribute("aria-hidden");
+      var label;
+      if (resting) label = t("ariaSleeping");
+      else if (state === STATE.DRAGGING) label = t("ariaDragging");
+      else if (state === STATE.LAUNCHING) label = t("ariaEmerging");
+      else if (state === STATE.RETURNING) label = t("ariaReturning");
+      else if (state === STATE.THROWN) label = t("ariaThrown");
+      else label = t("ariaWalking"); // WALKING, JUMPING, FALLING
+      mascot.setAttribute("aria-label", label);
     }
 
     // ---- #18: eventos customizados, pra quem quiser plugar analytics
@@ -437,7 +471,26 @@ export function createMascot(triggers, opts) {
     var bubble = createBubbleQueue({
       bubbleEl: bubbleEl,
       sfxBubble: audio.sfxBubble,
-      attentionAlert: attentionAlert,
+      // reducedFlash também cobre o pisca-pisca de título/favicon da
+      // aba (ver requestAttention em features/attention.js): não é tão
+      // "estroboscópico" quanto o glitch do robot (só acontece com a
+      // aba em segundo plano), mas ainda é uma troca rápida e repetida
+      // de ícone/título que pode incomodar ao voltar pra aba — por
+      // isso a opção cirúrgica desliga os dois, sem precisar que quem
+      // já desligou só attentionAlert (por outro motivo) mude nada.
+      attentionAlert: attentionAlert && !reducedFlash,
+      // ---- #acessibilidade: toda vez que ele tem algo a "dizer", o
+      // aria-label do elemento raiz passa a anunciar o texto do balão
+      // pra leitor de tela; ao esconder o balão (fim do autoHide ou
+      // hide() explícito), volta a refletir o estado de movimento
+      // atual (ver updateAria em mascot.js). ----
+      onShow: function (text) {
+        mascot.removeAttribute("aria-hidden");
+        mascot.setAttribute("aria-label", t("ariaTalkingPrefix") + text);
+      },
+      onHide: function () {
+        updateAria();
+      },
     });
 
     // ---- #11/#2: expressões (boca) e "saco cheio" de cutucada:
@@ -819,6 +872,7 @@ export function createMascot(triggers, opts) {
       setEyesTransition: setEyesTransition,
       isResting: isResting,
       setResting: setResting,
+      updateAria: updateAria,
       getMirrorActive: getMirrorActive,
       setMouseXY: setMouseXY,
       touchMouseActivity: touchMouseActivity,
@@ -1835,6 +1889,7 @@ export function createMascot(triggers, opts) {
           if (!throwRecovering) return;
           throwRecovering = false;
           state = STATE.WALKING;
+          updateAria();
           mascot.classList.remove("pm-fainted");
           // O giro em que ele desmaiou (rolou até parar, ver
           // throwSlideStep) fica em mascotSvg.style.transform — sem
@@ -1856,6 +1911,7 @@ export function createMascot(triggers, opts) {
           if (!throwRecovering) return;
           throwRecovering = false;
           state = STATE.WALKING;
+          updateAria();
           mascot.classList.remove("pm-dizzy");
           // Mesmo cuidado do desmaio: garante que nenhum giro residual
           // sobreviva à tontura, não importa a espécie.
@@ -1929,6 +1985,7 @@ export function createMascot(triggers, opts) {
       getSize: function () {
         return size;
       },
+      reducedFlash: reducedFlash,
       applyAmbientAccessories: applyAmbientAccessories,
       getLastPeriodBucket: getLastPeriodBucket,
       setLastPeriodBucket: setLastPeriodBucket,
