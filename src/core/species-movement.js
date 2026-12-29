@@ -47,8 +47,8 @@ export function createSpeciesMovement(deps) {
       circleAdvance(dx, dist, dt);
       return;
     }
-    if (species === "ghost") {
-      ghostAdvance(dx, dist, dt);
+    if (species === "ghost" || species === "ufo") {
+      floatAdvance(dx, dist, dt);
       return;
     }
     if (species === "robot") {
@@ -91,11 +91,11 @@ export function createSpeciesMovement(deps) {
   // rolando no chão (só pra espécies com roll:true, lacuna pequena e
   // no mesmo nível) em vez do arco aéreo comum.
   function canRollAcross(fromX, fromY, dest) {
-    // O ghost nunca "pula" de um elemento pro outro — ele flutua livre
+    // ghost/ufo nunca "pulam" de um elemento pro outro — flutuam livre
     // por qualquer ponto da tela, então toda troca de alvo continua
-    // dentro do próprio WALKING/ghostAdvance (ver mais abaixo), nunca
+    // dentro do próprio WALKING/floatAdvance (ver mais abaixo), nunca
     // vira um arco aéreo de verdade.
-    if (species === "ghost") return true;
+    if (species === "ghost" || species === "ufo") return true;
     if (!speciesDef.roll) return false;
     return Math.abs(dest.y - fromY) < 40 && Math.abs(dest.x - fromX) < getSize() * 5;
   }
@@ -311,16 +311,18 @@ export function createSpeciesMovement(deps) {
     }
   }
 
-  // ---- "ghost": desliza mais devagar (efeito flutuante) e soma um
-  // balanço vertical senoidal contínuo em cima de edge.y — nunca gruda
-  // numa linha fixa feito os outros, mesmo parado o bob não para
-  // (ver walkStep: o "dist < 3" que encerra o trecho olha só a
-  // distância em X, então o bob em Y não atrapalha a chegada). ----
-  var ghostBobPhase = 0;
-  function ghostAdvance(dx, dist, dt) {
+  // ---- espécies que flutuam livre (ghost, ufo): deslizam mais devagar
+  // (efeito flutuante) e somam um balanço vertical senoidal contínuo em
+  // cima de edge.y — nunca grudam numa linha fixa feito os outros,
+  // mesmo parado o bob não para (ver walkStep: o "dist < 3" que encerra
+  // o trecho olha só a distância em X, então o bob em Y não atrapalha a
+  // chegada). Compartilhada entre as duas espécies: nenhuma tem motivo
+  // pra flutuar diferente da outra. ----
+  var floatBobPhase = 0;
+  function floatAdvance(dx, dist, dt) {
     pos.x += (dx > 0 ? 1 : -1) * getSpeed() * 0.7 * dt;
-    ghostBobPhase += dt;
-    pos.y = getEdgeY() + Math.sin(ghostBobPhase * 2.2) * getSize() * 0.12;
+    floatBobPhase += dt;
+    pos.y = getEdgeY() + Math.sin(floatBobPhase * 2.2) * getSize() * 0.12;
   }
 
   // ---- "robot": passos discretos e secos — para (pausa) num ponto

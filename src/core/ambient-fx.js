@@ -65,6 +65,8 @@ export function createAmbientFx(deps) {
   var slimeDripTimer = null;
   var cactoFlowerTimer = null;
   var cactoSpineTimer = null;
+  var ufoBeamTimer = null;
+  var ufoBeepTimer = null;
 
   // ---- braços: acenam de vez em quando, não o tempo todo ----
   function scheduleArmWave() {
@@ -336,6 +338,53 @@ export function createAmbientFx(deps) {
     clearTimeout(cactoSpineTimer);
   }
 
+  // ---- ufo: duas reações ambiente independentes — feixe de luz
+  // cônico que desce por um instante e some (tipo abdução, puro
+  // charme visual), e um bipe/zumbido sci-fi curto, sem motivo
+  // aparente, só som (sem nenhum elemento visual, diferente de todo
+  // o resto desta seção). ----
+  var UFO_BEAM_MIN_MS = 45000;
+  var UFO_BEAM_MAX_MS = 90000;
+  function spawnUfoBeam() {
+    if (getState() !== STATE.WALKING || isResting()) return;
+    var size = getSize();
+    var beam = document.createElement("div");
+    beam.className = "pm-ufo-beam";
+    beam.style.left = pos.x + size * 0.3 + "px";
+    beam.style.top = pos.y + size * 0.85 + "px";
+    beam.style.width = size * 0.4 + "px";
+    beam.style.height = size * 0.9 + "px";
+    document.body.appendChild(beam);
+    beam.addEventListener("animationend", function () {
+      beam.remove();
+    });
+  }
+  function scheduleUfoBeam() {
+    clearTimeout(ufoBeamTimer);
+    ufoBeamTimer = setTimeout(function () {
+      spawnUfoBeam();
+      scheduleUfoBeam();
+    }, UFO_BEAM_MIN_MS + Math.random() * (UFO_BEAM_MAX_MS - UFO_BEAM_MIN_MS));
+  }
+  function stopUfoBeam() {
+    clearTimeout(ufoBeamTimer);
+  }
+  function sfxUfoBeep() {
+    audio.tone(880, 0.05, "square", 0.08, 0);
+    audio.tone(660, 0.05, "square", 0.08, 0.08);
+    audio.tone(990, 0.06, "square", 0.07, 0.16);
+  }
+  function scheduleUfoBeep() {
+    clearTimeout(ufoBeepTimer);
+    ufoBeepTimer = setTimeout(function () {
+      if (getState() === STATE.WALKING && !isResting() && Math.random() < 0.5) sfxUfoBeep();
+      scheduleUfoBeep();
+    }, 8000 + Math.random() * 12000);
+  }
+  function stopUfoBeep() {
+    clearTimeout(ufoBeepTimer);
+  }
+
   // ---- #40: se a sessão atravessar de manhã pra tarde (etc.), um
   // comentário extra, além do que já diz ao sair ----
   function schedulePeriodCheck() {
@@ -435,6 +484,8 @@ export function createAmbientFx(deps) {
     clearTimeout(slimeDripTimer);
     clearTimeout(cactoFlowerTimer);
     clearTimeout(cactoSpineTimer);
+    clearTimeout(ufoBeamTimer);
+    clearTimeout(ufoBeepTimer);
   }
 
   return {
@@ -457,6 +508,10 @@ export function createAmbientFx(deps) {
     stopCactoFlower: stopCactoFlower,
     scheduleCactoSpine: scheduleCactoSpine,
     stopCactoSpine: stopCactoSpine,
+    scheduleUfoBeam: scheduleUfoBeam,
+    stopUfoBeam: stopUfoBeam,
+    scheduleUfoBeep: scheduleUfoBeep,
+    stopUfoBeep: stopUfoBeep,
     stopArmWave: stopArmWave,
     stopMirror: stopMirror,
     stopPeriodCheck: stopPeriodCheck,

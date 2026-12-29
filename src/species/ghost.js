@@ -49,8 +49,9 @@ var GHOST_SVG =
   "</g>" +
   "</svg>";
 
-// Flutua livre (ver canRollAcross/jumpArcHeight/pickGhostFloatTarget
-// mais abaixo): nunca pousa de fato num elemento-alvo, então
+// Flutua livre (ver canRollAcross/jumpArcHeight/pickFreeFloatTarget em
+// mascot.js, compartilhado com ufo): nunca pousa de fato num
+// elemento-alvo, então
 // feetRatio aqui só importa pro único momento em que ele fica em
 // cima de um ponto fixo de verdade — parado junto da âncora, bem
 // antes de "ir pra casa" (ver startPipeHome). O desenho (10×12,

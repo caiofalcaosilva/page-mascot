@@ -111,8 +111,9 @@ momento.
 | `baby-dino` | Filhote de dino de perfil, com cauda fina que balança com atraso (tipo pêndulo) ao andar, e volta a balançar sozinha, devagar, quando parado. Caminha com um pulinho mais pronunciado que o clássico, e cruza qualquer lacuna entre elementos com 2-3 pulinhos pequenos e de altura igual (não um arco único, nem o quique decrescente do `circle`). De vez em quando solta um chilro/rugido fofo, sem motivo aparente — o maxilar articulado (uma "ponte levadiça", com dobradiça fixa no queixo) escancara de verdade nesse momento. Bem mais raro (a cada poucos minutos), também espirra: a cabeça recua de leve e "explode" pra frente rápido, com um som curtinho — puro charme, sem função nenhuma. É "carente": acompanha o cursor de mais perto que as outras espécies, de vez em quando mira a patrulha perto de onde o cursor está, e fica triste se ninguém mexer o mouse por um tempo — volta ao normal sozinho assim que o cursor se move de novo. |
 | `slime` | Blob de geleia que anda feito lagarta: a cada trecho, estica o corpo pra frente sem se mover de verdade (fase "reach"), e só depois puxa a posição até alcançar o esticão, encolhendo de volta ao normal (fase "pull") — olhos e boca ficam sempre do mesmo tamanho, só a posição acompanha o mouse normalmente, nunca deformam com o esticão. Entre elementos próximos e no mesmo nível, escorrega sobre a lacuna em vez de pular pelo ar; só faz o arco aéreo comum quando a lacuna é grande demais. Cutucado, se achata bastante num "splat" exagerado antes de voltar à forma normal. De vez em quando, sozinho, pinga uma gotinha que escorrega pela base e some. |
 | `cacto` | Saguaro enraizado: anda num "pulinho enraizado" — se agacha no lugar (sem avançar nada) e só então salta pra frente num arco baixo, esticando de volta à forma normal exatamente ao pousar, sempre em pé, nunca se inclina/desliza. Os dois braços assimétricos (um mais alto e fino, outro mais baixo e largo) balançam sozinhos, fora de sincronia, além do aceno genérico de saudação que toda espécie já tem. Lacunas grandes usam o arco aéreo comum, igual o clássico. De vez em quando, sozinho, brota uma florzinha no topo que desabrocha e murcha depois de alguns segundos, e também solta um espinho ocasional que cai e some. |
+| `ufo` | Disco voador que flutua livre pela tela — mesma arquitetura do `ghost` (ignora os elementos-alvo por completo, vaga por qualquer ponto do viewport visível com um leve balanço vertical contínuo, continua voltando pro gatilho de vez em quando, e ao ser solto depois de arrastado continua flutuando livre a partir dali). A franja de luzes na base da borda pisca sozinha em rodízio contínuo, tipo pista de pouso. De vez em quando, sozinho, solta um feixe de luz cônico por baixo que some em instantes (tipo abdução, só charme) e também emite um bipe/zumbido sci-fi curto, sem motivo aparente. |
 
-Cada espécie também tem sua própria trilha de fundo, timbre (onda do oscilador) e efeitos sonoros (passo, pulo, pouso, emergir, ser pego) — por exemplo `square` é staccato e grave (onda quadrada), `circle` soa num arpejo maior animado (onda triangular), `ghost` é lento e em tom menor (onda senoidal, sem som de passo/pouso — ele flutua, nunca pisa), `magnetic` zune elétrico (onda dente-de-serra), `robot` bipa em staccato mecânico (onda quadrada rápida), `baby-dino` soa pentatônico e fofo (onda triangular aguda), `slime` soa num glissando líquido e arrastado (onda senoidal) e `cacto` soa num xilofone seco e espaçado, bem desértico (onda triangular, percussiva). Tudo sintetizado na hora, sem nenhum arquivo de áudio — ver `musicNotes` na tabela de opções pra sobrescrever só a melodia.
+Cada espécie também tem sua própria trilha de fundo, timbre (onda do oscilador) e efeitos sonoros (passo, pulo, pouso, emergir, ser pego) — por exemplo `square` é staccato e grave (onda quadrada), `circle` soa num arpejo maior animado (onda triangular), `ghost` é lento e em tom menor (onda senoidal, sem som de passo/pouso — ele flutua, nunca pisa), `magnetic` zune elétrico (onda dente-de-serra), `robot` bipa em staccato mecânico (onda quadrada rápida), `baby-dino` soa pentatônico e fofo (onda triangular aguda), `slime` soa num glissando líquido e arrastado (onda senoidal), `cacto` soa num xilofone seco e espaçado, bem desértico (onda triangular, percussiva) e `ufo` soa num bipe sci-fi agudo sobre um zumbido grave contínuo (onda quadrada, sem som de passo/pouso — ele flutua, nunca pisa). Tudo sintetizado na hora, sem nenhum arquivo de áudio — ver `musicNotes` na tabela de opções pra sobrescrever só a melodia.
 
 Todo o áudio (trilha e efeitos) passa por um único `GainNode` central: `setVolume()` ajusta esse ganho em tempo real, sem recriar a instância, e emergir/esconder faz um fade suave (~350-400ms) nesse mesmo node em vez de ligar/desligar o som na marra. Depois de ficar emergido/visível sem parar por muito tempo (~4 minutos), a trilha de fundo ganha uma variação rítmica bem sutil — um leve desvio de tempo (offbeat) e, de vez em quando, uma notinha extra — como se ele estivesse "craqueado"/relaxado de tanto tempo acordado; some de novo assim que ele é escondido e emerge de novo. E se ele levar uma rajada de 8+ pokes/cliques bem rápidos num intervalo de uns 5 segundos, solta um efeito curto de "batida de coração" (dois tons graves, "dum-dum"), uma reação de cansaço/emoção bem-humorada.
 
@@ -193,21 +194,25 @@ terminar de remontar as peças).
   (perdendo energia a cada batida, com um som de impacto cujo volume já
   reflete a força real da colisão e cujo **timbre varia por espécie** — seco
   e quadrado em `square`/`robot`, "boing" elástico em `circle`, etéreo e grave
-  em `ghost`) até cair no chão e se arrastar um pouco, parando tonto (💫,
-  balão, volta a andar sozinho pouco depois) ou, se a pancada foi forte
-  o bastante, desmaiado (apaga por mais tempo antes de acordar). A pose de
-  tontura/desmaio também tem uma variação própria pra `square` (achata num
-  squash-and-stretch, sem "lado" certo pra tombar), `circle` (rola
-  descontrolado de lado, depois fica deitada/achatada) e `ghost` (nunca tomba
-  de verdade — afunda balançando e fica ainda mais translúcida); as demais
-  espécies usam a pose genérica (giro simples do tronco). O "peso" do voo
-  também varia um pouco por espécie — `robot` (metálico) cai mais rápido e
-  ricocheteia menos (perde mais energia por batida) que a média, `cacto`
-  (tronco denso) cai um pouco mais rápido também, mas nada tão extremo quanto
-  o robô, enquanto `square`/`circle`/`baby-dino`/`slime` (mais leves) caem um
-  pouco mais devagar — e
-  combina (multiplicando) com a opção `throwIntensity`, que ajusta a
-  intensidade geral dessa física pra toda a instância. A espécie `magnetic`
+  em `ghost`, zap sci-fi em `ufo`) até cair no chão e se arrastar um pouco,
+  parando tonto (💫, balão, volta a andar sozinho pouco depois) ou, se a
+  pancada foi forte o bastante, desmaiado (apaga por mais tempo antes de
+  acordar). A pose de tontura/desmaio também tem uma variação própria pra
+  `square` (achata num squash-and-stretch, sem "lado" certo pra tombar),
+  `circle` (rola descontrolado de lado, depois fica deitada/achatada) e
+  `ghost` (nunca tomba de verdade — afunda balançando e fica ainda mais
+  translúcida); as demais espécies usam a pose genérica (giro simples do
+  tronco). O "peso" do voo também varia um pouco por espécie — `robot`
+  (metálico) cai mais rápido e ricocheteia menos (perde mais energia por
+  batida) que a média, `cacto` (tronco denso) cai um pouco mais rápido
+  também, mas nada tão extremo quanto o robô, enquanto
+  `square`/`circle`/`baby-dino`/`slime` (mais leves) caem um pouco mais
+  devagar — e combina (multiplicando) com a opção `throwIntensity`, que
+  ajusta a intensidade geral dessa física pra toda a instância. `ghost` e
+  `ufo` ficam de fora desse "peso" por completo: flutuam livres, então na
+  física de arremesso só desaceleram no ar por resistência até parar,
+  ricocheteando nas bordas da área visível sem nunca tocar o chão nem
+  desmaiar de verdade — no máximo ficam tontas/assustadas. A espécie `magnetic`
   tem sua própria física nesse cenário: se bater forte o bastante numa
   parede em pleno arremesso, se desmonta em pedaços (evento
   `pagemascot:scatter`), cada um caindo e quicando por conta própria até

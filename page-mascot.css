@@ -164,6 +164,42 @@
   0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
   100% { transform: translateY(140px) rotate(140deg); opacity: 0; }
 }
+/* ufo: franja de luzes alternadas na borda (ver UFO_SVG em
+   src/species/ufo.js) pisca em rodízio contínuo, tipo "chasing
+   lights" de pista de pouso — cor fixa (não segue --pm-color, pra
+   sempre ler como lâmpada acesa, não como parte recolorível do
+   casco). Cada luz usa o mesmo keyframe com um atraso diferente,
+   criando o efeito de sequência correndo da esquerda pra direita. */
+.pm-ufo-light { fill: #ffe66d; }
+@keyframes pm-ufo-light-blink {
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 1; }
+}
+.pm-ufo-light-1 { animation: pm-ufo-light-blink 1s linear infinite; animation-delay: 0s; }
+.pm-ufo-light-2 { animation: pm-ufo-light-blink 1s linear infinite; animation-delay: 0.2s; }
+.pm-ufo-light-3 { animation: pm-ufo-light-blink 1s linear infinite; animation-delay: 0.4s; }
+.pm-ufo-light-4 { animation: pm-ufo-light-blink 1s linear infinite; animation-delay: 0.6s; }
+.pm-ufo-light-5 { animation: pm-ufo-light-blink 1s linear infinite; animation-delay: 0.8s; }
+/* ufo: feixe de luz cônico ocasional (tipo abdução) que desce da base
+   do casco e some — puro charme visual (ver spawnUfoBeam em
+   ambient-fx.js), nunca filho de .pm-mascot (vive solto no body,
+   igual .pm-cacto-spine acima). */
+.pm-ufo-beam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: linear-gradient(to bottom, rgba(180, 255, 210, 0.55), rgba(180, 255, 210, 0));
+  clip-path: polygon(35% 0%, 65% 0%, 100% 100%, 0% 100%);
+  pointer-events: none;
+  z-index: 1;
+  animation: pm-ufo-beam-pulse 1.8s ease-in-out forwards;
+}
+@keyframes pm-ufo-beam-pulse {
+  0%   { opacity: 0; transform: scaleY(0.3); }
+  20%  { opacity: 1; transform: scaleY(1); }
+  80%  { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1.1); }
+}
 /* circle: marca de pneu sutil deixada periodicamente na borda em que
    está rolando (ver spawnTireMark em effects.js, chamada de
    circleAdvance em species-movement.js) — não é filha de .pm-mascot

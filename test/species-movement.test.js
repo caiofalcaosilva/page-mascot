@@ -79,9 +79,24 @@ test("advance (ghost): soma um balanço senoidal em Y acima/abaixo da borda, nun
   var deps = makeDeps({ species: "ghost", pos: pos, getEdgeY: function () { return 500; }, getSize: function () { return 44; } });
   var m = createSpeciesMovement(deps);
   m.advance(10, 10, 0.1);
-  // ghostBobPhase acumulado = 0.1 -> y = 500 + sin(0.1*2.2)*44*0.12
+  // floatBobPhase acumulado = 0.1 -> y = 500 + sin(0.1*2.2)*44*0.12
   var expectedY = 500 + Math.sin(0.1 * 2.2) * 44 * 0.12;
   assert.ok(Math.abs(pos.y - expectedY) < 1e-9);
+});
+
+test("advance (ufo): compartilha o mesmo floatAdvance do ghost (flutua livre, mesmo balanço senoidal)", () => {
+  var pos = { x: 0, y: 0 };
+  var deps = makeDeps({ species: "ufo", pos: pos, getEdgeY: function () { return 500; }, getSize: function () { return 44; } });
+  var m = createSpeciesMovement(deps);
+  m.advance(10, 10, 0.1);
+  var expectedY = 500 + Math.sin(0.1 * 2.2) * 44 * 0.12;
+  assert.ok(Math.abs(pos.y - expectedY) < 1e-9);
+});
+
+test("canRollAcross (ufo): sempre true, igual ghost — nunca pula de verdade entre elementos, flutua direto", () => {
+  var deps = makeDeps({ species: "ufo" });
+  var m = createSpeciesMovement(deps);
+  assert.equal(m.canRollAcross(0, 0, { x: 9999, y: 9999 }), true);
 });
 
 test("advance (robot): fica parado durante toda a pausa, só dá o passo seco depois dela passar", () => {

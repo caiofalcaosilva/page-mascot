@@ -53,12 +53,12 @@ export function jumpArcHeight(tt, ctx) {
   var speciesDef = ctx.speciesDef;
   var size = ctx.size;
   var amp0 = jumpSmooth ? 12 : 46;
-  // O ghost nunca faz um arco de verdade — mesmo nos poucos caminhos
-  // que ainda usam STATE.JUMPING de verdade (ir pra casa, soltar
-  // depois de arrastado, recuperação de scroll), ele só balança
-  // suavemente pra cima e pra baixo, como se estivesse flutuando o
-  // percurso inteiro.
-  if (species === "ghost") return Math.sin(tt * Math.PI * 4) * size * 0.08;
+  // Espécies que flutuam livre (ghost/ufo) nunca fazem um arco de
+  // verdade — mesmo nos poucos caminhos que ainda usam STATE.JUMPING
+  // de verdade (ir pra casa, soltar depois de arrastado, recuperação
+  // de scroll), elas só balançam suavemente pra cima e pra baixo, como
+  // se estivessem flutuando o percurso inteiro.
+  if (species === "ghost" || species === "ufo") return Math.sin(tt * Math.PI * 4) * size * 0.08;
   // hoppyJump: 3 pulinhos de altura IGUAL (não decrescente) ao longo
   // do mesmo voo — diferente do bouncyJump do circle, que simula uma
   // bola perdendo força a cada quique.
@@ -840,6 +840,10 @@ export function createMascot(triggers, opts) {
           ambientFx.scheduleCactoFlower();
           ambientFx.scheduleCactoSpine();
         }
+        if (species === "ufo") {
+          ambientFx.scheduleUfoBeam();
+          ambientFx.scheduleUfoBeep();
+        }
       }
       ambientFx.scheduleBlink();
       if (species === "robot") {
@@ -931,12 +935,13 @@ export function createMascot(triggers, opts) {
       }
       return els[Math.floor(Math.random() * els.length)];
     }
-    // O ghost ignora elementos-alvo por completo — flutua pra qualquer
-    // ponto dentro do viewport visível agora (sem depender de scroll).
-    // minX/maxX passam por clampX (que já assume ausência de scroll
-    // horizontal, a mesma convenção usada no resto do arquivo); minY/maxY
-    // usam scrollY diretamente, já que rolagem vertical é o caso comum.
-    function pickGhostFloatTarget() {
+    // Espécies que flutuam livre (ghost/ufo) ignoram elementos-alvo por
+    // completo — flutuam pra qualquer ponto dentro do viewport visível
+    // agora (sem depender de scroll). minX/maxX passam por clampX (que
+    // já assume ausência de scroll horizontal, a mesma convenção usada
+    // no resto do arquivo); minY/maxY usam scrollY diretamente, já que
+    // rolagem vertical é o caso comum.
+    function pickFreeFloatTarget() {
       standingEl = null;
       var margin = size * 0.6;
       var minX = clampX(margin);
@@ -980,7 +985,7 @@ export function createMascot(triggers, opts) {
       return pickWaypointInEdge();
     }
     function pickJumpTarget() {
-      if (species === "ghost") return pickGhostFloatTarget();
+      if (species === "ghost" || species === "ufo") return pickFreeFloatTarget();
       if (species === "magnetic" && Math.random() < 0.6) {
         var magTarget = pickMagneticTarget();
         if (magTarget) return magTarget;
@@ -1008,7 +1013,7 @@ export function createMascot(triggers, opts) {
     // pro ponto mais próximo de onde foi largado) e na correção de
     // scroll (voltar pra área visível mais próxima, não qualquer uma).
     function pickNearestTarget() {
-      if (species === "ghost") return pickGhostFloatTarget();
+      if (species === "ghost" || species === "ufo") return pickFreeFloatTarget();
       var els = candidates();
       if (!els.length) {
         standingEl = null;
@@ -1242,10 +1247,10 @@ export function createMascot(triggers, opts) {
         // calculam pos.y em função do tempo decorrido, não da distância
         // restante (o pulinho do "bounce" do square, por exemplo), então
         // podiam parar no meio de um salto, uns pixels acima do chão
-        // certo. O ghost fica de fora de propósito: ele continua
-        // boiando mesmo parado (ver ghostAdvance).
+        // certo. ghost/ufo ficam de fora de propósito: continuam
+        // boiando mesmo parado (ver floatAdvance).
         pos.x = target.x;
-        if (species !== "ghost") pos.y = edge.y;
+        if (species !== "ghost" && species !== "ufo") pos.y = edge.y;
         applyPos();
         mascot.classList.remove("pm-walking");
         // Só limpa o esticão do "slide" aqui — a rotação do tombo
@@ -1270,8 +1275,8 @@ export function createMascot(triggers, opts) {
           return;
         }
         // #2: tropeço aleatório, só charme — recupera sozinho. Não faz
-        // sentido pro ghost, que flutua livre e nunca toca o chão.
-        if (!resting && species !== "ghost" && Math.random() < 0.08) playStumble(true);
+        // sentido pra ghost/ufo, que flutuam livre e nunca tocam o chão.
+        if (!resting && species !== "ghost" && species !== "ufo" && Math.random() < 0.08) playStumble(true);
         patrolTimer = setTimeout(function () {
           if (state !== STATE.WALKING || resting) return;
           patrolCount++;
@@ -1455,9 +1460,9 @@ export function createMascot(triggers, opts) {
     // ---- #peso-por-espécie: "peso" sutil do arremesso, por espécie
     // (speciesDef.throwWeight — ver robot/square/circle/baby-dino.js;
     // 1 quando a espécie não define nada, ex. classic/magnetic). O
-    // ghost nunca usa THROW_GRAVITY (flutua, sem gravidade — ver
-    // throwStepGhost/THROW_GHOST_DRAG), então não precisa (nem deve)
-    // de um throwWeight: fica de fora de propósito. Combina-se por
+    // ghost/ufo nunca usam THROW_GRAVITY (flutuam, sem gravidade — ver
+    // throwStepFloat/THROW_FLOAT_DRAG), então não precisam (nem devem)
+    // de um throwWeight: ficam de fora de propósito. Combina-se por
     // MULTIPLICAÇÃO com throwIntensity (opção pública, #4) — nunca a
     // substitui: um robô (mais pesado) sob throwIntensity:0.5 ainda
     // cai mais rápido que um square (mais leve) sob o mesmo
@@ -1473,12 +1478,12 @@ export function createMascot(triggers, opts) {
     var THROW_SPIN_RATE = 0.6; // grau de giro no ar por px percorrido na horizontal
     var THROW_SLIDE_FRICTION = 2000; // px/s² — freia o arrasto no chão
     var THROW_SLIDE_STOP_SPEED = 15; // px/s — abaixo disso, considera parado de vez
-    // Ghost não tem física de chão (flutua livre, atravessa tudo,
-    // nunca toca o chão — mesma razão de já ser excluído do tropeço
-    // aleatório e da espiada de borda em outro lugar deste arquivo).
-    // Arremessá-lo não faz ele "cair": sem gravidade, só resistência
-    // do ar freando até parar, flutuando onde for que pare.
-    var THROW_GHOST_DRAG = 1400; // px/s² — resistência do ar
+    // ghost/ufo não têm física de chão (flutuam livre, atravessam
+    // tudo, nunca tocam o chão — mesma razão de já serem excluídos do
+    // tropeço aleatório e da espiada de borda em outro lugar deste
+    // arquivo). Arremessá-los não os faz "cair": sem gravidade, só
+    // resistência do ar freando até parar, flutuando onde for que parem.
+    var THROW_FLOAT_DRAG = 1400; // px/s² — resistência do ar
 
     // ---- #som-de-impacto-por-espécie: o volume/tom já escalava com a
     // força real da colisão (floorIntensity/bounceIntensity, 0.2-1,
@@ -1503,6 +1508,14 @@ export function createMascot(triggers, opts) {
         audio.tone(baseFreq * 0.55 - intensity * 15, dur + 0.09, "sine", vol * 0.85, 0);
         return;
       }
+      if (species === "ufo") {
+        // Zap sci-fi: dois tons curtos em sequência (onda quadrada,
+        // bem agudos) — soa mais como um disco voador "levando um
+        // choque" ao ricochetear do que um impacto físico comum.
+        audio.tone(baseFreq * 1.8 - intensity * 60, dur * 0.6, "square", vol, 0);
+        audio.tone(baseFreq * 1.2 - intensity * 40, dur * 0.6, "square", vol * 0.8, dur * 0.5);
+        return;
+      }
       if (species === "magnetic") {
         // Zune elétrico, igual o resto do timbre dessa espécie (ver
         // SOUND.wave em species/magnetic.js).
@@ -1524,10 +1537,10 @@ export function createMascot(triggers, opts) {
     // resumeLoopIfNeeded pra retomar a função certa se a aba ficar em
     // segundo plano no meio do arremesso.
     var throwOnGround = false;
-    // Enquanto true, o arremesso em andamento é o do ghost (sem
-    // gravidade/chão) — usado por resumeLoopIfNeeded pra retomar o
-    // rAF certo.
-    var throwIsGhost = false;
+    // Enquanto true, o arremesso em andamento é de uma espécie que
+    // flutua livre (ghost/ufo — sem gravidade/chão) — usado por
+    // resumeLoopIfNeeded pra retomar o rAF certo.
+    var throwIsFloating = false;
     // Decidido no instante do impacto com o chão: se vai desmaiar,
     // continua rolando durante o arrasto (ver throwSlideStep) em vez
     // de endireitar, pra desmaiar na posição em que realmente parou.
@@ -1946,7 +1959,7 @@ export function createMascot(triggers, opts) {
       clearTimeout(patrolTimer);
       throwRecovering = false;
       throwOnGround = false;
-      throwIsGhost = false;
+      throwIsFloating = false;
       throwWillFaint = false;
       mascotSvg.style.transition = "";
       mascotSvg.style.transform = "";
@@ -1970,7 +1983,7 @@ export function createMascot(triggers, opts) {
       throwSpinDeg = 0;
       throwOnGround = false;
       throwTrailFrame = 0;
-      throwIsGhost = species === "ghost";
+      throwIsFloating = species === "ghost" || species === "ufo";
       throwLastTs = performance.now();
       state = STATE.THROWN;
       setClasses("pm-out pm-thrown");
@@ -1988,20 +2001,20 @@ export function createMascot(triggers, opts) {
       // THROW_MIN_SPEED em input.js — não um arrasto solto suave) ----
       stats.throws++;
       checkAchievements();
-      rafId = scheduleFrame(throwIsGhost ? throwStepGhost : throwStep);
+      rafId = scheduleFrame(throwIsFloating ? throwStepFloat : throwStep);
     }
-    // Ghost: sem gravidade, só desacelera no ar por resistência até
-    // parar — ricocheteia nas 4 bordas da área visível (igual ele já
-    // flutua livre só dentro da viewport), mas nunca "cai": a reação
-    // de tontura/desmaio acontece flutuando, onde quer que ele tenha
+    // ghost/ufo: sem gravidade, só desaceleram no ar por resistência até
+    // parar — ricocheteiam nas 4 bordas da área visível (igual já
+    // flutuam livre só dentro da viewport), mas nunca "caem": a reação
+    // de tontura/desmaio acontece flutuando, onde quer que tenham
     // parado, nunca no chão.
-    function throwStepGhost(ts) {
+    function throwStepFloat(ts) {
       if (state !== STATE.THROWN) return;
       var dt = Math.min((ts - throwLastTs) / 1000, 0.032);
       throwLastTs = ts;
       var speed = Math.hypot(throwVX, throwVY);
       if (speed > 0) {
-        var dragFactor = Math.max(0, 1 - (THROW_GHOST_DRAG * dt) / speed);
+        var dragFactor = Math.max(0, 1 - (THROW_FLOAT_DRAG * dt) / speed);
         throwVX *= dragFactor;
         throwVY *= dragFactor;
       }
@@ -2046,12 +2059,13 @@ export function createMascot(triggers, opts) {
 
       if (Math.hypot(throwVX, throwVY) < THROW_SLIDE_STOP_SPEED) {
         standingEl = null;
-        // Ghost nunca desmaia — já morreu antes, não faz sentido ele
-        // "apagar" de novo. No máximo fica tonto/assustado.
+        // Espécies que flutuam livre nunca desmaiam de verdade (o
+        // ghost já "morreu" antes, e um disco voador nunca toca o
+        // chão pra desmaiar nele) — no máximo ficam tontas/assustadas.
         playThrowImpactReaction(false);
         return;
       }
-      rafId = scheduleFrame(throwStepGhost);
+      rafId = scheduleFrame(throwStepFloat);
     }
     // Voo físico: gravidade de verdade, ricocheteando nas paredes
     // esquerda/direita/teto da área visível (perdendo energia a cada
@@ -2364,9 +2378,9 @@ export function createMascot(triggers, opts) {
     function scheduleEdgePeek() {
       clearTimeout(edgePeekTimer);
       edgePeekTimer = setTimeout(function () {
-        // Medo de altura não faz sentido pro ghost: ele flutua livre,
-        // nunca está "em cima" de um elemento com uma borda de verdade.
-        if (state === STATE.WALKING && !resting && species !== "ghost") startEdgePeek();
+        // Medo de altura não faz sentido pra ghost/ufo: flutuam livre,
+        // nunca estão "em cima" de um elemento com uma borda de verdade.
+        if (state === STATE.WALKING && !resting && species !== "ghost" && species !== "ufo") startEdgePeek();
         scheduleEdgePeek();
       }, 15000 + Math.random() * 18000);
     }
@@ -2387,7 +2401,7 @@ export function createMascot(triggers, opts) {
       var dist = Math.abs(dx);
       if (dist < 3) {
         pos.x = edgeX;
-        if (species !== "ghost") pos.y = edge.y;
+        if (species !== "ghost" && species !== "ufo") pos.y = edge.y;
         applyPos();
         mascot.classList.remove("pm-walking");
         clearSpeciesVisual();
@@ -2659,7 +2673,7 @@ export function createMascot(triggers, opts) {
         // comum, que continua contando sozinho mesmo em segundo plano.
         if (!throwRecovering) {
           throwLastTs = performance.now();
-          rafId = scheduleFrame(throwIsGhost ? throwStepGhost : throwOnGround ? throwSlideStep : throwStep);
+          rafId = scheduleFrame(throwIsFloating ? throwStepFloat : throwOnGround ? throwSlideStep : throwStep);
         }
       } else if (state === STATE.RETURNING) {
         if (mascot.classList.contains("pm-pipe")) {
@@ -2687,6 +2701,8 @@ export function createMascot(triggers, opts) {
       ambientFx.stopSlimeDrip();
       ambientFx.stopCactoFlower();
       ambientFx.stopCactoSpine();
+      ambientFx.stopUfoBeam();
+      ambientFx.stopUfoBeep();
     }
     function resumeAmbientTimersIfNeeded() {
       if (dormant || state !== STATE.WALKING) return;
@@ -2702,6 +2718,10 @@ export function createMascot(triggers, opts) {
       if (species === "cacto") {
         ambientFx.scheduleCactoFlower();
         ambientFx.scheduleCactoSpine();
+      }
+      if (species === "ufo") {
+        ambientFx.scheduleUfoBeam();
+        ambientFx.scheduleUfoBeep();
       }
     }
     // ---- #26-viewport: pausa/retomada COMPLETA — vai além do

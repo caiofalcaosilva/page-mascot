@@ -7,6 +7,7 @@ import { robot } from "./robot.js";
 import { babyDino } from "./baby-dino.js";
 import { slime } from "./slime.js";
 import { cacto } from "./cacto.js";
+import { ufo } from "./ufo.js";
 
 // feetRatio: fração da altura da caixa (de cima pra baixo) onde fica a
 // "linha dos pés" de cada espécie — usada no lugar do 38/44 fixo do
@@ -24,4 +25,5 @@ export var SPECIES = {
   "baby-dino": babyDino,
   slime: slime,
   cacto: cacto,
+  ufo: ufo,
 };
