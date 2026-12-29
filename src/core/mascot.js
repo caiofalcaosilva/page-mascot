@@ -1422,6 +1422,13 @@ export function createMascot(triggers, opts) {
           throwRecovering = false;
           state = STATE.WALKING;
           mascot.classList.remove("pm-fainted");
+          // O giro em que ele desmaiou (rolou até parar, ver
+          // throwSlideStep) fica em mascotSvg.style.transform — sem
+          // isso ele acordava e seguia andando pra sempre tombado de
+          // lado, porque só a espécie square limpa esse transform
+          // sozinha (squareClearVisual, dentro de startJumpTo).
+          mascotSvg.style.transition = "";
+          mascotSvg.style.transform = "";
           bubble.show(randomFrom(dict.fainted), 2200);
           setMouth("neutral");
           if (resting) return;
@@ -1436,6 +1443,10 @@ export function createMascot(triggers, opts) {
           throwRecovering = false;
           state = STATE.WALKING;
           mascot.classList.remove("pm-dizzy");
+          // Mesmo cuidado do desmaio: garante que nenhum giro residual
+          // sobreviva à tontura, não importa a espécie.
+          mascotSvg.style.transition = "";
+          mascotSvg.style.transform = "";
           if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
           if (resting) return;
           startJumpTo(pickNearestTarget());
