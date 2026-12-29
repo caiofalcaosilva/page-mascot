@@ -412,6 +412,18 @@ export function createMascot(triggers, opts) {
     // gatilhos acumularia timers demais.
     var dormant = REGISTRY.length >= maxInstances;
 
+    // ---- #26-viewport: dois motivos independentes pra "zerar timers
+    // por completo" — aba em segundo plano (document.hidden) e, agora,
+    // o elemento-alvo ter saído da área visível da tela atual por
+    // scroll (ver IntersectionObserver em page-events.js). Dois
+    // booleans simples em vez de um estado só, porque os dois motivos
+    // têm ciclos de vida independentes e só devem compor por "OU" pra
+    // pausar e por "NEM um nem outro" pra retomar — ver
+    // pauseAllActivity/resumeAllActivityIfNeeded/updatePauseState
+    // logo abaixo. ----
+    var tabHidden = document.hidden;
+    var offViewport = false;
+
     var rafId = null;
     function getRafId() {
       return rafId;
@@ -603,9 +615,10 @@ export function createMascot(triggers, opts) {
       },
     });
     // ---- #15: passinhos, só enquanto andando de verdade ----
-    footstepTimer = setInterval(function () {
+    function footstepTick() {
       if (mascot.classList.contains("pm-walking") && !resting) audio.sfxStep();
-    }, 300);
+    }
+    footstepTimer = setInterval(footstepTick, 300);
 
     function rectPage(el) {
       var r = el.getBoundingClientRect();
@@ -2278,6 +2291,7 @@ export function createMascot(triggers, opts) {
       isNearMascot: isNearMascot,
       setMouth: setMouth,
       debugEnabled: debugEnabled,
+      onViewportVisibilityChange: onViewportVisibilityChange,
     });
 
     // ---- #tour: modo "tour guiado" sob demanda (ver startTour() na
@@ -2667,14 +2681,68 @@ export function createMascot(triggers, opts) {
       if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
       if (species === "magnetic") ambientFx.scheduleMagneticDust();
     }
-    function onVisibilityChange() {
-      if (document.hidden) {
-        cancelFrame(rafId);
-        pauseAmbientTimers();
+    // ---- #26-viewport: pausa/retomada COMPLETA — vai além do
+    // pauseAmbientTimers/resumeAmbientTimersIfNeeded acima (que só
+    // cobre os timers "de enfeite"). Chama também o pause()/resume()
+    // de cada módulo que ganhou o par nesta leva (idle/mood/proximity/
+    // tour/bubble/audio) e os três setInterval que moram aqui mesmo em
+    // mascot.js (footstep/greet/tag) — nenhum deles checava
+    // visibilidade antes. ----
+    function pauseAllActivity() {
+      cancelFrame(rafId);
+      pauseAmbientTimers();
+      idle.pause();
+      mood.pause();
+      proximity.pause();
+      tour.pause();
+      bubble.pause();
+      audio.pause();
+      clearInterval(footstepTimer);
+      footstepTimer = null;
+      clearInterval(greetCheckTimer);
+      greetCheckTimer = null;
+      clearInterval(tagCheckTimer);
+      tagCheckTimer = null;
+    }
+    function resumeAllActivityIfNeeded() {
+      // só retoma de verdade quando NENHUM dos dois motivos de pausa
+      // ainda vale — ver tabHidden/offViewport acima.
+      if (tabHidden || offViewport) return;
+      resumeLoopIfNeeded();
+      resumeAmbientTimersIfNeeded();
+      idle.resume();
+      mood.resume();
+      proximity.resume();
+      tour.resume();
+      bubble.resume();
+      audio.resume();
+      if (!footstepTimer) footstepTimer = setInterval(footstepTick, 300);
+      if (!greetCheckTimer) greetCheckTimer = setInterval(greetCheckTick, 1500);
+      if (!tagCheckTimer) tagCheckTimer = setInterval(tagCheckTick, 350);
+    }
+    // ---- um boolean virou true (pausa) ou os dois viraram false
+    // (retoma) — chamada pelos dois gatilhos (onVisibilityChange logo
+    // abaixo e onViewportVisibilityChange, vindo do IntersectionObserver
+    // de page-events.js) depois de cada um atualizar sua própria
+    // variável. Idempotente o bastante pra ser chamada mais de uma vez
+    // seguida com o mesmo resultado (clearTimeout/clearInterval em algo
+    // já nulo, ou audioCtx.suspend() já suspenso, não fazem nada). ----
+    function updatePauseState() {
+      if (tabHidden || offViewport) {
+        pauseAllActivity();
       } else {
-        resumeLoopIfNeeded();
-        resumeAmbientTimersIfNeeded();
+        resumeAllActivityIfNeeded();
       }
+    }
+    function onVisibilityChange() {
+      tabHidden = document.hidden;
+      updatePauseState();
+    }
+    function onViewportVisibilityChange(visible) {
+      var next = !visible;
+      if (next === offViewport) return;
+      offViewport = next;
+      updatePauseState();
     }
     document.addEventListener("visibilitychange", onVisibilityChange);
 
@@ -2785,7 +2853,7 @@ export function createMascot(triggers, opts) {
       removalObserver.observe(document.body, { childList: true, subtree: true });
     }
 
-    greetCheckTimer = setInterval(function () {
+    function greetCheckTick() {
       if (state !== STATE.WALKING || resting) return;
       var now = performance.now();
       if (now < greetCooldownUntil) return;
@@ -2813,7 +2881,8 @@ export function createMascot(triggers, opts) {
           break;
         }
       }
-    }, 1500);
+    }
+    greetCheckTimer = setInterval(greetCheckTick, 1500);
 
     // ---- #pega-pega: duas instâncias (de qualquer espécie) que
     // passam muito perto uma da outra ENQUANTO AMBAS estão de fato
@@ -2832,7 +2901,7 @@ export function createMascot(triggers, opts) {
     // dele) e as frases de "scared" (já usadas pelo modo arisco) em vez
     // de criar reação/textos exclusivos pra mais esse encontro casual. ----
     var tagCooldownUntil = 0;
-    var tagCheckTimer = setInterval(function () {
+    function tagCheckTick() {
       if (state !== STATE.WALKING || resting || dormant) return;
       if (!selfHandle.isMoving()) return;
       var now = performance.now();
@@ -2850,7 +2919,8 @@ export function createMascot(triggers, opts) {
           break;
         }
       }
-    }, 350);
+    }
+    var tagCheckTimer = setInterval(tagCheckTick, 350);
 
     // ---- #seleção: reage ao ATO de selecionar um trecho relevante de
     // texto na página — NUNCA ao conteúdo (só o COMPRIMENTO da seleção

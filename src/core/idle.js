@@ -64,6 +64,12 @@ export function createIdleBehaviors(deps) {
   var zzzEl = null;
   var restingPending = false;
   var restingWatchdog = null;
+  // ---- pausa/retomada completa (ver #26-viewport em mascot.js): com
+  // idlePaused true, schedulePeek() não reagenda a próxima espiada —
+  // sem isso, endPeek() (chamado pelo fim da própria animação CSS,
+  // que não é um timer JS e por isso não para sozinho ao pausar)
+  // reagendaria o ciclo de volta sozinho, por fora do pause().
+  var idlePaused = false;
   // Baby-dino fica "triste" se ficar tempo demais sem nenhum
   // movimento de mouse.
   var dinoNeglected = false;
@@ -98,6 +104,7 @@ export function createIdleBehaviors(deps) {
     );
   }
   function schedulePeek() {
+    if (idlePaused) return;
     clearTimeout(peekTimer);
     peekTimer = setTimeout(function () {
       if (getState() !== STATE.HIDDEN) return;
@@ -213,13 +220,14 @@ export function createIdleBehaviors(deps) {
     eyesGroups[1].style.transform = "translate(" + ex + "px," + ey + "px)";
     idleLookTimerB = setTimeout(idleLookStepB, 900 + Math.random() * 1400);
   }
-  idleCheckInterval = setInterval(function () {
+  function idleCheckTick() {
     if (!eyeTrackEligible()) {
       if (idleLookActive) stopIdleLook();
       return;
     }
     if (!idleLookActive && performance.now() - getLastMouseMove() > 700) startIdleLook();
-  }, 400);
+  }
+  idleCheckInterval = setInterval(idleCheckTick, 400);
 
   // ---- boceja antes de dormir, ronca baixinho e de vez em quando
   // solta uma "bolha de sonho" curtinha enquanto dorme ----
@@ -319,12 +327,40 @@ export function createIdleBehaviors(deps) {
     mascot.removeEventListener("animationend", endPeek);
     document.removeEventListener("mousemove", onEyeTrackMouseMove);
   }
+  // ---- pausa/retomada completa (ver #26-viewport em mascot.js):
+  // idleCheckInterval (setInterval criado uma vez, pra sempre),
+  // peekLookTimers/idleLookTimer/idleLookTimerB (ciclo de "espiada"/
+  // "olhar à toa") e o timer de soneca/zzz — todos parados de
+  // verdade, cada um recomeçando sua própria janela do zero ao
+  // retomar (mesmo padrão de pauseAmbientTimers em mascot.js).
+  // restingWatchdog fica de fora de propósito: é só uma comparação de
+  // timestamps (custo desprezível) que, corretamente, continua
+  // podendo colocar a instância pra "dormir" sozinha por inatividade
+  // mesmo invisível — reduz atividade ainda mais, não o contrário. ----
+  function pause() {
+    idlePaused = true;
+    clearTimeout(peekTimer);
+    clearPeekLookTimers();
+    clearInterval(idleCheckInterval);
+    idleCheckInterval = null;
+    stopIdleLook();
+    clearTimeout(zzzTimer);
+    zzzTimer = null;
+  }
+  function resume() {
+    idlePaused = false;
+    if (!idleCheckInterval) idleCheckInterval = setInterval(idleCheckTick, 400);
+    if (getState() === STATE.HIDDEN) schedulePeek();
+    if (isResting()) snoreStep();
+  }
 
   return {
     schedulePeek: schedulePeek,
     cancelPeek: cancelPeek,
     stopIdleLook: stopIdleLook,
     wakeFromResting: wakeFromResting,
+    pause: pause,
+    resume: resume,
     destroy: destroy,
   };
 }

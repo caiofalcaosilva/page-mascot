@@ -57,36 +57,37 @@ export function createProximityReactions(deps) {
     setEdge(bestEdge);
     return best;
   }
+  function shyCheckTick() {
+    if (getState() !== STATE.WALKING || isResting()) {
+      shyNearSince = 0;
+      return;
+    }
+    var now = performance.now();
+    if (now < shyCooldownUntil) return;
+    var r = mascot.getBoundingClientRect();
+    var cx = r.left + r.width / 2;
+    var cy = r.top + r.height / 2;
+    var mouse = getMouseXY();
+    var d = Math.hypot(mouse.x - cx, mouse.y - cy);
+    if (d < 70) {
+      if (!shyNearSince) shyNearSince = now;
+      else if (now - shyNearSince > 1200) {
+        shyNearSince = 0;
+        shyCooldownUntil = now + 6000;
+        fleeFromCursor();
+      }
+    } else {
+      shyNearSince = 0;
+    }
+  }
   if (shy) {
-    shyCheckInterval = setInterval(function () {
-      if (getState() !== STATE.WALKING || isResting()) {
-        shyNearSince = 0;
-        return;
-      }
-      var now = performance.now();
-      if (now < shyCooldownUntil) return;
-      var r = mascot.getBoundingClientRect();
-      var cx = r.left + r.width / 2;
-      var cy = r.top + r.height / 2;
-      var mouse = getMouseXY();
-      var d = Math.hypot(mouse.x - cx, mouse.y - cy);
-      if (d < 70) {
-        if (!shyNearSince) shyNearSince = now;
-        else if (now - shyNearSince > 1200) {
-          shyNearSince = 0;
-          shyCooldownUntil = now + 6000;
-          fleeFromCursor();
-        }
-      } else {
-        shyNearSince = 0;
-      }
-    }, 250);
+    shyCheckInterval = setInterval(shyCheckTick, 250);
   }
 
   // ---- #3: "quase caiu" — um sobressalto rápido se o cursor passar
   // perto, sem chegar ao raio do #31 (sempre ativo, independente da
   // opção "shy") ----
-  var nearMissInterval = setInterval(function () {
+  function nearMissTick() {
     if (getState() !== STATE.WALKING || isResting()) return;
     var now = performance.now();
     if (now < nearMissCooldownUntil) return;
@@ -102,7 +103,8 @@ export function createProximityReactions(deps) {
         if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
       }, 400);
     }
-  }, 300);
+  }
+  var nearMissInterval = setInterval(nearMissTick, 300);
 
   // ---- #9: sai do caminho se um drag-and-drop de arquivo passar perto ----
   function onWindowDragOver(e) {
@@ -124,8 +126,25 @@ export function createProximityReactions(deps) {
     clearInterval(nearMissInterval);
     window.removeEventListener("dragover", onWindowDragOver);
   }
+  // ---- pausa/retomada completa (ver #26-viewport em mascot.js): os
+  // dois setInterval são criados uma vez na construção e rodam pra
+  // sempre — aqui param/retomam de verdade, sem perder nenhum estado
+  // (shyNearSince/shyCooldownUntil/nearMissCooldownUntil continuam
+  // intactos; só a batida periódica some enquanto invisível). ----
+  function pause() {
+    clearInterval(shyCheckInterval);
+    shyCheckInterval = null;
+    clearInterval(nearMissInterval);
+    nearMissInterval = null;
+  }
+  function resume() {
+    if (shy && !shyCheckInterval) shyCheckInterval = setInterval(shyCheckTick, 250);
+    if (!nearMissInterval) nearMissInterval = setInterval(nearMissTick, 300);
+  }
 
   return {
+    pause: pause,
+    resume: resume,
     destroy: destroy,
   };
 }

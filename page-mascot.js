@@ -1392,6 +1392,24 @@
       musicPlaying = false;
       clearTimeout(musicTimer);
     }
+    // ---- pausa/retomada completa (ver #26-viewport em mascot.js): além
+    // de parar de reagendar a trilha (musicTimer, que senão continuaria
+    // se re-chamando pra sempre sozinho), suspende o AudioContext em si
+    // — suspend()/resume() nativos pausam o relógio de áudio inteiro,
+    // então qualquer nota já agendada (tone/sweep com stop() programado)
+    // continua exatamente de onde parou ao retomar, sem precisar
+    // recalcular nada aqui. A trilha, por sua vez, recomeça sua própria
+    // janela do zero (mesmo padrão do resto do arquivo), não tenta
+    // retomar no meio da partitura. ----
+    function pause() {
+      clearTimeout(musicTimer);
+      musicTimer = null;
+      if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
+    }
+    function resume() {
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      if (musicPlaying && !musicTimer) scheduleMusic();
+    }
 
     return {
       ensureAudio: ensureAudio,
@@ -1412,6 +1430,8 @@
       fadeIn: fadeIn,
       fadeOut: fadeOut,
       setLongSession: setLongSession,
+      pause: pause,
+      resume: resume,
     };
   }
 
@@ -1438,6 +1458,11 @@
     var bubbleQueueTimer = null;
     var bubbleQueue = [];
     var bubbleBusy = false;
+    // ---- pausa/retomada completa (ver #26-viewport em mascot.js):
+    // guarda só a duração do item atualmente exibido, pra poder
+    // reiniciar sua janela de exibição + avanço de fila do zero ao
+    // retomar, sem perder os itens ainda esperando em bubbleQueue. ----
+    var currentItemMs = 0;
 
     function show(text, autoHideMs) {
       bubbleEl.textContent = text;
@@ -1511,6 +1536,7 @@
       if (bubbleBusy || !bubbleQueue.length) return;
       bubbleBusy = true;
       var item = bubbleQueue.shift();
+      currentItemMs = item.ms;
       show(item.text, item.ms);
       clearTimeout(bubbleQueueTimer);
       bubbleQueueTimer = setTimeout(function () {
@@ -1528,8 +1554,30 @@
       clearTimeout(bubbleTimer);
       clearTimeout(bubbleQueueTimer);
     }
+    // ---- pausa/retomada completa: enquanto invisível, para de avançar
+    // a fila (que senão continuaria tocando sfxBubble/piscando o título
+    // pra ninguém ver) — os itens que ainda não foram mostrados ficam
+    // parados em bubbleQueue, intactos. O item JÁ em exibição (se
+    // houver) congela na tela; ao retomar, sua janela de exibição +
+    // avanço de fila recomeça do zero (currentItemMs), não tenta
+    // calcular quanto tempo já tinha passado. ----
+    function pause() {
+      clearTimeout(bubbleTimer);
+      clearTimeout(bubbleQueueTimer);
+    }
+    function resume() {
+      if (!bubbleBusy) return;
+      bubbleTimer = setTimeout(function () {
+        bubbleEl.classList.remove("pm-visible");
+        if (onHide) onHide();
+      }, currentItemMs);
+      bubbleQueueTimer = setTimeout(function () {
+        bubbleBusy = false;
+        processQueue();
+      }, currentItemMs + 150);
+    }
 
-    return { show: show, hide: hide, queue: queue, choice: choice, destroy: destroy };
+    return { show: show, hide: hide, queue: queue, choice: choice, pause: pause, resume: resume, destroy: destroy };
   }
 
 
@@ -1559,6 +1607,11 @@
       if (mood && mood !== "neutral") mascot.classList.add("pm-mood-" + mood);
     }
 
+    function clearAnnoyed() {
+      mascot.classList.remove("pm-annoyed");
+      setMouth("neutral");
+    }
+
     // ---- #2: fica "de saco cheio" se cutucado demais, rápido demais ----
     function registerPoke() {
       var now = performance.now();
@@ -1581,10 +1634,7 @@
         mascot.classList.add("pm-annoyed");
         setMouth("sad");
         clearTimeout(annoyedTimer);
-        annoyedTimer = setTimeout(function () {
-          mascot.classList.remove("pm-annoyed");
-          setMouth("neutral");
-        }, 4000);
+        annoyedTimer = setTimeout(clearAnnoyed, 4000);
         return true;
       }
       setMouth("surprised");
@@ -1597,8 +1647,23 @@
     function destroy() {
       clearTimeout(annoyedTimer);
     }
+    // ---- pausa/retomada completa (ver #26-viewport em mascot.js): só
+    // o annoyedTimer precisa — nada mais aqui depende de relógio
+    // enquanto invisível. Ao retomar, se ainda estiver "de saco cheio"
+    // (classe ainda presente), reinicia a janela completa de 4s do
+    // zero, em vez de tentar lembrar quanto já tinha passado. ----
+    function pause() {
+      clearTimeout(annoyedTimer);
+      annoyedTimer = null;
+    }
+    function resume() {
+      if (mascot.classList.contains("pm-annoyed")) {
+        clearTimeout(annoyedTimer);
+        annoyedTimer = setTimeout(clearAnnoyed, 4000);
+      }
+    }
 
-    return { setMouth: setMouth, registerPoke: registerPoke, destroy: destroy };
+    return { setMouth: setMouth, registerPoke: registerPoke, pause: pause, resume: resume, destroy: destroy };
   }
 
 
@@ -2418,6 +2483,12 @@
     var zzzEl = null;
     var restingPending = false;
     var restingWatchdog = null;
+    // ---- pausa/retomada completa (ver #26-viewport em mascot.js): com
+    // idlePaused true, schedulePeek() não reagenda a próxima espiada —
+    // sem isso, endPeek() (chamado pelo fim da própria animação CSS,
+    // que não é um timer JS e por isso não para sozinho ao pausar)
+    // reagendaria o ciclo de volta sozinho, por fora do pause().
+    var idlePaused = false;
     // Baby-dino fica "triste" se ficar tempo demais sem nenhum
     // movimento de mouse.
     var dinoNeglected = false;
@@ -2452,6 +2523,7 @@
       );
     }
     function schedulePeek() {
+      if (idlePaused) return;
       clearTimeout(peekTimer);
       peekTimer = setTimeout(function () {
         if (getState() !== STATE.HIDDEN) return;
@@ -2567,13 +2639,14 @@
       eyesGroups[1].style.transform = "translate(" + ex + "px," + ey + "px)";
       idleLookTimerB = setTimeout(idleLookStepB, 900 + Math.random() * 1400);
     }
-    idleCheckInterval = setInterval(function () {
+    function idleCheckTick() {
       if (!eyeTrackEligible()) {
         if (idleLookActive) stopIdleLook();
         return;
       }
       if (!idleLookActive && performance.now() - getLastMouseMove() > 700) startIdleLook();
-    }, 400);
+    }
+    idleCheckInterval = setInterval(idleCheckTick, 400);
 
     // ---- boceja antes de dormir, ronca baixinho e de vez em quando
     // solta uma "bolha de sonho" curtinha enquanto dorme ----
@@ -2673,12 +2746,40 @@
       mascot.removeEventListener("animationend", endPeek);
       document.removeEventListener("mousemove", onEyeTrackMouseMove);
     }
+    // ---- pausa/retomada completa (ver #26-viewport em mascot.js):
+    // idleCheckInterval (setInterval criado uma vez, pra sempre),
+    // peekLookTimers/idleLookTimer/idleLookTimerB (ciclo de "espiada"/
+    // "olhar à toa") e o timer de soneca/zzz — todos parados de
+    // verdade, cada um recomeçando sua própria janela do zero ao
+    // retomar (mesmo padrão de pauseAmbientTimers em mascot.js).
+    // restingWatchdog fica de fora de propósito: é só uma comparação de
+    // timestamps (custo desprezível) que, corretamente, continua
+    // podendo colocar a instância pra "dormir" sozinha por inatividade
+    // mesmo invisível — reduz atividade ainda mais, não o contrário. ----
+    function pause() {
+      idlePaused = true;
+      clearTimeout(peekTimer);
+      clearPeekLookTimers();
+      clearInterval(idleCheckInterval);
+      idleCheckInterval = null;
+      stopIdleLook();
+      clearTimeout(zzzTimer);
+      zzzTimer = null;
+    }
+    function resume() {
+      idlePaused = false;
+      if (!idleCheckInterval) idleCheckInterval = setInterval(idleCheckTick, 400);
+      if (getState() === STATE.HIDDEN) schedulePeek();
+      if (isResting()) snoreStep();
+    }
 
     return {
       schedulePeek: schedulePeek,
       cancelPeek: cancelPeek,
       stopIdleLook: stopIdleLook,
       wakeFromResting: wakeFromResting,
+      pause: pause,
+      resume: resume,
       destroy: destroy,
     };
   }
@@ -2789,6 +2890,16 @@
     var isNearMascot = deps.isNearMascot;
     var setMouth = deps.setMouth;
     var debugEnabled = deps.debugEnabled;
+    // ---- #26-viewport: avisa mascot.js quando o elemento-alvo entra/sai
+    // da área visível da TELA atual (scroll), pra ele poder zerar os
+    // timers por completo (ver pauseAllActivity/resumeAllActivityIfNeeded
+    // lá) — bem diferente de handleScrollCheck() logo abaixo, que
+    // REPOSICIONA o bichinho quando ele sai de tela. Os dois convivem sem
+    // briga: não tem problema o IntersectionObserver reportar "saiu" por
+    // um instante até handleScrollCheck() (acionado pelo mesmo scroll)
+    // decidir pra onde pular/cair — a próxima entrada reporta "voltou" de
+    // novo normalmente. ----
+    var onViewportVisibilityChange = deps.onViewportVisibilityChange;
 
     var bottomCommented = false;
     var formReactCooldownUntil = 0;
@@ -2817,6 +2928,25 @@
       }
     }
     window.addEventListener("scroll", onScroll, { passive: true });
+
+    // ---- #26-viewport: IntersectionObserver observando o próprio
+    // elemento, threshold 0 ("pelo menos parcialmente visível" já conta
+    // como visível). root:null usa o viewport da janela — exatamente o
+    // "está na área visível da tela atual" pedido. Sem IntersectionObserver
+    // (ambiente muito antigo/teste sem DOM real), simplesmente não
+    // observa nada — a instância segue sem esse gatilho extra, só com
+    // document.hidden como hoje. ----
+    var viewportObserver = null;
+    if (onViewportVisibilityChange && typeof IntersectionObserver === "function") {
+      viewportObserver = new IntersectionObserver(
+        function (entries) {
+          var entry = entries[entries.length - 1];
+          onViewportVisibilityChange(!!(entry && entry.isIntersecting));
+        },
+        { root: null, threshold: 0 }
+      );
+      viewportObserver.observe(mascot);
+    }
 
     // ---- #35: comenta (uma vez por visita) ao chegar perto do fim de
     // uma página comprida ----
@@ -2917,6 +3047,7 @@
       document.removeEventListener("invalid", onFormInvalid, true);
       if (onWindowError) window.removeEventListener("error", onWindowError);
       if (unsubscribeNetworkError) unsubscribeNetworkError();
+      if (viewportObserver) viewportObserver.disconnect();
     }
 
     return {
@@ -3694,36 +3825,37 @@
       setEdge(bestEdge);
       return best;
     }
+    function shyCheckTick() {
+      if (getState() !== STATE.WALKING || isResting()) {
+        shyNearSince = 0;
+        return;
+      }
+      var now = performance.now();
+      if (now < shyCooldownUntil) return;
+      var r = mascot.getBoundingClientRect();
+      var cx = r.left + r.width / 2;
+      var cy = r.top + r.height / 2;
+      var mouse = getMouseXY();
+      var d = Math.hypot(mouse.x - cx, mouse.y - cy);
+      if (d < 70) {
+        if (!shyNearSince) shyNearSince = now;
+        else if (now - shyNearSince > 1200) {
+          shyNearSince = 0;
+          shyCooldownUntil = now + 6000;
+          fleeFromCursor();
+        }
+      } else {
+        shyNearSince = 0;
+      }
+    }
     if (shy) {
-      shyCheckInterval = setInterval(function () {
-        if (getState() !== STATE.WALKING || isResting()) {
-          shyNearSince = 0;
-          return;
-        }
-        var now = performance.now();
-        if (now < shyCooldownUntil) return;
-        var r = mascot.getBoundingClientRect();
-        var cx = r.left + r.width / 2;
-        var cy = r.top + r.height / 2;
-        var mouse = getMouseXY();
-        var d = Math.hypot(mouse.x - cx, mouse.y - cy);
-        if (d < 70) {
-          if (!shyNearSince) shyNearSince = now;
-          else if (now - shyNearSince > 1200) {
-            shyNearSince = 0;
-            shyCooldownUntil = now + 6000;
-            fleeFromCursor();
-          }
-        } else {
-          shyNearSince = 0;
-        }
-      }, 250);
+      shyCheckInterval = setInterval(shyCheckTick, 250);
     }
 
     // ---- #3: "quase caiu" — um sobressalto rápido se o cursor passar
     // perto, sem chegar ao raio do #31 (sempre ativo, independente da
     // opção "shy") ----
-    var nearMissInterval = setInterval(function () {
+    function nearMissTick() {
       if (getState() !== STATE.WALKING || isResting()) return;
       var now = performance.now();
       if (now < nearMissCooldownUntil) return;
@@ -3739,7 +3871,8 @@
           if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
         }, 400);
       }
-    }, 300);
+    }
+    var nearMissInterval = setInterval(nearMissTick, 300);
 
     // ---- #9: sai do caminho se um drag-and-drop de arquivo passar perto ----
     function onWindowDragOver(e) {
@@ -3761,8 +3894,25 @@
       clearInterval(nearMissInterval);
       window.removeEventListener("dragover", onWindowDragOver);
     }
+    // ---- pausa/retomada completa (ver #26-viewport em mascot.js): os
+    // dois setInterval são criados uma vez na construção e rodam pra
+    // sempre — aqui param/retomam de verdade, sem perder nenhum estado
+    // (shyNearSince/shyCooldownUntil/nearMissCooldownUntil continuam
+    // intactos; só a batida periódica some enquanto invisível). ----
+    function pause() {
+      clearInterval(shyCheckInterval);
+      shyCheckInterval = null;
+      clearInterval(nearMissInterval);
+      nearMissInterval = null;
+    }
+    function resume() {
+      if (shy && !shyCheckInterval) shyCheckInterval = setInterval(shyCheckTick, 250);
+      if (!nearMissInterval) nearMissInterval = setInterval(nearMissTick, 300);
+    }
 
     return {
+      pause: pause,
+      resume: resume,
       destroy: destroy,
     };
   }
@@ -3807,6 +3957,16 @@
     // tour em andamento), sem precisar cancelar o jumpArriveCallback em
     // voo dentro de mascot.js.
     var tourToken = 0;
+    // ---- pausa/retomada completa (ver #26-viewport em mascot.js):
+    // guarda o próximo passo pendente (se o tour estiver parado entre
+    // duas paradas, esperando tourTimer) pra poder reagendá-lo do zero
+    // ao retomar — se o tour estiver NO MEIO de um pulo (startJumpTo em
+    // voo) quando pausar, não há nada pra guardar aqui: esse pulo já
+    // congela sozinho porque pause() em mascot.js cancela o rAF
+    // compartilhado da locomoção, e retoma de onde parou quando o rAF
+    // volta (mesmo mecanismo que document.hidden já usava). ----
+    var pendingResumeIdx = -1;
+    var pendingResumeToken = -1;
 
     function stepTargetFor(el) {
       var r = rectPage(el);
@@ -3826,10 +3986,18 @@
       startJumpTo(stepTargetFor(el), function () {
         if (token !== tourToken) return;
         bubble.queue(step.message || "", TOUR_STOP_MS);
-        tourTimer = setTimeout(function () {
-          runStep(idx + 1, token);
-        }, TOUR_STOP_MS + TOUR_PAUSE_MS);
+        scheduleNextStep(idx + 1, token, TOUR_STOP_MS + TOUR_PAUSE_MS);
       });
+    }
+
+    function scheduleNextStep(idx, token, delayMs) {
+      pendingResumeIdx = idx;
+      pendingResumeToken = token;
+      clearTimeout(tourTimer);
+      tourTimer = setTimeout(function () {
+        pendingResumeIdx = -1;
+        runStep(idx, token);
+      }, delayMs);
     }
 
     function start() {
@@ -3851,8 +4019,25 @@
       tourToken++;
       clearTimeout(tourTimer);
     }
+    // ---- pausa/retomada completa: só a espera ENTRE paradas
+    // (tourTimer) precisa parar — não invalida tourToken (isso é só pra
+    // cancelamento de verdade em destroy()/start() de novo), então o
+    // tour não é abortado, só congelado. Ao retomar, se havia um passo
+    // pendente, reagenda-o do zero (mesma janela completa, não o tempo
+    // restante). Se o tour estava no meio de um pulo entre paradas, não
+    // há nada a reagendar aqui — ver comentário de pendingResumeIdx
+    // acima. ----
+    function pause() {
+      clearTimeout(tourTimer);
+    }
+    function resume() {
+      if (pendingResumeIdx < 0 || pendingResumeToken !== tourToken) return;
+      var idx = pendingResumeIdx;
+      var token = pendingResumeToken;
+      scheduleNextStep(idx, token, TOUR_STOP_MS + TOUR_PAUSE_MS);
+    }
 
-    return { start: start, destroy: destroy };
+    return { start: start, pause: pause, resume: resume, destroy: destroy };
   }
 
 
@@ -4653,6 +4838,18 @@
       // gatilhos acumularia timers demais.
       var dormant = REGISTRY.length >= maxInstances;
 
+      // ---- #26-viewport: dois motivos independentes pra "zerar timers
+      // por completo" — aba em segundo plano (document.hidden) e, agora,
+      // o elemento-alvo ter saído da área visível da tela atual por
+      // scroll (ver IntersectionObserver em page-events.js). Dois
+      // booleans simples em vez de um estado só, porque os dois motivos
+      // têm ciclos de vida independentes e só devem compor por "OU" pra
+      // pausar e por "NEM um nem outro" pra retomar — ver
+      // pauseAllActivity/resumeAllActivityIfNeeded/updatePauseState
+      // logo abaixo. ----
+      var tabHidden = document.hidden;
+      var offViewport = false;
+
       var rafId = null;
       function getRafId() {
         return rafId;
@@ -4844,9 +5041,10 @@
         },
       });
       // ---- #15: passinhos, só enquanto andando de verdade ----
-      footstepTimer = setInterval(function () {
+      function footstepTick() {
         if (mascot.classList.contains("pm-walking") && !resting) audio.sfxStep();
-      }, 300);
+      }
+      footstepTimer = setInterval(footstepTick, 300);
 
       function rectPage(el) {
         var r = el.getBoundingClientRect();
@@ -6519,6 +6717,7 @@
         isNearMascot: isNearMascot,
         setMouth: setMouth,
         debugEnabled: debugEnabled,
+        onViewportVisibilityChange: onViewportVisibilityChange,
       });
 
       // ---- #tour: modo "tour guiado" sob demanda (ver startTour() na
@@ -6908,14 +7107,68 @@
         if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
         if (species === "magnetic") ambientFx.scheduleMagneticDust();
       }
-      function onVisibilityChange() {
-        if (document.hidden) {
-          cancelFrame(rafId);
-          pauseAmbientTimers();
+      // ---- #26-viewport: pausa/retomada COMPLETA — vai além do
+      // pauseAmbientTimers/resumeAmbientTimersIfNeeded acima (que só
+      // cobre os timers "de enfeite"). Chama também o pause()/resume()
+      // de cada módulo que ganhou o par nesta leva (idle/mood/proximity/
+      // tour/bubble/audio) e os três setInterval que moram aqui mesmo em
+      // mascot.js (footstep/greet/tag) — nenhum deles checava
+      // visibilidade antes. ----
+      function pauseAllActivity() {
+        cancelFrame(rafId);
+        pauseAmbientTimers();
+        idle.pause();
+        mood.pause();
+        proximity.pause();
+        tour.pause();
+        bubble.pause();
+        audio.pause();
+        clearInterval(footstepTimer);
+        footstepTimer = null;
+        clearInterval(greetCheckTimer);
+        greetCheckTimer = null;
+        clearInterval(tagCheckTimer);
+        tagCheckTimer = null;
+      }
+      function resumeAllActivityIfNeeded() {
+        // só retoma de verdade quando NENHUM dos dois motivos de pausa
+        // ainda vale — ver tabHidden/offViewport acima.
+        if (tabHidden || offViewport) return;
+        resumeLoopIfNeeded();
+        resumeAmbientTimersIfNeeded();
+        idle.resume();
+        mood.resume();
+        proximity.resume();
+        tour.resume();
+        bubble.resume();
+        audio.resume();
+        if (!footstepTimer) footstepTimer = setInterval(footstepTick, 300);
+        if (!greetCheckTimer) greetCheckTimer = setInterval(greetCheckTick, 1500);
+        if (!tagCheckTimer) tagCheckTimer = setInterval(tagCheckTick, 350);
+      }
+      // ---- um boolean virou true (pausa) ou os dois viraram false
+      // (retoma) — chamada pelos dois gatilhos (onVisibilityChange logo
+      // abaixo e onViewportVisibilityChange, vindo do IntersectionObserver
+      // de page-events.js) depois de cada um atualizar sua própria
+      // variável. Idempotente o bastante pra ser chamada mais de uma vez
+      // seguida com o mesmo resultado (clearTimeout/clearInterval em algo
+      // já nulo, ou audioCtx.suspend() já suspenso, não fazem nada). ----
+      function updatePauseState() {
+        if (tabHidden || offViewport) {
+          pauseAllActivity();
         } else {
-          resumeLoopIfNeeded();
-          resumeAmbientTimersIfNeeded();
+          resumeAllActivityIfNeeded();
         }
+      }
+      function onVisibilityChange() {
+        tabHidden = document.hidden;
+        updatePauseState();
+      }
+      function onViewportVisibilityChange(visible) {
+        var next = !visible;
+        if (next === offViewport) return;
+        offViewport = next;
+        updatePauseState();
       }
       document.addEventListener("visibilitychange", onVisibilityChange);
 
@@ -7026,7 +7279,7 @@
         removalObserver.observe(document.body, { childList: true, subtree: true });
       }
 
-      greetCheckTimer = setInterval(function () {
+      function greetCheckTick() {
         if (state !== STATE.WALKING || resting) return;
         var now = performance.now();
         if (now < greetCooldownUntil) return;
@@ -7054,7 +7307,8 @@
             break;
           }
         }
-      }, 1500);
+      }
+      greetCheckTimer = setInterval(greetCheckTick, 1500);
 
       // ---- #pega-pega: duas instâncias (de qualquer espécie) que
       // passam muito perto uma da outra ENQUANTO AMBAS estão de fato
@@ -7073,7 +7327,7 @@
       // dele) e as frases de "scared" (já usadas pelo modo arisco) em vez
       // de criar reação/textos exclusivos pra mais esse encontro casual. ----
       var tagCooldownUntil = 0;
-      var tagCheckTimer = setInterval(function () {
+      function tagCheckTick() {
         if (state !== STATE.WALKING || resting || dormant) return;
         if (!selfHandle.isMoving()) return;
         var now = performance.now();
@@ -7091,7 +7345,8 @@
             break;
           }
         }
-      }, 350);
+      }
+      var tagCheckTimer = setInterval(tagCheckTick, 350);
 
       // ---- #seleção: reage ao ATO de selecionar um trecho relevante de
       // texto na página — NUNCA ao conteúdo (só o COMPRIMENTO da seleção

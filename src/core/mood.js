@@ -24,6 +24,11 @@ export function createMoodController(deps) {
     if (mood && mood !== "neutral") mascot.classList.add("pm-mood-" + mood);
   }
 
+  function clearAnnoyed() {
+    mascot.classList.remove("pm-annoyed");
+    setMouth("neutral");
+  }
+
   // ---- #2: fica "de saco cheio" se cutucado demais, rápido demais ----
   function registerPoke() {
     var now = performance.now();
@@ -46,10 +51,7 @@ export function createMoodController(deps) {
       mascot.classList.add("pm-annoyed");
       setMouth("sad");
       clearTimeout(annoyedTimer);
-      annoyedTimer = setTimeout(function () {
-        mascot.classList.remove("pm-annoyed");
-        setMouth("neutral");
-      }, 4000);
+      annoyedTimer = setTimeout(clearAnnoyed, 4000);
       return true;
     }
     setMouth("surprised");
@@ -62,6 +64,21 @@ export function createMoodController(deps) {
   function destroy() {
     clearTimeout(annoyedTimer);
   }
+  // ---- pausa/retomada completa (ver #26-viewport em mascot.js): só
+  // o annoyedTimer precisa — nada mais aqui depende de relógio
+  // enquanto invisível. Ao retomar, se ainda estiver "de saco cheio"
+  // (classe ainda presente), reinicia a janela completa de 4s do
+  // zero, em vez de tentar lembrar quanto já tinha passado. ----
+  function pause() {
+    clearTimeout(annoyedTimer);
+    annoyedTimer = null;
+  }
+  function resume() {
+    if (mascot.classList.contains("pm-annoyed")) {
+      clearTimeout(annoyedTimer);
+      annoyedTimer = setTimeout(clearAnnoyed, 4000);
+    }
+  }
 
-  return { setMouth: setMouth, registerPoke: registerPoke, destroy: destroy };
+  return { setMouth: setMouth, registerPoke: registerPoke, pause: pause, resume: resume, destroy: destroy };
 }

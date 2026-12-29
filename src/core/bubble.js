@@ -21,6 +21,11 @@ export function createBubbleQueue(deps) {
   var bubbleQueueTimer = null;
   var bubbleQueue = [];
   var bubbleBusy = false;
+  // ---- pausa/retomada completa (ver #26-viewport em mascot.js):
+  // guarda só a duração do item atualmente exibido, pra poder
+  // reiniciar sua janela de exibição + avanço de fila do zero ao
+  // retomar, sem perder os itens ainda esperando em bubbleQueue. ----
+  var currentItemMs = 0;
 
   function show(text, autoHideMs) {
     bubbleEl.textContent = text;
@@ -94,6 +99,7 @@ export function createBubbleQueue(deps) {
     if (bubbleBusy || !bubbleQueue.length) return;
     bubbleBusy = true;
     var item = bubbleQueue.shift();
+    currentItemMs = item.ms;
     show(item.text, item.ms);
     clearTimeout(bubbleQueueTimer);
     bubbleQueueTimer = setTimeout(function () {
@@ -111,6 +117,28 @@ export function createBubbleQueue(deps) {
     clearTimeout(bubbleTimer);
     clearTimeout(bubbleQueueTimer);
   }
+  // ---- pausa/retomada completa: enquanto invisível, para de avançar
+  // a fila (que senão continuaria tocando sfxBubble/piscando o título
+  // pra ninguém ver) — os itens que ainda não foram mostrados ficam
+  // parados em bubbleQueue, intactos. O item JÁ em exibição (se
+  // houver) congela na tela; ao retomar, sua janela de exibição +
+  // avanço de fila recomeça do zero (currentItemMs), não tenta
+  // calcular quanto tempo já tinha passado. ----
+  function pause() {
+    clearTimeout(bubbleTimer);
+    clearTimeout(bubbleQueueTimer);
+  }
+  function resume() {
+    if (!bubbleBusy) return;
+    bubbleTimer = setTimeout(function () {
+      bubbleEl.classList.remove("pm-visible");
+      if (onHide) onHide();
+    }, currentItemMs);
+    bubbleQueueTimer = setTimeout(function () {
+      bubbleBusy = false;
+      processQueue();
+    }, currentItemMs + 150);
+  }
 
-  return { show: show, hide: hide, queue: queue, choice: choice, destroy: destroy };
+  return { show: show, hide: hide, queue: queue, choice: choice, pause: pause, resume: resume, destroy: destroy };
 }
