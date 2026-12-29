@@ -37,6 +37,16 @@ export function createTour(deps) {
   // tour em andamento), sem precisar cancelar o jumpArriveCallback em
   // voo dentro de mascot.js.
   var tourToken = 0;
+  // ---- pausa/retomada completa (ver #26-viewport em mascot.js):
+  // guarda o próximo passo pendente (se o tour estiver parado entre
+  // duas paradas, esperando tourTimer) pra poder reagendá-lo do zero
+  // ao retomar — se o tour estiver NO MEIO de um pulo (startJumpTo em
+  // voo) quando pausar, não há nada pra guardar aqui: esse pulo já
+  // congela sozinho porque pause() em mascot.js cancela o rAF
+  // compartilhado da locomoção, e retoma de onde parou quando o rAF
+  // volta (mesmo mecanismo que document.hidden já usava). ----
+  var pendingResumeIdx = -1;
+  var pendingResumeToken = -1;
 
   function stepTargetFor(el) {
     var r = rectPage(el);
@@ -56,10 +66,18 @@ export function createTour(deps) {
     startJumpTo(stepTargetFor(el), function () {
       if (token !== tourToken) return;
       bubble.queue(step.message || "", TOUR_STOP_MS);
-      tourTimer = setTimeout(function () {
-        runStep(idx + 1, token);
-      }, TOUR_STOP_MS + TOUR_PAUSE_MS);
+      scheduleNextStep(idx + 1, token, TOUR_STOP_MS + TOUR_PAUSE_MS);
     });
+  }
+
+  function scheduleNextStep(idx, token, delayMs) {
+    pendingResumeIdx = idx;
+    pendingResumeToken = token;
+    clearTimeout(tourTimer);
+    tourTimer = setTimeout(function () {
+      pendingResumeIdx = -1;
+      runStep(idx, token);
+    }, delayMs);
   }
 
   function start() {
@@ -81,6 +99,23 @@ export function createTour(deps) {
     tourToken++;
     clearTimeout(tourTimer);
   }
+  // ---- pausa/retomada completa: só a espera ENTRE paradas
+  // (tourTimer) precisa parar — não invalida tourToken (isso é só pra
+  // cancelamento de verdade em destroy()/start() de novo), então o
+  // tour não é abortado, só congelado. Ao retomar, se havia um passo
+  // pendente, reagenda-o do zero (mesma janela completa, não o tempo
+  // restante). Se o tour estava no meio de um pulo entre paradas, não
+  // há nada a reagendar aqui — ver comentário de pendingResumeIdx
+  // acima. ----
+  function pause() {
+    clearTimeout(tourTimer);
+  }
+  function resume() {
+    if (pendingResumeIdx < 0 || pendingResumeToken !== tourToken) return;
+    var idx = pendingResumeIdx;
+    var token = pendingResumeToken;
+    scheduleNextStep(idx, token, TOUR_STOP_MS + TOUR_PAUSE_MS);
+  }
 
-  return { start: start, destroy: destroy };
+  return { start: start, pause: pause, resume: resume, destroy: destroy };
 }

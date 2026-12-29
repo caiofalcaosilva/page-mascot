@@ -24,6 +24,16 @@ export function createPageEventReactions(deps) {
   var isNearMascot = deps.isNearMascot;
   var setMouth = deps.setMouth;
   var debugEnabled = deps.debugEnabled;
+  // ---- #26-viewport: avisa mascot.js quando o elemento-alvo entra/sai
+  // da área visível da TELA atual (scroll), pra ele poder zerar os
+  // timers por completo (ver pauseAllActivity/resumeAllActivityIfNeeded
+  // lá) — bem diferente de handleScrollCheck() logo abaixo, que
+  // REPOSICIONA o bichinho quando ele sai de tela. Os dois convivem sem
+  // briga: não tem problema o IntersectionObserver reportar "saiu" por
+  // um instante até handleScrollCheck() (acionado pelo mesmo scroll)
+  // decidir pra onde pular/cair — a próxima entrada reporta "voltou" de
+  // novo normalmente. ----
+  var onViewportVisibilityChange = deps.onViewportVisibilityChange;
 
   var bottomCommented = false;
   var formReactCooldownUntil = 0;
@@ -52,6 +62,25 @@ export function createPageEventReactions(deps) {
     }
   }
   window.addEventListener("scroll", onScroll, { passive: true });
+
+  // ---- #26-viewport: IntersectionObserver observando o próprio
+  // elemento, threshold 0 ("pelo menos parcialmente visível" já conta
+  // como visível). root:null usa o viewport da janela — exatamente o
+  // "está na área visível da tela atual" pedido. Sem IntersectionObserver
+  // (ambiente muito antigo/teste sem DOM real), simplesmente não
+  // observa nada — a instância segue sem esse gatilho extra, só com
+  // document.hidden como hoje. ----
+  var viewportObserver = null;
+  if (onViewportVisibilityChange && typeof IntersectionObserver === "function") {
+    viewportObserver = new IntersectionObserver(
+      function (entries) {
+        var entry = entries[entries.length - 1];
+        onViewportVisibilityChange(!!(entry && entry.isIntersecting));
+      },
+      { root: null, threshold: 0 }
+    );
+    viewportObserver.observe(mascot);
+  }
 
   // ---- #35: comenta (uma vez por visita) ao chegar perto do fim de
   // uma página comprida ----
@@ -152,6 +181,7 @@ export function createPageEventReactions(deps) {
     document.removeEventListener("invalid", onFormInvalid, true);
     if (onWindowError) window.removeEventListener("error", onWindowError);
     if (unsubscribeNetworkError) unsubscribeNetworkError();
+    if (viewportObserver) viewportObserver.disconnect();
   }
 
   return {

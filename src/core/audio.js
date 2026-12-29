@@ -220,6 +220,24 @@ export function createAudioEngine(deps) {
     musicPlaying = false;
     clearTimeout(musicTimer);
   }
+  // ---- pausa/retomada completa (ver #26-viewport em mascot.js): além
+  // de parar de reagendar a trilha (musicTimer, que senão continuaria
+  // se re-chamando pra sempre sozinho), suspende o AudioContext em si
+  // — suspend()/resume() nativos pausam o relógio de áudio inteiro,
+  // então qualquer nota já agendada (tone/sweep com stop() programado)
+  // continua exatamente de onde parou ao retomar, sem precisar
+  // recalcular nada aqui. A trilha, por sua vez, recomeça sua própria
+  // janela do zero (mesmo padrão do resto do arquivo), não tenta
+  // retomar no meio da partitura. ----
+  function pause() {
+    clearTimeout(musicTimer);
+    musicTimer = null;
+    if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
+  }
+  function resume() {
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    if (musicPlaying && !musicTimer) scheduleMusic();
+  }
 
   return {
     ensureAudio: ensureAudio,
@@ -240,5 +258,7 @@ export function createAudioEngine(deps) {
     fadeIn: fadeIn,
     fadeOut: fadeOut,
     setLongSession: setLongSession,
+    pause: pause,
+    resume: resume,
   };
 }
