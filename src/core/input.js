@@ -41,6 +41,10 @@ export function createInputHandling(deps) {
   var strongPokePhrase = deps.strongPokePhrase;
   var getLastCelebrationAt = deps.getLastCelebrationAt;
   var t = deps.t;
+  // ---- #linha-de-mira: opção dragGuide (padrão false) — ver
+  // createDragGuide/updateDragGuide/removeDragGuide mais abaixo.
+  var dragGuide = !!deps.dragGuide;
+  var color = deps.color;
   // ---- #conquistas: "poked50" conta cutucadas (ver stats.pokes++
   // logo abaixo) ----
   var checkAchievements = deps.checkAchievements;
@@ -55,6 +59,45 @@ export function createInputHandling(deps) {
   var pettingNow = false;
   var pressTimer = null;
   var lastClickAt = 0;
+
+  // ---- #linha-de-mira: options.dragGuide (booleana, padrão false) —
+  // enquanto state===DRAGGING, uma linha pontilhada simples (<svg><line>
+  // com stroke-dasharray) do ponto onde o arrasto começou até a posição
+  // atual do cursor. Desligada por padrão: só existe pra quem ligar
+  // explicitamente. Usa coordenadas de viewport (position:fixed), não
+  // de página — é só um guia visual, não precisa acompanhar o scroll
+  // com precisão de pixel. ----
+  var dragGuideEl = null;
+  var dragGuideLine = null;
+  function createDragGuide(x, y) {
+    if (!dragGuide) return;
+    removeDragGuide();
+    dragGuideEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    dragGuideEl.setAttribute("class", "pm-drag-guide");
+    dragGuideEl.style.cssText =
+      "position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:999996;overflow:visible;";
+    dragGuideLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    dragGuideLine.setAttribute("x1", x);
+    dragGuideLine.setAttribute("y1", y);
+    dragGuideLine.setAttribute("x2", x);
+    dragGuideLine.setAttribute("y2", y);
+    dragGuideLine.setAttribute("stroke", color || "#333");
+    dragGuideLine.setAttribute("stroke-width", "2");
+    dragGuideLine.setAttribute("stroke-dasharray", "6 6");
+    dragGuideLine.setAttribute("opacity", "0.65");
+    dragGuideEl.appendChild(dragGuideLine);
+    document.body.appendChild(dragGuideEl);
+  }
+  function updateDragGuide(x, y) {
+    if (!dragGuideLine) return;
+    dragGuideLine.setAttribute("x2", x);
+    dragGuideLine.setAttribute("y2", y);
+  }
+  function removeDragGuide() {
+    if (dragGuideEl) dragGuideEl.remove();
+    dragGuideEl = null;
+    dragGuideLine = null;
+  }
 
   // ---- #física-de-arremesso: só as últimas amostras (dentro de uma
   // janela bem curta) contam pra velocidade de soltura — um dedo/mouse
@@ -158,6 +201,7 @@ export function createInputHandling(deps) {
     setState(STATE.DRAGGING);
     setClasses("pm-out pm-dragging");
     audio.sfxGrab();
+    createDragGuide(e.clientX, e.clientY);
     document.addEventListener("mousemove", onDragMove);
     document.addEventListener("mouseup", onDragEnd);
     // ---- #43: segurar sem mover (em vez de clicar rápido) é carinho,
@@ -184,6 +228,7 @@ export function createInputHandling(deps) {
     }
     faceTowards(e.movementX || 0);
     recordMoveSample(e.clientX, e.clientY);
+    updateDragGuide(e.clientX, e.clientY);
     pos.x = e.clientX + window.scrollX - dragOffset.x;
     pos.y = e.clientY + window.scrollY - dragOffset.y;
     applyPos();
@@ -192,6 +237,7 @@ export function createInputHandling(deps) {
     document.removeEventListener("mousemove", onDragMove);
     document.removeEventListener("mouseup", onDragEnd);
     clearTimeout(pressTimer);
+    removeDragGuide();
     bubble.hide();
     if (!moved) {
       setState(STATE.WALKING);
@@ -274,6 +320,7 @@ export function createInputHandling(deps) {
       setState(STATE.DRAGGING);
       setClasses("pm-out pm-dragging");
       audio.sfxGrab();
+      createDragGuide(touch.clientX, touch.clientY);
       document.addEventListener("touchmove", onTouchMove, { passive: false });
       document.addEventListener("touchend", onTouchEnd);
       clearTimeout(pressTimer);
@@ -301,6 +348,7 @@ export function createInputHandling(deps) {
 
   function destroy() {
     clearTimeout(pressTimer);
+    removeDragGuide();
   }
 
   return {

@@ -151,6 +151,10 @@ export function createMascot(triggers, opts) {
     // e a justificativa da escolha (array de { selector, message },
     // em vez de um atributo data-pm-tour-step no HTML). ----
     var tourSteps = Array.isArray(opts.tour) ? opts.tour : [];
+    // ---- #linha-de-mira: options.dragGuide — booleana, padrão false
+    // (desligada), só desenha a linha pontilhada enquanto
+    // state===DRAGGING quem ligar explicitamente (ver input.js). ----
+    var dragGuide = !!opts.dragGuide;
 
     // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
     var anchors = triggers.map(function (el) {
@@ -399,6 +403,14 @@ export function createMascot(triggers, opts) {
     var jumpStart = 0;
     var jumpDuration = 450;
     var jumpArriveCallback = null;
+    // ---- #square-squash-pouso: distância (hypot de dx/dy, igual o
+    // resto do pulo) do último startJumpTo() — usada só pro square
+    // decidir, no instante do pouso, se foi uma queda "alta" o
+    // bastante (lacuna grande demais pra rolar, ver canRollAcross em
+    // species-movement.js) pra merecer o squash de impacto, em vez de
+    // um pouso normal/baixo. ----
+    var lastJumpDist = 0;
+    var SQUARE_SQUASH_DIST_RATIO = 3; // pulo com dist >= size*3 conta como "queda alta"
     var returnFrom = { x: 0, y: 0 };
     var returnStart = 0;
     var returnDuration = 850;
@@ -759,10 +771,22 @@ export function createMascot(triggers, opts) {
         ambientFx.schedulePeriodCheck();
         ambientFx.scheduleLeaf();
         if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
+        // #magnetic-poeira: enfeite de ambulação normal — como
+        // armWave/mirror/leaf acima, não roda pras instâncias "além do
+        // limite" (dormant), pra não acumular timers demais.
+        if (species === "magnetic") ambientFx.scheduleMagneticDust();
       }
       ambientFx.scheduleBlink();
-      if (species === "robot") ambientFx.scheduleGlitch();
-      if (species === "baby-dino") ambientFx.scheduleDinoRoar();
+      if (species === "robot") {
+        ambientFx.scheduleGlitch();
+        // #robot-led-parado: diferente do glitch — ver ambient-fx.js.
+        ambientFx.scheduleRobotLed();
+      }
+      if (species === "baby-dino") {
+        ambientFx.scheduleDinoRoar();
+        // #baby-dino-espirro: bem mais raro que o chilro — ver ambient-fx.js.
+        ambientFx.scheduleDinoSneeze();
+      }
     }
 
     // ---- escolher elementos e pontos nas bordas deles ----
@@ -994,12 +1018,15 @@ export function createMascot(triggers, opts) {
       getEdgeY: function () {
         return edge.y;
       },
+      // #circle-marca-de-pneu: ver spawnTireMark em effects.js.
+      spawnTireMark: effects.spawnTireMark,
     });
     var advanceGroundMove = speciesMove.advance;
     var canRollAcross = speciesMove.canRollAcross;
     var squareBeginSegment = speciesMove.squareBeginSegment;
     var squareClearVisual = speciesMove.squareClearVisual;
     var squareSettleUpright = speciesMove.squareSettleUpright;
+    var squareSquashImpact = speciesMove.squareSquashImpact;
     var circleSettleFlat = speciesMove.circleSettleFlat;
     var spinByDelta = speciesMove.spinByDelta;
     var robotBeginSegment = speciesMove.robotBeginSegment;
@@ -1232,6 +1259,7 @@ export function createMascot(triggers, opts) {
       jumpArriveCallback = onArrive || null;
       jumpSmooth = !!smooth;
       var dist = Math.hypot(target.x - jumpFrom.x, target.y - jumpFrom.y);
+      lastJumpDist = dist;
       jumpDuration = clamp(dist / JUMP_SPEED, 0.28, 0.9) * 1000 * (jumpSmooth ? 1.6 : 1);
       jumpStart = performance.now();
       faceTowards(target.x - jumpFrom.x);
@@ -1263,6 +1291,14 @@ export function createMascot(triggers, opts) {
         }
         state = STATE.WALKING;
         setClasses("pm-out pm-walking");
+        // #square-squash-pouso: só pousos de verdade de um pulo em
+        // arco (nunca jumpSmooth, que é a correção suave de scroll) e
+        // só quando a queda que originou esse pulo foi "alta" (lacuna
+        // grande demais pra rolar) — um pouso baixo/normal (ex: trechos
+        // curtos ou troca de nível pequena) não aciona o squash.
+        if (species === "square" && !jumpSmooth && lastJumpDist >= size * SQUARE_SQUASH_DIST_RATIO) {
+          squareSquashImpact();
+        }
         if (species === "magnetic" && isNearOtherInstance(pos.x, pos.y, 90)) {
           startMagnetStick();
           return;
@@ -2166,6 +2202,8 @@ export function createMascot(triggers, opts) {
       getLastPeriodBucket: getLastPeriodBucket,
       setLastPeriodBucket: setLastPeriodBucket,
       spawnConfetti: spawnConfetti,
+      // #baby-dino-espirro: ver spawnParticles em effects.js.
+      spawnParticles: spawnParticles,
     });
 
     // ---- de vez em quando, ele vai até a ponta de onde está, se
@@ -2429,6 +2467,8 @@ export function createMascot(triggers, opts) {
       getLastCelebrationAt: getLastCelebrationAt,
       t: t,
       checkAchievements: checkAchievements,
+      dragGuide: dragGuide,
+      color: color,
     });
     var onDragMove = inputHandling.onDragMove;
     var onDragEnd = inputHandling.onDragEnd;
@@ -2476,6 +2516,7 @@ export function createMascot(triggers, opts) {
       ambientFx.stopPeriodCheck();
       ambientFx.stopLeaf();
       ambientFx.stopCarnivalConfetti();
+      ambientFx.stopMagneticDust();
     }
     function resumeAmbientTimersIfNeeded() {
       if (dormant || state !== STATE.WALKING) return;
@@ -2486,6 +2527,7 @@ export function createMascot(triggers, opts) {
       ambientFx.schedulePeriodCheck();
       ambientFx.scheduleLeaf();
       if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
+      if (species === "magnetic") ambientFx.scheduleMagneticDust();
     }
     function onVisibilityChange() {
       if (document.hidden) {

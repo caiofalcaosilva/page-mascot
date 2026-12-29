@@ -18,6 +18,10 @@ export function createSpeciesMovement(deps) {
   var getSize = deps.getSize;
   var getSpeed = deps.getSpeed;
   var getEdgeY = deps.getEdgeY;
+  // #circle-marca-de-pneu: função opcional (ver effects.js) — os
+  // testes puros deste módulo (test/species-movement.test.js) não a
+  // injetam, por isso todo uso abaixo é condicional (if (spawnTireMark)).
+  var spawnTireMark = deps.spawnTireMark;
 
   function randomFrom(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
@@ -223,6 +227,30 @@ export function createSpeciesMovement(deps) {
   function isSquareTumbleFlip() {
     return species === "square" && squareStyle === "tumble" && squareTumblePhase === "flip";
   }
+  // #square-squash-pouso: reação de impacto própria do square ao pousar
+  // de um pulo em arco ALTO (lacuna grande demais pra rolar — ver
+  // SQUARE_SQUASH_DIST_RATIO em mascot.js, que decide o que conta como
+  // "alto" a partir da distância do próprio pulo). Só a classe
+  // (pm-squashing); a animação de squash-and-stretch (achata e volta à
+  // forma normal) mora no CSS, aplicada em .pm-torso — mesmo elemento
+  // que o estilo "slide" da locomoção normal já usa pra squash/stretch,
+  // então os dois nunca competem ao mesmo tempo (o squash de impacto só
+  // acontece bem no instante do pouso, antes de qualquer novo trecho de
+  // caminhada decidir um squareStyle).
+  var squareSquashTimer = null;
+  function squareSquashImpact() {
+    if (species !== "square") return;
+    clearTimeout(squareSquashTimer);
+    mascot.classList.remove("pm-squashing");
+    // Força reflow pra garantir que reiniciar a classe reinicie a
+    // animação CSS mesmo se, por algum motivo, dois impactos
+    // acontecessem bem próximos um do outro.
+    void mascot.offsetWidth;
+    mascot.classList.add("pm-squashing");
+    squareSquashTimer = setTimeout(function () {
+      mascot.classList.remove("pm-squashing");
+    }, 340);
+  }
 
   // ---- "circle": gira continuamente proporcional à distância andada,
   // feito rodinha de verdade (ângulo = distância / raio). Só o disco
@@ -251,11 +279,25 @@ export function createSpeciesMovement(deps) {
       if (circleSpinEl) circleSpinEl.style.transition = "";
     }, 230);
   }
+  // #circle-marca-de-pneu: a cada CIRCLE_TIRE_MARK_DIST px rolados de
+  // verdade (não em linha reta de qualquer espécie — só enquanto
+  // circleAdvance roda), deixa uma marquinha sutil na borda em que está
+  // pisando (edge.y/pos.y, igual o resto da física do circle), que some
+  // sozinha via CSS (ver spawnTireMark em effects.js).
+  var circleDistSinceMark = 0;
+  var CIRCLE_TIRE_MARK_DIST = 90; // px — ~2 voltas da rodinha no tamanho padrão (44px)
   function circleAdvance(dx, dist, dt) {
     var move = (dx > 0 ? 1 : -1) * getSpeed() * dt;
     pos.x += move;
     pos.y = getEdgeY();
     spinByDelta(move);
+    if (spawnTireMark) {
+      circleDistSinceMark += Math.abs(move);
+      if (circleDistSinceMark >= CIRCLE_TIRE_MARK_DIST) {
+        circleDistSinceMark = 0;
+        spawnTireMark(pos.x + getSize() / 2, pos.y + getSize());
+      }
+    }
   }
 
   // ---- "ghost": desliza mais devagar (efeito flutuante) e soma um
@@ -312,6 +354,7 @@ export function createSpeciesMovement(deps) {
     squareClearVisual: squareClearVisual,
     squareSettleUpright: squareSettleUpright,
     isSquareTumbleFlip: isSquareTumbleFlip,
+    squareSquashImpact: squareSquashImpact,
     circleSettleFlat: circleSettleFlat,
     spinByDelta: spinByDelta,
     robotBeginSegment: robotBeginSegment,

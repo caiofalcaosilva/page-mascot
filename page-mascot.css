@@ -35,10 +35,44 @@
 .pm-mouth { fill: var(--pm-eye-color); transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.15s ease; }
 .pm-torso { transform-box: fill-box; transform-origin: 50% 100%; }
 .pm-eyes { transform-box: fill-box; transform-origin: 50% 50%; }
+/* square: "squash and stretch" de impacto ao pousar de uma queda ALTA
+   (pulo em arco de uma lacuna grande demais pra rolar — ver
+   squareSquashImpact em species-movement.js e SQUARE_SQUASH_DIST_RATIO
+   em mascot.js) — achata rápido na horizontal e recupera a forma normal
+   em seguida. Pouso normal/baixo (rolando, ou pulo curto) não aciona
+   essa classe. */
+.pm-mascot.pm-species-square.pm-squashing .pm-torso { animation: pm-square-squash 0.34s ease-out; }
+@keyframes pm-square-squash {
+  0%   { transform: scale(1, 1); }
+  25%  { transform: scale(1.4, 0.55); }
+  55%  { transform: scale(0.85, 1.2); }
+  80%  { transform: scale(1.08, 0.94); }
+  100% { transform: scale(1, 1); }
+}
 /* circle: o disco gira numa camada própria, centrada nele mesmo — os
    olhos (.pm-eyes, acima) ficam fora dela de propósito, por isso não
    herdam a rotação e continuam sempre retos pro observador. */
 .pm-circle-spin { transform-box: fill-box; transform-origin: 50% 50%; }
+/* circle: marca de pneu sutil deixada periodicamente na borda em que
+   está rolando (ver spawnTireMark em effects.js, chamada de
+   circleAdvance em species-movement.js) — não é filha de .pm-mascot
+   (vive solta no body, igual .pm-particle/.pm-leaf), por isso fica
+   fora do seletor ".pm-mascot ...". Some sozinha via transição de
+   opacidade, sem nenhum JS cuidando do fade, só da remoção final. */
+.pm-tire-mark {
+  position: absolute;
+  width: 10px;
+  height: 3px;
+  margin-top: -2px;
+  margin-left: -5px;
+  background: rgba(20, 20, 20, 0.28);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 1.3s ease;
+}
+.pm-tire-mark.pm-tire-mark-fade { opacity: 0; }
 /* ghost: contorno/máscara numa cor fixa (acompanha a cor dos olhos, não
    a cor do corpo) — é por baixo dele que aparecem os "buracos" (olhos,
    franja da saia) nos pontos onde .pm-px não cobre por cima. O corpo
@@ -63,6 +97,29 @@
 @keyframes pm-magnet-tremble {
   0%, 100% { transform: translateX(-2px); }
   50%      { transform: translateX(2px); }
+}
+/* magnetic: poeira ambiente sutil, puxada em direção ao corpo enquanto
+   anda (ver spawnMagneticDust em ambient-fx.js) — simula atração
+   magnética de poeira do ar. Igual .pm-tire-mark acima, vive solta no
+   body, não dentro de .pm-mascot. Converge pro ponto calculado em JS
+   (--pm-dx/--pm-dy) e "é absorvida" (encolhe e some) ao chegar lá. */
+.pm-magnet-dust {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  border-radius: 50%;
+  background: rgba(150, 165, 180, 0.65);
+  pointer-events: none;
+  z-index: 1;
+  animation: pm-magnet-dust-pull 1.1s ease-in forwards;
+}
+@keyframes pm-magnet-dust-pull {
+  0%   { transform: translate(0, 0) scale(1); opacity: 0.6; }
+  75%  { opacity: 0.55; }
+  100% { transform: translate(var(--pm-dx), var(--pm-dy)) scale(0.15); opacity: 0; }
 }
 /* magnetic: cabeça, peito e braços flutuam sozinhos, fora de sincronia
    entre si ("flutuando magneticamente uns nos outros") — cada parte
@@ -173,6 +230,19 @@
   80%  { transform: translate(2px, 1px); }
   100% { transform: translate(0, 0); filter: none; opacity: 1; }
 }
+/* robot: luzinha de "status" no peito — invisível até ficar parado por
+   muito tempo (ver scheduleRobotLed em ambient-fx.js), quando passa a
+   piscar bem devagar (fade de ~2.6s por ciclo) — visualmente BEM
+   diferente do glitch acima (rápido, estroboscópico, 0.22s). Para
+   assim que volta a andar. */
+.pm-robot-led { fill: #39ff8c; opacity: 0; }
+.pm-mascot.pm-species-robot.pm-led-blinking .pm-robot-led {
+  animation: pm-robot-led-blink 2.6s ease-in-out infinite;
+}
+@keyframes pm-robot-led-blink {
+  0%, 100% { opacity: 0.12; }
+  50%      { opacity: 0.9; }
+}
 /* baby-dino: pulinho mais "fofo" ao andar (bounce maior que o pm-bob
    padrão do clássico), cauda com balanço parado (JS assume durante o
    andar — ver babyDinoTailUpdate — daí o :not(.pm-walking) abaixo), e
@@ -232,6 +302,15 @@
   50%      { transform: rotate(6deg); }
 }
 .pm-mascot.pm-roaring .pm-mouth { transform: scale(1.3, 2.4) !important; }
+/* baby-dino: espirro raro (ver scheduleDinoSneeze em ambient-fx.js) —
+   a cabeça recua de leve e "explode" pra frente rápido, puro charme. */
+.pm-mascot.pm-species-baby-dino.pm-sneezing .pm-torso { animation: pm-dino-sneeze 0.42s ease-out; }
+@keyframes pm-dino-sneeze {
+  0%   { transform: translateX(0); }
+  35%  { transform: translateX(-6px); }
+  55%  { transform: translateX(10px); }
+  100% { transform: translateX(0); }
+}
 .pm-leg-left, .pm-leg-right { transform-box: fill-box; transform-origin: 50% 0%; }
 /* #18: tom secundário derivado da cor principal, só nas pernas — pra
    não ficar tudo de uma cor lisa só (ver shadeColor() no JS). */
