@@ -1304,17 +1304,21 @@ export function createMascot(triggers, opts) {
           var dist = Math.sqrt(corners[c][0] * corners[c][0] + corners[c][1] * corners[c][1]);
           if (dist > rotRadius) rotRadius = dist;
         }
-        var minPxX = window.scrollX - pos.x - offLeft - originPxX + rotRadius;
-        var maxPxX = window.scrollX + window.innerWidth - pos.x - offLeft - originPxX - rotRadius;
-        var minPxY = window.scrollY - pos.y - offTop - originPxY + rotRadius;
-        var maxPxY = window.scrollY + window.innerHeight - pos.y - offTop - originPxY - rotRadius;
         return {
           el: el,
           sel: def.sel,
-          minPxX: minPxX,
-          maxPxX: maxPxX,
-          minPxY: minPxY,
-          groundY: maxPxY - def.groundRatio * size * 0.3,
+          // Só a geometria fixa da peça (não muda durante o
+          // espalhar) — os limites de tela em si (minPxX/maxPxX/...)
+          // são derivados disso a cada frame em
+          // magnetPieceScreenBounds(), igual o resto da física do
+          // arremesso já faz, pra continuar corretos se a janela for
+          // redimensionada ou a página rolar no meio do espalhar.
+          offLeft: offLeft,
+          offTop: offTop,
+          originPxX: originPxX,
+          originPxY: originPxY,
+          rotRadius: rotRadius,
+          groundRatio: def.groundRatio,
           x: 0,
           y: 0,
           // Chute inicial proporcional a `size`, não um px/s fixo —
@@ -1332,34 +1336,76 @@ export function createMascot(triggers, opts) {
       magnetScatterRafId = requestAnimationFrame(magnetScatterStep);
     }
 
+    // O corpo fica congelado (pos.x/pos.y) no ponto do impacto
+    // enquanto as peças se espalham — mas se a janela for
+    // redimensionada BEM menor nesse meio-tempo, esse ponto
+    // congelado pode deixar de existir dentro da tela nova (a
+    // verificação normal de "saiu da área visível" não roda aqui,
+    // só vale pra STATE.WALKING). Sem isso, não haveria NENHUMA
+    // posição válida pras peças, já que todas são relativas a um
+    // âncora que nem está mais na tela. Prende o corpo de volta pra
+    // dentro da viewport atual (sem animação — ele já está parado)
+    // antes de calcular o limite de cada peça.
+    function clampMagnetBodyToViewport() {
+      var nx = clamp(pos.x, window.scrollX, window.scrollX + window.innerWidth - size);
+      var ny = clamp(pos.y, window.scrollY, window.scrollY + window.innerHeight - size);
+      if (nx !== pos.x || ny !== pos.y) {
+        pos.x = nx;
+        pos.y = ny;
+        applyPos();
+      }
+    }
+
+    // Deriva os limites reais de tela pra uma peça NO INSTANTE ATUAL
+    // (não guardados do início do espalhar) — assim, se a janela for
+    // redimensionada ou a página rolar enquanto as peças ainda estão
+    // voando/tremendo, o limite acompanha a viewport nova, igual o
+    // throwStep já faz pro corpo inteiro.
+    function magnetPieceScreenBounds(p) {
+      var minPxX = window.scrollX - pos.x - p.offLeft - p.originPxX + p.rotRadius;
+      var maxPxX = window.scrollX + window.innerWidth - pos.x - p.offLeft - p.originPxX - p.rotRadius;
+      var minPxY = window.scrollY - pos.y - p.offTop - p.originPxY + p.rotRadius;
+      var maxPxY = window.scrollY + window.innerHeight - pos.y - p.offTop - p.originPxY - p.rotRadius;
+      return {
+        minPxX: minPxX,
+        maxPxX: maxPxX,
+        minPxY: minPxY,
+        maxPxY: maxPxY,
+        groundY: maxPxY - p.groundRatio * size * 0.3,
+      };
+    }
+
     function magnetScatterStep(ts) {
       if (!magnetScattering) return;
+      clampMagnetBodyToViewport();
       var dt = Math.min((ts - magnetScatterLastTs) / 1000, 0.032);
       magnetScatterLastTs = ts;
       var allSettled = true;
       for (var i = 0; i < magnetPieces.length; i++) {
         var p = magnetPieces[i];
+        var b = magnetPieceScreenBounds(p);
         if (!p.settled) {
           p.vy += MAGNET_SCATTER_GRAVITY * dt;
           p.x += p.vx * dt;
           p.y += p.vy * dt;
           p.rot += p.vrot * dt;
           // Nenhuma peça pode ultrapassar a borda da tela — limites
-          // exatos medidos pra essa peça específica (ver
-          // startMagnetScatter), não uma margem genérica.
-          if (p.x < p.minPxX) {
-            p.x = p.minPxX;
+          // exatos medidos pra essa peça específica, recalculados
+          // agora mesmo (ver magnetPieceScreenBounds), não uma
+          // margem genérica nem um valor congelado do início do voo.
+          if (p.x < b.minPxX) {
+            p.x = b.minPxX;
             p.vx = -p.vx * MAGNET_SCATTER_RESTITUTION;
-          } else if (p.x > p.maxPxX) {
-            p.x = p.maxPxX;
+          } else if (p.x > b.maxPxX) {
+            p.x = b.maxPxX;
             p.vx = -p.vx * MAGNET_SCATTER_RESTITUTION;
           }
-          if (p.y < p.minPxY) {
-            p.y = p.minPxY;
+          if (p.y < b.minPxY) {
+            p.y = b.minPxY;
             p.vy = -p.vy * MAGNET_SCATTER_RESTITUTION;
           }
-          if (p.y >= p.groundY) {
-            p.y = p.groundY;
+          if (p.y >= b.groundY) {
+            p.y = b.groundY;
             p.bounces++;
             if (p.bounces >= MAGNET_SCATTER_MAX_BOUNCES || Math.abs(p.vy) < MAGNET_SCATTER_STOP_SPEED) {
               p.vy = 0;
@@ -1398,19 +1444,21 @@ export function createMascot(triggers, opts) {
     // acabar, aí sim começa a remontagem de verdade.
     function magnetScatterTrembleStep() {
       if (!magnetScattering) return;
+      clampMagnetBodyToViewport();
       var tNow = performance.now();
       if (tNow < magnetSettledAt + MAGNET_SETTLE_PAUSE) {
         magnetScatterRafId = requestAnimationFrame(magnetScatterTrembleStep);
         return;
       }
       magnetPieces.forEach(function (p, i) {
+        var b = magnetPieceScreenBounds(p);
         var jx = Math.sin(tNow / 90 + i * 1.7) * 2.2;
         var jy = Math.sin(tNow / 70 + i * 2.3) * 2.2 - 1.4;
         var jr = Math.sin(tNow / 110 + i * 0.9) * 2.5;
         // O tremor em si nunca pode empurrar a peça pra fora da tela
-        // (mesmos limites exatos do espalhar).
-        var tx = clamp(p.x + jx, p.minPxX, p.maxPxX);
-        var ty = clamp(p.y + jy, p.minPxY, p.groundY);
+        // (mesmos limites exatos do espalhar, recalculados agora).
+        var tx = clamp(p.x + jx, b.minPxX, b.maxPxX);
+        var ty = clamp(p.y + jy, b.minPxY, b.groundY);
         p.el.style.transform =
           "translate(" +
           (tx * magnetScatterSvgUnitsPerPx).toFixed(2) +
