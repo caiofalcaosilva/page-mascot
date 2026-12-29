@@ -271,6 +271,24 @@ etc. sem editar código.
 Ou localmente: abra `demo/index.html` num servidor local (por exemplo
 `npx live-server`).
 
+## Testes
+
+```
+npm test
+```
+
+Suíte em `test/`, usando só o runner nativo do Node (`node:test` +
+`node:assert`) — nenhuma dependência nova, nem de dev. Cobre as funções
+puras de física/matemática usadas na locomoção e no arremesso (`clamp`,
+`lerp`, `shadeColor`, `jumpArcHeight` em `src/core/mascot.js`; a
+locomoção por espécie em `src/core/species-movement.js`; `gridNotes` em
+`src/species/grid-notes.js`), além de um teste de regressão do build
+que roda `node build.js` numa cópia isolada e confere que o
+`page-mascot.js` commitado bate exatamente com o que `src/` geraria
+(e que passa em `node --check`). Não cobre o DOM real de verdade (ex.
+`PageMascot.init()` criando/destruindo um mascote na página) — isso
+continua validado manualmente via `demo/index.html`, como sempre.
+
 ## Licença
 
 MIT — veja [LICENSE](LICENSE).
