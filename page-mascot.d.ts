@@ -56,6 +56,8 @@ export interface PageMascotOptions {
   maxInstances?: number;
   /** Qual criatura mostrar — cada uma com sua própria arte e física de locomoção. Padrão: "classic". */
   species?: PageMascotSpecies;
+  /** Chamado ANTES de destroy() começar a limpar qualquer coisa (antes do primeiro cancelAnimationFrame/clearTimeout/remoção de elemento) — útil para salvar estado antes da instância sumir. */
+  onBeforeDestroy?: () => void;
 }
 
 export interface PageMascotStats {
@@ -63,6 +65,38 @@ export interface PageMascotStats {
   drags: number;
   emerges: number;
 }
+
+export interface PageMascotPosition {
+  x: number;
+  y: number;
+}
+
+/** detail de "pagemascot:poke". */
+export interface PageMascotPokeEventDetail {
+  annoyed: boolean;
+}
+
+/** detail de "pagemascot:react". */
+export interface PageMascotReactEventDetail {
+  emotion: string;
+}
+
+/** detail de "pagemascot:thrown" — disparado no instante em que a velocidade de soltura ativa de verdade a física de arremesso (acima do limiar; abaixo disso é só um arrasto normal, sem este evento). */
+export interface PageMascotThrownEventDetail {
+  /** Velocidade horizontal inicial do arremesso, em px/s. */
+  vx: number;
+  /** Velocidade vertical inicial do arremesso, em px/s. */
+  vy: number;
+}
+
+/** detail de "pagemascot:scatter" — só a espécie "magnetic" dispara, ao bater forte numa parede em pleno arremesso e se desmontar em peças. */
+export interface PageMascotScatterEventDetail {
+  /** Velocidade do impacto que causou o desmonte, em px/s. */
+  impactSpeed: number;
+}
+
+/** detail de "pagemascot:reassembled" — só a espécie "magnetic" dispara, ao terminar de remontar as peças depois de um "scatter". */
+export interface PageMascotReassembledEventDetail {}
 
 export interface PageMascotInstance {
   /** Força ele a sair, como se tivesse clicado no gatilho. */
@@ -84,6 +118,10 @@ export interface PageMascotInstance {
   getMood(): string;
   /** Redimensiona com uma transição suave, sem recriar a instância. */
   setSize(px: number): void;
+  /** Posição ATUAL do mascote em coordenadas de página (o mesmo sistema usado internamente), refletida em tempo real. */
+  getPosition(): PageMascotPosition;
+  /** Posiciona o mascote imediatamente (sem animação) nas coordenadas de página dadas. Cancela qualquer animação em andamento (pulo/arremesso/retorno) antes de mover. */
+  moveTo(x: number, y: number): void;
 }
 
 export interface PageMascotStatic {
@@ -101,7 +139,7 @@ declare global {
   interface WindowEventMap {
     "pagemascot:emerge": CustomEvent<{}>;
     "pagemascot:hide": CustomEvent<{}>;
-    "pagemascot:poke": CustomEvent<{ annoyed: boolean }>;
+    "pagemascot:poke": CustomEvent<PageMascotPokeEventDetail>;
     "pagemascot:dragstart": CustomEvent<{}>;
     "pagemascot:dragend": CustomEvent<{}>;
     "pagemascot:sleep": CustomEvent<{}>;
@@ -112,6 +150,9 @@ declare global {
     "pagemascot:dance": CustomEvent<{}>;
     "pagemascot:peek": CustomEvent<{}>;
     "pagemascot:catch": CustomEvent<{}>;
-    "pagemascot:react": CustomEvent<{ emotion: string }>;
+    "pagemascot:react": CustomEvent<PageMascotReactEventDetail>;
+    "pagemascot:thrown": CustomEvent<PageMascotThrownEventDetail>;
+    "pagemascot:scatter": CustomEvent<PageMascotScatterEventDetail>;
+    "pagemascot:reassembled": CustomEvent<PageMascotReassembledEventDetail>;
   }
 }
