@@ -41,6 +41,13 @@ export function createIdleBehaviors(deps) {
   var startLoop = deps.startLoop;
   var getRafId = deps.getRafId;
   var clearPatrolTimer = deps.clearPatrolTimer;
+  // ---- #conquistas: "wake5" conta quantas vezes ele dormiu e foi
+  // acordado (ver wakeFromResting abaixo) — "stats" é o mesmo objeto
+  // compartilhado que getStats() expõe, checkAchievements() é injetado
+  // só pra não importar achievements.js aqui (idle.js continua sem
+  // saber nada do sistema de conquistas além de avisar que algo mudou). ----
+  var stats = deps.stats;
+  var checkAchievements = deps.checkAchievements;
 
   var DREAM_BITS = ["💤", "🦋", "🍪", "⭐", "zzz..."];
   var PEEK_INTERVAL = deps.PEEK_INTERVAL;
@@ -274,6 +281,10 @@ export function createIdleBehaviors(deps) {
       startLoop();
     }
     emit("wake", {});
+    if (stats) {
+      stats.wakes++;
+      if (checkAchievements) checkAchievements();
+    }
   }
   restingWatchdog = setInterval(function () {
     if (getState() === STATE.WALKING && !isResting() && performance.now() - getLastMouseMove() > 45000) {

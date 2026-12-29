@@ -773,6 +773,39 @@
   transform: translate(-50%, -12px);
 }
 
+/* #conquistas: popup discreto ao desbloquear uma conquista pela
+   primeira vez — uma variação visual do balão de fala acima (mesmos
+   cantos retos, mesma família de fonte, mesmo z-index altíssimo pra
+   nunca ficar atrás de nada da página), só que num tom dourado fixo
+   (não var(--pm-color), pra parecer uma medalha/emblema, não mais uma
+   fala) e posicionado mais acima, pra nunca sobrepor o balão de fala
+   normal se os dois aparecerem perto um do outro. */
+.pm-achievement {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 26px);
+  transform: translate(-50%, 6px);
+  width: max-content;
+  max-width: 200px;
+  padding: 6px 10px;
+  background: #f4c430;
+  border: 2px solid #1a1a1a;
+  color: #1a1a1a;
+  font-family: var(--pm-font);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 1000000;
+}
+.pm-achievement.pm-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 /* Elemento-âncora que a lib envolve em volta do objeto marcado como
    gatilho — ver wrapAnchor() no JS. Sem isso o z-index negativo do
    bichinho escondido vazaria pra fora do objeto (ou um overflow:hidden

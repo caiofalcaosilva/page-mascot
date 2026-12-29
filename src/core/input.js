@@ -41,6 +41,9 @@ export function createInputHandling(deps) {
   var strongPokePhrase = deps.strongPokePhrase;
   var getLastCelebrationAt = deps.getLastCelebrationAt;
   var t = deps.t;
+  // ---- #conquistas: "poked50" conta cutucadas (ver stats.pokes++
+  // logo abaixo) ----
+  var checkAchievements = deps.checkAchievements;
 
   function randomFrom(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
@@ -197,6 +200,7 @@ export function createInputHandling(deps) {
         pettingNow = false;
       } else {
         stats.pokes++;
+        if (checkAchievements) checkAchievements();
         var annoyed = registerPoke();
         emit("poke", { annoyed: annoyed });
         if (playful) {
