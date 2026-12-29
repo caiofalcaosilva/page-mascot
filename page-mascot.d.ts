@@ -70,6 +70,8 @@ export interface PageMascotOptions {
   reducedFlash?: boolean;
   /** Paradas do "tour guiado" (ver startTour() na instância). Cada item é um seletor CSS + a mensagem dita naquela parada; seletores que não existem na página são pulados. Padrão: []. */
   tour?: PageMascotTourStep[];
+  /** Multiplicador da física de arremesso (gravidade do voo e velocidade mínima de soltura pra ativá-lo). Menor que 1 deixa mais lento/fácil de ativar; maior que 1, mais abrupto/sensível. Clampado entre 0.25 e 3; valor inválido é ignorado. Padrão: 1. */
+  throwIntensity?: number;
 }
 
 export interface PageMascotTourStep {

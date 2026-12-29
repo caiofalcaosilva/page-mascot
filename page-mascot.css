@@ -311,6 +311,72 @@
    brigaria com o ângulo real em que ele parou de rolar. */
 .pm-mascot.pm-fainted .pm-eyes { transform: scaleY(0.12) !important; transition: none !important; }
 
+/* #pose-de-tontura-por-espécie: square/circle/ghost têm silhueta
+   demais diferente do humanoide pra o wobble genérico acima (rotate
+   em volta de um "tronco" ereto) fazer sentido — cada um ganha sua
+   própria variação, por cima da genérica (maior especificidade de
+   seletor — 1 classe a mais — então ela sempre vence a regra
+   .pm-mascot.pm-dizzy/.pm-fainted .pm-torso de cima sem precisar de
+   !important). As demais espécies (classic/magnetic/robot/baby-dino)
+   não têm regra aqui, então continuam exatamente com a pose genérica
+   de sempre. */
+
+/* square: um bloco sem "lado" certo pra tombar — em vez de girar,
+   achata num squash-and-stretch de borracha perdendo a forma, bem
+   mais condizente com ser um bloco oco do que inclinar um tronco que
+   ele nem tem. */
+.pm-mascot.pm-species-square.pm-dizzy .pm-torso {
+  animation: pm-dizzy-squash-square 1.1s ease-in-out;
+}
+@keyframes pm-dizzy-squash-square {
+  0%   { transform: scale(1, 1); }
+  20%  { transform: scale(1.3, 0.65); }
+  40%  { transform: scale(0.8, 1.25); }
+  60%  { transform: scale(1.18, 0.82); }
+  80%  { transform: scale(0.93, 1.08); }
+  100% { transform: scale(1, 1); }
+}
+.pm-mascot.pm-species-square.pm-fainted .pm-torso {
+  transform: scale(1.35, 0.5);
+}
+
+/* circle: já é uma bola que rola de verdade (ver .pm-circle-spin) —
+   tonto, continua rolando de lado, só que descontrolado (ida e volta
+   perdendo o equilíbrio) em vez do giro contínuo normal; desmaiado,
+   fica deitada de lado, meio achatada pelo próprio peso. */
+.pm-mascot.pm-species-circle.pm-dizzy .pm-torso {
+  animation: pm-dizzy-roll-circle 1.1s ease-in-out;
+}
+@keyframes pm-dizzy-roll-circle {
+  0%   { transform: rotate(0deg) translateX(0); }
+  20%  { transform: rotate(150deg) translateX(7px); }
+  40%  { transform: rotate(270deg) translateX(-6px); }
+  60%  { transform: rotate(345deg) translateX(4px); }
+  80%  { transform: rotate(395deg) translateX(-2px); }
+  100% { transform: rotate(360deg) translateX(0); }
+}
+.pm-mascot.pm-species-circle.pm-fainted .pm-torso {
+  transform: rotate(90deg) scale(1.1, 0.9);
+}
+
+/* ghost: flutua, nunca "cai" de verdade (ver #ghost no README) — em
+   vez de tombar/girar, tonto ele afunda e sobe balançando, cada vez
+   mais translúcido; desmaiado, fica mais transparente ainda que o
+   normal (opacity:0.8 de sempre) e um pouco afundado, como se tivesse
+   perdido a força de flutuar no nível de sempre. */
+.pm-mascot.pm-species-ghost.pm-dizzy .pm-torso {
+  animation: pm-dizzy-sink-ghost 1.1s ease-in-out;
+}
+@keyframes pm-dizzy-sink-ghost {
+  0%   { transform: translateY(0); opacity: 1; }
+  25%  { transform: translateY(14px); opacity: 0.5; }
+  55%  { transform: translateY(4px); opacity: 0.75; }
+  80%  { transform: translateY(9px); opacity: 0.6; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.pm-mascot.pm-species-ghost.pm-fainted .pm-svg { opacity: 0.35; }
+.pm-mascot.pm-species-ghost.pm-fainted .pm-torso { transform: translateY(10px); }
+
 /* #17: "modo foto" — congela a pose igual o #4 (dorme) já fazia. */
 .pm-mascot.pm-posing .pm-leg-left,
 .pm-mascot.pm-posing .pm-leg-right,
@@ -916,6 +982,25 @@
   0%   { transform: translate(-50%, -50%) translate(0, 0) scale(1); opacity: 1; }
   100% { transform: translate(-50%, -50%) translate(var(--pm-dx), var(--pm-dy)) scale(0.3); opacity: 0; }
 }
+
+/* #rastro-de-voo: cópia estática e decrescente do sprite, deixada pra
+   trás a cada poucos quadros durante o voo do arremesso (ver
+   effects.spawnTrail em effects.js, chamado por throwStep em
+   mascot.js). left/top/width/height vêm inline (posição e tamanho no
+   instante exato em que nasceu); só a opacidade anima aqui, via
+   transição (não @keyframes) — soma a classe .pm-trail-fade um quadro
+   depois de nascer, só pra garantir que o navegador registre o estado
+   inicial (opacity da linha abaixo) antes de começar a transição pro
+   final (0), senão os dois aconteceriam no mesmo paint e não haveria
+   nenhum fade visível. */
+.pm-trail {
+  position: absolute;
+  pointer-events: none;
+  z-index: 999997;
+  opacity: 0.4;
+  transition: opacity 0.22s ease-out;
+}
+.pm-trail.pm-trail-fade { opacity: 0; }
 
 /* Balão de fala. */
 .pm-bubble {

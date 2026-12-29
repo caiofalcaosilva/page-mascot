@@ -37,11 +37,14 @@ var CIRCLE_SVG =
 // cima — o pico da "subida do quique" — antes de cascatear de
 // volta. Baixo é só um toque curto a cada ciclo (o impacto do
 // quique no chão), não toca o tempo todo.
+// throwWeight: bolinha leve — gravidade de arremesso um pouco menor
+// (ver THROW_GRAVITY em mascot.js).
 export var circle = {
   svg: CIRCLE_SVG,
   feetRatio: 1,
   roll: true,
   bouncyJump: true,
+  throwWeight: 0.85,
   sound: {
     wave: "triangle",
     musicWave: "triangle",
