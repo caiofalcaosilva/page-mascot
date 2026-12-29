@@ -25,10 +25,13 @@ var SQUARE_SVG =
 // "nota, nota, nota" direto, sempre tem um respiro seco no meio. O
 // baixo soca junto do lead nos mesmos tempos fortes, uma oitava
 // abaixo, pra dar peso de bloco pesado.
+// throwWeight: bloco oco, mais leve que o robô metálico — gravidade
+// de arremesso um pouco menor (ver THROW_GRAVITY em mascot.js).
 export var square = {
   svg: SQUARE_SVG,
   feetRatio: 1,
   roll: true,
+  throwWeight: 0.85,
   sound: {
     wave: "square",
     musicWave: "square",

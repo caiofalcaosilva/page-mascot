@@ -74,6 +74,8 @@ export interface PageMascotOptions {
   dragGuide?: boolean;
   /** Nome configurável desta instância. Se definido, digitar esse nome (case-insensitive) em qualquer lugar da página faz ele acenar. Sem valor, o easter egg fica desligado. */
   name?: string;
+  /** Multiplicador da física de arremesso (gravidade do voo e velocidade mínima de soltura pra ativá-lo). Menor que 1 deixa mais lento/fácil de ativar; maior que 1, mais abrupto/sensível. Clampado entre 0.25 e 3; valor inválido é ignorado. Padrão: 1. */
+  throwIntensity?: number;
 }
 
 export interface PageMascotTourStep {

@@ -444,10 +444,13 @@
   // "nota, nota, nota" direto, sempre tem um respiro seco no meio. O
   // baixo soca junto do lead nos mesmos tempos fortes, uma oitava
   // abaixo, pra dar peso de bloco pesado.
+  // throwWeight: bloco oco, mais leve que o robô metálico — gravidade
+  // de arremesso um pouco menor (ver THROW_GRAVITY em mascot.js).
   var square = {
     svg: SQUARE_SVG,
     feetRatio: 1,
     roll: true,
+    throwWeight: 0.85,
     sound: {
       wave: "square",
       musicWave: "square",
@@ -512,11 +515,14 @@
   // cima — o pico da "subida do quique" — antes de cascatear de
   // volta. Baixo é só um toque curto a cada ciclo (o impacto do
   // quique no chão), não toca o tempo todo.
+  // throwWeight: bolinha leve — gravidade de arremesso um pouco menor
+  // (ver THROW_GRAVITY em mascot.js).
   var circle = {
     svg: CIRCLE_SVG,
     feetRatio: 1,
     roll: true,
     bouncyJump: true,
+    throwWeight: 0.85,
     sound: {
       wave: "triangle",
       musicWave: "triangle",
@@ -801,9 +807,16 @@
   // em chamada-resposta binária com o baixo — lead e baixo NUNCA
   // tocam juntos, um responde no silêncio do outro, feito um tique-
   // taque de relógio/sequenciador, sem nenhum "humanizar" no tempo.
+  // throwWeight: metálico — cai/ricocheteia como se fosse mais pesado
+  // (ver THROW_GRAVITY/THROW_WALL_RESTITUTION em mascot.js, que
+  // multiplicam por este fator): gravidade de arremesso maior e
+  // restituição menor (perde mais energia, ricocheteia menos) do que a
+  // espécie clássica (peso 1, implícito quando a espécie não define
+  // throwWeight).
   var robot = {
     svg: ROBOT_SVG,
     feetRatio: 1,
+    throwWeight: 1.35,
     sound: {
       wave: "square",
       musicWave: "square",
@@ -921,10 +934,13 @@
   // do chilro/rugido (sfxChirp), só que como assinatura musical. Baixo
   // bem esparso, só um toque por frase — é um filhote, não precisa de
   // peso nenhum.
+  // throwWeight: filhote leve — gravidade de arremesso um pouco menor
+  // (ver THROW_GRAVITY em mascot.js).
   var babyDino = {
     svg: BABY_DINO_SVG,
     feetRatio: 1,
     hoppyJump: true,
+    throwWeight: 0.9,
     sound: {
       wave: "triangle",
       musicWave: "triangle",
@@ -1990,7 +2006,10 @@
     // que andou rápido e parou um instante antes de soltar não deve
     // "herdar" a velocidade antiga do meio do arrasto. ----
     var THROW_HISTORY_WINDOW_MS = 100;
-    var THROW_MIN_SPEED = 480; // px/s — abaixo disso, solta suave como sempre (comportamento antigo)
+    // ---- #4-throwIntensity: escalado pela opção pública (padrão 1 —
+    // mesmo valor de sempre); já vem clampada em mascot.js (0.25-3),
+    // então não precisa validar de novo aqui. ----
+    var THROW_MIN_SPEED = 480 * (deps.throwIntensity || 1); // px/s — abaixo disso, solta suave como sempre (comportamento antigo)
     var moveHistory = [];
     // Descarta amostras velhas o bastante pra já não dizer nada sobre a
     // velocidade agora — sem o chão (length>1) de antes, que sempre
@@ -3293,6 +3312,63 @@
       }, 2600);
     }
 
+    // ---- #rastro-de-voo: cópia semi-transparente e decrescente do
+    // sprite, deixada pra trás a cada poucos quadros durante o voo
+    // rápido do arremesso (ver throwStep em mascot.js, que já limita a
+    // FREQUÊNCIA de chamada — aqui só falta tetar a QUANTIDADE viva ao
+    // mesmo tempo, TRAIL_MAX, e garantir que cada uma suma sozinha).
+    // Clona só o .pm-svg (não o .pm-mascot inteiro) pra não duplicar
+    // balão/fantasia/outros overlays — e copia as variáveis de cor
+    // (custom properties, só elas, nunca o style inteiro, que poderia
+    // trazer junto um "transition" inline de setSize() em andamento e
+    // brigar com a transição de opacidade do próprio rastro) do
+    // elemento real pro clone, senão fill:var(--pm-color) não acharia
+    // nada herdado (o clone vai direto pro <body>, fora de .pm-mascot).
+    var TRAIL_MAX = 5;
+    var TRAIL_LIFE_MS = 260;
+    var trailEls = [];
+    function spawnTrail(x, y, sizePx) {
+      var svgEl = mascot.querySelector(".pm-svg");
+      if (!svgEl) return;
+      while (trailEls.length >= TRAIL_MAX) {
+        var oldest = trailEls.shift();
+        if (oldest.parentNode) oldest.remove();
+      }
+      var cs = window.getComputedStyle(mascot);
+      var el = document.createElement("div");
+      el.className = "pm-trail";
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      el.style.width = sizePx + "px";
+      el.style.height = sizePx + "px";
+      el.style.setProperty("--pm-color", cs.getPropertyValue("--pm-color"));
+      el.style.setProperty("--pm-color-2", cs.getPropertyValue("--pm-color-2"));
+      el.style.setProperty("--pm-eye-color", cs.getPropertyValue("--pm-eye-color"));
+      var svgClone = svgEl.cloneNode(true);
+      // Preserva a direção (espelhamento) que o .pm-facing-left normalmente
+      // dá via CSS (que exige a classe no próprio .pm-mascot ancestral,
+      // ausente aqui) — direto no clone, pra não deixar o rastro sempre
+      // "olhando" pra direita mesmo arremessado indo pra esquerda.
+      if (mascot.classList.contains("pm-facing-left")) {
+        svgClone.style.transform = "scaleX(-1)";
+      }
+      el.appendChild(svgClone);
+      document.body.appendChild(el);
+      trailEls.push(el);
+      // Começa opaco (ver .pm-trail no CSS) e só move pra opacity:0 no
+      // quadro seguinte — sem esse adiamento de 1 frame, a transição de
+      // opacidade nunca dispara (o navegador aplicaria os dois estados
+      // no mesmo paint).
+      requestAnimationFrame(function () {
+        el.classList.add("pm-trail-fade");
+      });
+      setTimeout(function () {
+        var idx = trailEls.indexOf(el);
+        if (idx !== -1) trailEls.splice(idx, 1);
+        el.remove();
+      }, TRAIL_LIFE_MS);
+    }
+
     function playStumble(sayPhrase) {
       mascot.classList.add("pm-stumble");
       audio.tone(160, 0.05, "square", 0.08, 0);
@@ -3323,12 +3399,21 @@
 
     function destroy() {
       document.removeEventListener("click", onDocumentClick);
+      // Sem isso, destruir a instância em pleno voo (arremesso) deixava
+      // pra trás qualquer rastro ainda vivo, órfão no <body> pro resto
+      // da vida da página (o setTimeout de cada um nunca mais tem efeito
+      // nenhum depois de já ter sido removido aqui).
+      trailEls.forEach(function (el) {
+        el.remove();
+      });
+      trailEls.length = 0;
     }
 
     return {
       spawnParticles: spawnParticles,
       spawnConfetti: spawnConfetti,
       spawnTireMark: spawnTireMark,
+      spawnTrail: spawnTrail,
       playStumble: playStumble,
       startle: startle,
       destroy: destroy,
@@ -4244,6 +4329,15 @@
       // ---- #easter-egg-nome: nome configurável só pra essa instância —
       // ver features/name-easter-egg.js. Sem opts.name, fica desligado. ----
       var mascotName = typeof opts.name === "string" ? opts.name : null;
+      // ---- #física-de-arremesso: multiplicador de intensidade da física
+      // de arremesso (gravidade e sensibilidade do flick pra ativá-la —
+      // ver THROW_GRAVITY/THROW_MIN_SPEED mais abaixo/em input.js).
+      // Padrão 1 (comportamento de sempre); valor inválido é ignorado
+      // (cai no padrão); clampado a uma faixa razoável pra nunca virar
+      // física quebrada (gravidade zero/infinita, ou impossível de
+      // arremessar) nem num valor extremo digitado por engano. ----
+      var throwIntensity =
+        typeof opts.throwIntensity === "number" && !isNaN(opts.throwIntensity) ? clamp(opts.throwIntensity, 0.25, 3) : 1;
 
       // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
       var anchors = triggers.map(function (el) {
@@ -5492,9 +5586,23 @@
       // (reaproveita startFallTo, com giro e tudo) no lugar mais próximo
       // de onde o arremesso terminou, reagindo de acordo com a força do
       // impacto. ----
-      var THROW_GRAVITY = 2600; // px/s² — mais forte que a gravidade real de propósito, pra caber num voo curto e cômico
+      // ---- #peso-por-espécie: "peso" sutil do arremesso, por espécie
+      // (speciesDef.throwWeight — ver robot/square/circle/baby-dino.js;
+      // 1 quando a espécie não define nada, ex. classic/magnetic). O
+      // ghost nunca usa THROW_GRAVITY (flutua, sem gravidade — ver
+      // throwStepGhost/THROW_GHOST_DRAG), então não precisa (nem deve)
+      // de um throwWeight: fica de fora de propósito. Combina-se por
+      // MULTIPLICAÇÃO com throwIntensity (opção pública, #4) — nunca a
+      // substitui: um robô (mais pesado) sob throwIntensity:0.5 ainda
+      // cai mais rápido que um square (mais leve) sob o mesmo
+      // throwIntensity, só que ambos mais devagar que se fosse 1. ----
+      var THROW_SPECIES_WEIGHT = speciesDef.throwWeight || 1;
+      var THROW_GRAVITY = 2600 * throwIntensity * THROW_SPECIES_WEIGHT; // px/s² — mais forte que a gravidade real de propósito, pra caber num voo curto e cômico
       var THROW_MAX_SPEED = 2800; // px/s — teto pra um flick absurdo não virar um projétil insano
-      var THROW_WALL_RESTITUTION = 0.5; // energia mantida a cada ricochete (perde a metade)
+      // Espécie mais pesada perde mais energia a cada ricochete (quica
+      // menos); mais leve perde menos (quica mais) — só o "peso", nunca
+      // throwIntensity, mexe aqui (ver nota acima).
+      var THROW_WALL_RESTITUTION = clamp(0.5 / THROW_SPECIES_WEIGHT, 0.2, 0.75); // energia mantida a cada ricochete (perde a metade, no peso padrão)
       var THROW_FAINT_IMPACT = 2300; // px/s de impacto (arremesso, ricochete ou a própria queda) a partir do qual desmaia — alto de propósito, só um baque bem forte desmaia
       var THROW_SPIN_RATE = 0.6; // grau de giro no ar por px percorrido na horizontal
       var THROW_SLIDE_FRICTION = 2000; // px/s² — freia o arrasto no chão
@@ -5505,6 +5613,45 @@
       // Arremessá-lo não faz ele "cair": sem gravidade, só resistência
       // do ar freando até parar, flutuando onde for que pare.
       var THROW_GHOST_DRAG = 1400; // px/s² — resistência do ar
+
+      // ---- #som-de-impacto-por-espécie: o volume/tom já escalava com a
+      // força real da colisão (floorIntensity/bounceIntensity, 0.2-1,
+      // calculados no chamador a partir de THROW_MAX_SPEED) — isso
+      // continua intacto aqui, só o TIMBRE (osc.type) e a curva de
+      // frequência mudam por espécie, sempre via tone()/sweep() já
+      // existentes (sem nenhuma síntese paralela). baseFreq/dur/volBase/
+      // volRange são os mesmos valores que cada chamador já usava antes
+      // desta função existir (220/0.06 pro chão, 240/0.05 pra parede). ----
+      function playImpactSound(baseFreq, dur, intensity, volBase, volRange) {
+        var vol = volBase + intensity * volRange;
+        if (species === "circle") {
+          // "boing" elástico: sweep rápido de frequência (já existe em
+          // audio.js) em vez de um tone() só — soa mais parecido com
+          // uma bola quicando do que uma nota fixa.
+          audio.sweep(baseFreq * 1.3, baseFreq * 2.8, dur + 0.03, vol, "triangle");
+          return;
+        }
+        if (species === "ghost") {
+          // Etéreo/suave: onda senoidal, bem mais grave e um pouco mais
+          // longa — nunca o "toc" seco das espécies sólidas.
+          audio.tone(baseFreq * 0.55 - intensity * 15, dur + 0.09, "sine", vol * 0.85, 0);
+          return;
+        }
+        if (species === "magnetic") {
+          // Zune elétrico, igual o resto do timbre dessa espécie (ver
+          // SOUND.wave em species/magnetic.js).
+          audio.tone(baseFreq - intensity * 40, dur, "sawtooth", vol, 0);
+          return;
+        }
+        if (species === "baby-dino") {
+          // Mais agudo/fofo, condizente com o resto do timbre dela.
+          audio.tone(baseFreq * 1.3 - intensity * 30, dur * 0.85, "triangle", vol, 0);
+          return;
+        }
+        // square/robot/classic: onda quadrada seca — comportamento
+        // original, igual antes desta função existir.
+        audio.tone(baseFreq - intensity * 40, dur, "square", vol, 0);
+      }
 
       // Enquanto true, o rAF em andamento é throwSlideStep (arrastando no
       // chão), não throwStep (ainda no ar) — só usado por
@@ -5524,6 +5671,12 @@
       // usado por resumeLoopIfNeeded pra saber que não há voo pra
       // retomar nesse momento.
       var throwRecovering = false;
+      // ---- #rastro-de-voo: conta quadros dentro do voo físico atual
+      // (throwStep) só pra espaçar a criação do rastro (ver
+      // THROW_TRAIL_EVERY_N_FRAMES abaixo) — zerado a cada novo
+      // arremesso (startThrow), nunca durante o arrasto/tontura.
+      var throwTrailFrame = 0;
+      var THROW_TRAIL_EVERY_N_FRAMES = 3; // um rastro a cada 3 quadros, não todo quadro
 
       // ---- #magnetic-desmontável: ao bater com força numa parede/teto,
       // os pedaços se soltam e caem espalhados, cada um com sua própria
@@ -5837,10 +5990,21 @@
           magnetScatterRafId = requestAnimationFrame(magnetScatterTrembleStep);
           return;
         }
+        // ---- #tremor-proporcional-ao-size: a amplitude em si (jx/jy)
+        // era um valor fixo em px (2.2px, calibrado visualmente num
+        // `size` de referência de 44) — invisível demais num mascote
+        // bem pequeno (ex. 30) e proporcionalmente fraco demais num bem
+        // grande (ex. 120). Agora é uma fração de `size` (mesma
+        // proporção de antes: 2.2/44 = 5%), igual o resto da física do
+        // magnetic já escala por `size` (ver startMagnetScatter acima).
+        // jr (rotação, em graus) não é medido em pixels, então não
+        // precisa (nem deve) escalar com size. ----
+        var trembleAmp = size * 0.05;
+        var trembleYBias = size * (-1.4 / 44);
         magnetPieces.forEach(function (p, i) {
           var b = magnetPieceScreenBounds(p);
-          var jx = Math.sin(tNow / 90 + i * 1.7) * 2.2;
-          var jy = Math.sin(tNow / 70 + i * 2.3) * 2.2 - 1.4;
+          var jx = Math.sin(tNow / 90 + i * 1.7) * trembleAmp;
+          var jy = Math.sin(tNow / 70 + i * 2.3) * trembleAmp + trembleYBias;
           var jr = Math.sin(tNow / 110 + i * 0.9) * 2.5;
           // O tremor em si nunca pode empurrar a peça pra fora da tela
           // (mesmos limites exatos do espalhar, recalculados agora).
@@ -5940,6 +6104,7 @@
         throwPeakImpact = speed0;
         throwSpinDeg = 0;
         throwOnGround = false;
+        throwTrailFrame = 0;
         throwIsGhost = species === "ghost";
         throwLastTs = performance.now();
         state = STATE.THROWN;
@@ -6010,7 +6175,7 @@
           var impact = Math.hypot(throwVX, throwVY);
           if (impact > throwPeakImpact) throwPeakImpact = impact;
           var bounceIntensity = clamp(impact / THROW_MAX_SPEED, 0.2, 1);
-          audio.tone(240 - bounceIntensity * 40, 0.05, "square", 0.04 + bounceIntensity * 0.14, 0);
+          playImpactSound(240, 0.05, bounceIntensity, 0.04, 0.14);
           effects.spawnParticles(pos.x + size / 2, pos.y + size / 2);
         }
 
@@ -6100,7 +6265,7 @@
             }, 190);
           }
           standingEl = null;
-          audio.tone(220 - floorIntensity * 40, 0.06, "square", 0.05 + floorIntensity * 0.15, 0);
+          playImpactSound(220, 0.06, floorIntensity, 0.05, 0.15);
           effects.spawnParticles(pos.x + size / 2, pos.y + size / 2);
           startThrowSlide(throwVX);
           return;
@@ -6112,6 +6277,15 @@
         throwSpinDeg += throwVX * dt * THROW_SPIN_RATE;
         mascotSvg.style.transform = "rotate(" + throwSpinDeg + "deg)";
         updateDebug();
+        // ---- #rastro-de-voo: em pleno voo (chegou até aqui sem bater em
+        // nada neste quadro) — um a cada THROW_TRAIL_EVERY_N_FRAMES
+        // quadros, nunca todo quadro, pra não sobrecarregar; o próprio
+        // effects.spawnTrail cuida do teto de elementos vivos ao mesmo
+        // tempo e da limpeza (ver effects.js). ----
+        throwTrailFrame++;
+        if (throwTrailFrame % THROW_TRAIL_EVERY_N_FRAMES === 0) {
+          effects.spawnTrail(pos.x, pos.y, size);
+        }
 
         if (bounced) {
           var impact = Math.hypot(throwVX, throwVY);
@@ -6119,7 +6293,7 @@
           // Mesma ideia do baque no chão: um raspão de leve na parede não
           // pode soar igual a uma batida forte.
           var bounceIntensity = clamp(impact / THROW_MAX_SPEED, 0.2, 1);
-          audio.tone(240 - bounceIntensity * 40, 0.05, "square", 0.04 + bounceIntensity * 0.14, 0);
+          playImpactSound(240, 0.05, bounceIntensity, 0.04, 0.14);
           effects.spawnParticles(pos.x + size / 2, pos.y + size / 2);
           // Jogado com força e bateu numa parede/teto: pro magnetic, os
           // pedaços se soltam e se espalham em vez de só ricochetear
@@ -6561,6 +6735,12 @@
         setMouth: setMouth,
         registerPoke: registerPoke,
         emit: emit,
+        // ---- #4-throwIntensity: escala também o limiar de velocidade
+        // de soltura que ativa a física de arremesso de verdade (ver
+        // THROW_MIN_SPEED logo no topo de input.js) — abaixo de 1 fica
+        // mais fácil de ativar (threshold menor), acima fica preciso
+        // mais deliberado (threshold maior). ----
+        throwIntensity: throwIntensity,
         faceTowards: faceTowards,
         pos: pos,
         applyPos: applyPos,

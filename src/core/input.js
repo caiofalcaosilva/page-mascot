@@ -110,7 +110,10 @@ export function createInputHandling(deps) {
   // que andou rápido e parou um instante antes de soltar não deve
   // "herdar" a velocidade antiga do meio do arrasto. ----
   var THROW_HISTORY_WINDOW_MS = 100;
-  var THROW_MIN_SPEED = 480; // px/s — abaixo disso, solta suave como sempre (comportamento antigo)
+  // ---- #4-throwIntensity: escalado pela opção pública (padrão 1 —
+  // mesmo valor de sempre); já vem clampada em mascot.js (0.25-3),
+  // então não precisa validar de novo aqui. ----
+  var THROW_MIN_SPEED = 480 * (deps.throwIntensity || 1); // px/s — abaixo disso, solta suave como sempre (comportamento antigo)
   var moveHistory = [];
   // Descarta amostras velhas o bastante pra já não dizer nada sobre a
   // velocidade agora — sem o chão (length>1) de antes, que sempre

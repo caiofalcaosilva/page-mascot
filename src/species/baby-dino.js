@@ -77,10 +77,13 @@ var BABY_DINO_SVG =
 // do chilro/rugido (sfxChirp), só que como assinatura musical. Baixo
 // bem esparso, só um toque por frase — é um filhote, não precisa de
 // peso nenhum.
+// throwWeight: filhote leve — gravidade de arremesso um pouco menor
+// (ver THROW_GRAVITY em mascot.js).
 export var babyDino = {
   svg: BABY_DINO_SVG,
   feetRatio: 1,
   hoppyJump: true,
+  throwWeight: 0.9,
   sound: {
     wave: "triangle",
     musicWave: "triangle",

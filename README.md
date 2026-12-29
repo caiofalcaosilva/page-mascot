@@ -96,6 +96,7 @@ momento.
 | `tour` | `Array<{selector: string, message: string}>` | `[]` | Paradas do "tour guiado" (ver `mascot.startTour()` na API). Cada item é um seletor CSS normal da página + a frase a dizer naquela parada; um seletor que não bate com nada é simplesmente pulado. |
 | `dragGuide` | `boolean` | `false` | Desliga/liga uma linha de mira pontilhada do ponto onde o arrasto começou até a posição atual do cursor, enquanto ele está sendo arrastado. Some ao soltar. Desligada por padrão. |
 | `name` | `string` | — | Nome configurável desta instância. Se definido, digitar esse nome (case-insensitive) em qualquer lugar da página faz ele acenar (ver "Easter egg do nome" abaixo). Sem valor, essa easter egg fica desligada. |
+| `throwIntensity` | `number` | `1` | Multiplicador da física de arremesso (arrastar e soltar rápido — ver seção abaixo): escala tanto a gravidade do voo quanto a velocidade mínima de soltura necessária pra ativá-lo. Menor que `1` deixa mais lento/fácil de ativar; maior que `1` deixa mais abrupto/exige um flick mais decidido. Clampado entre `0.25` e `3`; valor inválido é ignorado (cai no padrão). |
 
 ## Espécies
 
@@ -183,7 +184,32 @@ terminar de remontar as peças).
   raiva, boca triste).
 - **Arrastar** (mouse ou toque): segue o cursor, mostra sobrancelhas de raiva e
   um balão pedindo pra soltar; ao soltar, pula pro elemento mais próximo de
-  onde caiu.
+  onde caiu — a não ser que a soltura tenha sido rápida o bastante pra ativar
+  a **física de arremesso**: nesse caso ele é jogado de verdade na direção do
+  movimento (gravidade real, deixando um **rastro** visual sutil e decrescente
+  atrás de si enquanto voa), ricocheteando nas paredes/teto da área visível
+  (perdendo energia a cada batida, com um som de impacto cujo volume já
+  reflete a força real da colisão e cujo **timbre varia por espécie** — seco
+  e quadrado em `square`/`robot`, "boing" elástico em `circle`, etéreo e grave
+  em `ghost`) até cair no chão e se arrastar um pouco, parando tonto (💫,
+  balão, volta a andar sozinho pouco depois) ou, se a pancada foi forte
+  o bastante, desmaiado (apaga por mais tempo antes de acordar). A pose de
+  tontura/desmaio também tem uma variação própria pra `square` (achata num
+  squash-and-stretch, sem "lado" certo pra tombar), `circle` (rola
+  descontrolado de lado, depois fica deitada/achatada) e `ghost` (nunca tomba
+  de verdade — afunda balançando e fica ainda mais translúcida); as demais
+  espécies usam a pose genérica (giro simples do tronco). O "peso" do voo
+  também varia um pouco por espécie — `robot` (metálico) cai mais rápido e
+  ricocheteia menos (perde mais energia por batida) que a média, enquanto
+  `square`/`circle`/`baby-dino` (mais leves) caem um pouco mais devagar — e
+  combina (multiplicando) com a opção `throwIntensity`, que ajusta a
+  intensidade geral dessa física pra toda a instância. A espécie `magnetic`
+  tem sua própria física nesse cenário: se bater forte o bastante numa
+  parede em pleno arremesso, se desmonta em pedaços (evento
+  `pagemascot:scatter`), cada um caindo e quicando por conta própria até
+  assentar, tremer de leve (com uma amplitude proporcional ao `size`
+  configurado, pra continuar visível tanto numa instância pequena quanto
+  numa grande) e só então se remontar sozinho (`pagemascot:reassembled`).
 - **Sustos**: de vez em quando, se algo fora dele for clicado na página, ele
   se assusta.
 - **Arisco** (opção `shy`): se o cursor ficar perto demais por tempo demais,

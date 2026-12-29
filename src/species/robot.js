@@ -61,9 +61,16 @@ var ROBOT_SVG =
 // em chamada-resposta binária com o baixo — lead e baixo NUNCA
 // tocam juntos, um responde no silêncio do outro, feito um tique-
 // taque de relógio/sequenciador, sem nenhum "humanizar" no tempo.
+// throwWeight: metálico — cai/ricocheteia como se fosse mais pesado
+// (ver THROW_GRAVITY/THROW_WALL_RESTITUTION em mascot.js, que
+// multiplicam por este fator): gravidade de arremesso maior e
+// restituição menor (perde mais energia, ricocheteia menos) do que a
+// espécie clássica (peso 1, implícito quando a espécie não define
+// throwWeight).
 export var robot = {
   svg: ROBOT_SVG,
   feetRatio: 1,
+  throwWeight: 1.35,
   sound: {
     wave: "square",
     musicWave: "square",
