@@ -62,6 +62,7 @@ export var I18N = {
     formSad: "Ixi, deu erro ali.",
     elementGone: "Ué, cadê?",
     caught: "Peguei!",
+    treasureFound: "Olha o que eu achei! ✨",
     greetCrowd: "Eaew, galera toda aqui!",
     thrown: [
       "Ei! Isso doeu, sabia?",
@@ -152,6 +153,7 @@ export var I18N = {
     formSad: "Uh oh, something broke.",
     elementGone: "Huh, where'd it go?",
     caught: "Got it!",
+    treasureFound: "Look what I found! ✨",
     greetCrowd: "Whoa, everyone's here!",
     thrown: [
       "Hey! That hurt, you know?",
@@ -240,6 +242,7 @@ export var I18N = {
     formSad: "Uy, algo salió mal.",
     elementGone: "¿Eh, dónde quedó?",
     caught: "¡Lo atrapé!",
+    treasureFound: "¡Mira lo que encontré! ✨",
     greetCrowd: "¡Uy, todo el mundo está aquí!",
     thrown: [
       "¡Oye! Eso dolió, ¿sabes?",

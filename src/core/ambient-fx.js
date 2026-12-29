@@ -28,6 +28,11 @@ export function createAmbientFx(deps) {
   var applyAmbientAccessories = deps.applyAmbientAccessories;
   var getLastPeriodBucket = deps.getLastPeriodBucket;
   var setLastPeriodBucket = deps.setLastPeriodBucket;
+  // #carnaval: confete caindo ao redor enquanto a fantasia de Carnaval
+  // estiver ativa — reaproveita o mesmo spawnConfetti() de effects.js
+  // (já usado na dança do Konami Code e no react("happy")) em vez de
+  // duplicar o sistema de partículas.
+  var spawnConfetti = deps.spawnConfetti;
   // ---- #acessibilidade: opção cirúrgica (distinta de
   // prefers-reduced-motion, que já desliga o recurso inteiro) — só
   // suprime o "glitch" abaixo (troca rápida de opacidade/filtro), o
@@ -42,6 +47,7 @@ export function createAmbientFx(deps) {
   var dinoRoarTimer = null;
   var periodCheckTimer = null;
   var leafTimer = null;
+  var carnivalConfettiTimer = null;
 
   // ---- braços: acenam de vez em quando, não o tempo todo ----
   function scheduleArmWave() {
@@ -173,6 +179,23 @@ export function createAmbientFx(deps) {
     }, 20000 + Math.random() * 25000);
   }
 
+  // #carnaval: confete periódico enquanto anda por aí com a fantasia
+  // de Carnaval ativa (checa a própria classe, que não muda depois de
+  // criado — ver applyCostume() em appearance.js — em vez de guardar
+  // esse estado duplicado aqui).
+  function scheduleCarnivalConfetti() {
+    clearTimeout(carnivalConfettiTimer);
+    carnivalConfettiTimer = setTimeout(function () {
+      if (mascot.classList.contains("pm-costume-carnival") && getState() === STATE.WALKING && !isResting()) {
+        spawnConfetti();
+      }
+      scheduleCarnivalConfetti();
+    }, 6000 + Math.random() * 6000);
+  }
+  function stopCarnivalConfetti() {
+    clearTimeout(carnivalConfettiTimer);
+  }
+
   function stopArmWave() {
     clearTimeout(armWaveTimer);
   }
@@ -194,6 +217,7 @@ export function createAmbientFx(deps) {
     clearTimeout(dinoRoarTimer);
     clearTimeout(leafTimer);
     clearTimeout(periodCheckTimer);
+    clearTimeout(carnivalConfettiTimer);
   }
 
   return {
@@ -204,10 +228,12 @@ export function createAmbientFx(deps) {
     scheduleDinoRoar: scheduleDinoRoar,
     schedulePeriodCheck: schedulePeriodCheck,
     scheduleLeaf: scheduleLeaf,
+    scheduleCarnivalConfetti: scheduleCarnivalConfetti,
     stopArmWave: stopArmWave,
     stopMirror: stopMirror,
     stopPeriodCheck: stopPeriodCheck,
     stopLeaf: stopLeaf,
+    stopCarnivalConfetti: stopCarnivalConfetti,
     destroy: destroy,
   };
 }

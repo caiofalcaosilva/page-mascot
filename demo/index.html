@@ -214,7 +214,9 @@
             <option value="auto" selected>auto (pela data)</option>
             <option value="none">none</option>
             <option value="party">party</option>
+            <option value="carnival">carnival</option>
             <option value="winter">winter</option>
+            <option value="christmas">christmas</option>
             <option value="halloween">halloween</option>
             <option value="valentine">valentine</option>
           </select>
@@ -272,6 +274,7 @@
       <div class="card" data-pm-landing><h3>Card dois</h3><p>Role a página — se ele sair da tela, ele cai ou pula de volta.</p></div>
       <div class="card" data-pm-landing><h3>Card três</h3><p>Clique nele: pulinho + balão de fala.</p></div>
       <div class="card" data-pm-landing><h3>Card quatro</h3><p>Arraste-o: ele reclama e, ao soltar, pousa no card mais próximo.</p></div>
+      <div class="card" data-pm-landing data-pm-treasure><h3>Card tesouro</h3><p>Marcado com <code>data-pm-treasure</code> — se ele pousar aqui, acha um acessório temporário (coroinha) por uns segundos.</p></div>
     </div>
 
     <a class="btn" href="#">Botão</a>
@@ -306,6 +309,7 @@
       function rebuildMascot() {
         if (avatar) avatar.destroy();
         avatar = PageMascot.init(readPanelOptions());
+        window.pmAvatar = avatar; // exposto só pra facilitar testar pelo console do devtools
         document.getElementById("btn-mute").textContent = "Mutar/desmutar o avatar";
         document.getElementById("stats-out").textContent = "";
       }

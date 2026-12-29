@@ -1,5 +1,13 @@
 export type PageMascotLang = "pt" | "en" | "es";
-export type PageMascotCostume = "auto" | "none" | "party" | "winter" | "halloween" | "valentine";
+export type PageMascotCostume =
+  | "auto"
+  | "none"
+  | "party"
+  | "winter"
+  | "halloween"
+  | "valentine"
+  | "carnival"
+  | "christmas";
 export type PageMascotScrollMode = "snap" | "float";
 export type PageMascotSpecies = "classic" | "square" | "circle" | "ghost" | "magnetic" | "robot" | "baby-dino";
 

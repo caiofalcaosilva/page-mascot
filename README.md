@@ -82,7 +82,7 @@ momento.
 | `pokePhrases` / `dragPhrases` | `string[]` | depende do `lang` | Frases ao ser cutucado / arrastado. |
 | `playful` | `boolean` | `true` | `false` tira o pulinho+balão ao clicar nele (só emerge/return ficam). |
 | `debug` | `boolean` | `false` | Mostra a borda em uso e o estado atual na tela. |
-| `costume` | `"auto" \| "none" \| "party" \| "winter" \| "halloween" \| "valentine"` | `"auto"` | Fantasia sazonal; `"auto"` decide pela data (ver tabela abaixo). |
+| `costume` | `"auto" \| "none" \| "party" \| "winter" \| "halloween" \| "valentine" \| "carnival" \| "christmas"` | `"auto"` | Fantasia sazonal; `"auto"` decide pela data (ver tabela abaixo). |
 | `birthday` | `string` (`"MM-DD"`) | — | Data em que ele usa chapéu de festa no modo `"auto"`. |
 | `rememberSeen` | `boolean` | `true` | Reduz a frequência da espiada em visitas repetidas (via `localStorage`). |
 | `storageKey` | `string` | `"default"` | Sufixo das chaves de `localStorage`, pra separar instâncias. |
@@ -197,13 +197,42 @@ terminar de remontar as peças).
   | Fantasia | Quando (modo `"auto"`) |
   |---|---|
   | `party` (chapéu de festa) | na data de `birthday`, se configurado |
+  | `carnival` (máscara + confete) | sexta-feira de Carnaval até quarta-feira de cinzas (a janela muda todo ano — ver abaixo) |
   | `halloween` (chapéu de bruxa) | 25 a 31 de outubro |
   | `valentine` (coração) | 10 a 14 de fevereiro |
-  | `winter` (gorro de papai noel) | 15 de dezembro a 5 de janeiro |
+  | `christmas` (laço + sininho) | 1 a 25 de dezembro |
+  | `winter` (gorro de papai noel) | 26 de dezembro a 5 de janeiro |
 
   Qualquer uma pode ser forçada o ano todo passando `costume` diretamente
-  (`"party"`, `"halloween"`, `"valentine"`, `"winter"` ou `"none"` pra
-  desligar).
+  (`"party"`, `"carnival"`, `"halloween"`, `"valentine"`, `"christmas"`,
+  `"winter"` ou `"none"` pra desligar).
+
+  Duas decisões de design por trás dessa tabela:
+  - **Carnaval é uma fantasia própria, não um sub-modo de `party`**: o
+    desenho (máscara sobre o rosto + confete caindo) é visualmente bem
+    diferente do cone+pompom de aniversário, então mereceu seu próprio
+    valor de `costume` e sua própria classe CSS, em vez de uma variação
+    escondida dentro de `"party"`. Como o Carnaval não cai numa data fixa
+    (depende da Páscoa daquele ano), a janela é calculada a cada ano via
+    **Computus** (algoritmo de Meeus/Jones/Butcher, em
+    `src/core/appearance.js`): Terça-feira de Carnaval é sempre 47 dias
+    antes da Páscoa, e a janela usada aqui vai da sexta-feira de Carnaval
+    (4 dias antes dessa terça) até a quarta-feira de cinzas (1 dia
+    depois) — 6 dias corridos, recalculados todo ano.
+  - **Natal é uma fantasia própria, distinta do `winter` genérico**: o
+    gorro de papai noel de `winter` continua cobrindo o resto do
+    inverno/fim de ano, mas 1-25 de dezembro agora veste `christmas`
+    (laço vermelho + sininho pendurado) em vez do gorro — uma janela mais
+    estreita e com prioridade mais alta, só nesses dias; o `winter`
+    genérico volta a valer de 26 de dezembro a 5 de janeiro.
+
+  **Chapéu com desenho por espécie, não só posição**: pra espécies com
+  silhueta bem diferente do humanoide `classic`, o MESMO chapéu de um
+  evento também muda de forma (não só de lugar) — `circle` (bolinha) usa
+  uma faixa curva "deitada" em vez do cone reto de pé (que destoaria de
+  uma silhueta redonda) no `party`; `ghost` usa uma versão mais solta e
+  arredondada do gorro de `winter`, flutuando com um balanço próprio em
+  vez de ficar preso rígido numa cabeça que ele nem tem de verdade.
 - **Múltiplas instâncias**: bichinhos de âncoras diferentes na mesma página se
   notam quando ficam perto um do outro e trocam um cumprimento.
 - **Clicar no gatilho de novo**: ele larga o que estiver fazendo, é "sugado"
@@ -265,6 +294,13 @@ terminar de remontar as peças).
   rolando perto dele.
 - **Folha caidinha**: de vez em quando uma folha cai por perto — se ele
   continuar parado bem embaixo quando ela chega ao chão, ele a "pega".
+- **Tesouro escondido**: marque qualquer elemento da página com o atributo
+  `data-pm-treasure` — se ele pousar ali durante a locomoção normal
+  (reaproveita a mesma detecção de "em que elemento estou pisando agora"
+  usada pelo resto da deambulação), "acha" um acessório visual temporário
+  (uma coroinha) por cerca de 13 segundos, com uma fala comemorando o
+  achado. Pousar de novo no mesmo elemento (ou em outro marcado) antes do
+  tempo acabar só estende a duração, sem repetir a fala.
 - **Tema e hora do sistema**: os olhos mudam de cor conforme
   `prefers-color-scheme` (claro/escuro) e viram "olhos de coruja" de
   madrugada — independente da fantasia sazonal, que é por data.
