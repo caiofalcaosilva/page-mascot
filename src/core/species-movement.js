@@ -47,7 +47,7 @@ export function createSpeciesMovement(deps) {
       circleAdvance(dx, dist, dt);
       return;
     }
-    if (species === "ghost" || species === "ufo") {
+    if (species === "ghost" || species === "ufo" || species === "fish-in-bubble") {
       floatAdvance(dx, dist, dt);
       return;
     }
@@ -91,11 +91,11 @@ export function createSpeciesMovement(deps) {
   // rolando no chão (só pra espécies com roll:true, lacuna pequena e
   // no mesmo nível) em vez do arco aéreo comum.
   function canRollAcross(fromX, fromY, dest) {
-    // ghost/ufo nunca "pulam" de um elemento pro outro — flutuam livre
-    // por qualquer ponto da tela, então toda troca de alvo continua
-    // dentro do próprio WALKING/floatAdvance (ver mais abaixo), nunca
-    // vira um arco aéreo de verdade.
-    if (species === "ghost" || species === "ufo") return true;
+    // ghost/ufo/fish-in-bubble nunca "pulam" de um elemento pro outro —
+    // flutuam livre por qualquer ponto da tela, então toda troca de
+    // alvo continua dentro do próprio WALKING/floatAdvance (ver mais
+    // abaixo), nunca vira um arco aéreo de verdade.
+    if (species === "ghost" || species === "ufo" || species === "fish-in-bubble") return true;
     if (!speciesDef.roll) return false;
     return Math.abs(dest.y - fromY) < 40 && Math.abs(dest.x - fromX) < getSize() * 5;
   }
@@ -433,6 +433,22 @@ export function createSpeciesMovement(deps) {
     }, 360);
   }
 
+  // #bubble-squeeze: cutucar com força achata a bolha inteira (anel +
+  // água + peixe, já que a classe anima .pm-torso, que é quem engloba
+  // tudo) por um instante, como se quase estourasse — mesma técnica do
+  // slime acima, nunca estoura de verdade, só volta à forma normal.
+  var bubbleSqueezeTimer = null;
+  function bubbleSqueezeImpact() {
+    if (species !== "fish-in-bubble") return;
+    clearTimeout(bubbleSqueezeTimer);
+    mascot.classList.remove("pm-bubble-squeezing");
+    void mascot.offsetWidth;
+    mascot.classList.add("pm-bubble-squeezing");
+    bubbleSqueezeTimer = setTimeout(function () {
+      mascot.classList.remove("pm-bubble-squeezing");
+    }, 400);
+  }
+
   // ---- cacto: "pulinho enraizado" — nunca desliza nem se inclina,
   // fica plantado. Duas fases: "charge" (se agacha no lugar, sem
   // avançar nada — como se tomasse impulso a partir das raízes) e
@@ -524,6 +540,7 @@ export function createSpeciesMovement(deps) {
     slimeBeginSegment: slimeBeginSegment,
     slimeClearVisual: slimeClearVisual,
     slimeSplatImpact: slimeSplatImpact,
+    bubbleSqueezeImpact: bubbleSqueezeImpact,
     cactoBeginSegment: cactoBeginSegment,
     cactoClearVisual: cactoClearVisual,
     clearSpeciesVisual: clearSpeciesVisual,

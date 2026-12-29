@@ -1248,6 +1248,157 @@
 
 
 
+  // Grade de pixels fiel a models/fish-in-bubble.png (16×16), célula de
+  // 25 unidades: uma bolha d'água circular (anel escuro + água azul,
+  // linhas 0-15) com um peixinho de perfil boiando lá dentro (silhueta
+  // escura sólida, cabeça pra esquerda — só 1 olho marcado na arte,
+  // branco, linhas 6-7/col4 — igual baby-dino, perfil só tem 1 olho de
+  // verdade). O peixe é recortado em 2 grupos por coluna (nunca por cor
+  // — nas linhas mais largas o corpo e a cauda são pixels contínuos no
+  // PNG original, sem nenhuma lacuna real separando as partes, igual o
+  // maxilar do baby-dino): "pm-fish-body" (cabeça+corpo, colunas 0-9) e
+  // "pm-fish-tail" (nadadeira traseira, colunas 10-15) — o pivô da cauda
+  // fica exatamente na borda entre os dois (col9/10), pra ela balançar
+  // como uma dobradiça de verdade (ver pm-fish-tail-wag no CSS). Bolha
+  // (anel+água) é só pm-px, recolorível via --pm-color; o peixe usa cor
+  // fixa (--pm-eye-color, mesma técnica do pm-ghost-outline) — assim dá
+  // pra recolorir a água sem mudar a identidade do bicho que mora lá
+  // dentro. Boca inventada (a arte não marca nenhuma, só o olho).
+  var FISH_BUBBLE_SVG =
+    '<svg class="pm-svg" viewBox="0 0 400 400">' +
+    '<g class="pm-torso">' +
+    '<rect class="pm-bubble-outline" x="125" y="0" width="150" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="75" y="25" width="50" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="275" y="25" width="50" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="50" y="50" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="325" y="50" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="25" y="75" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="350" y="75" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="25" y="100" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="350" y="100" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="0" y="125" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="375" y="125" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="0" y="150" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="375" y="150" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="0" y="175" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="375" y="175" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="0" y="200" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="375" y="200" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="0" y="225" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="375" y="225" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="0" y="250" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="375" y="250" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="25" y="275" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="350" y="275" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="25" y="300" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="350" y="300" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="50" y="325" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="325" y="325" width="25" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="75" y="350" width="50" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="275" y="350" width="50" height="25"/>' +
+    '<rect class="pm-bubble-outline" x="125" y="375" width="150" height="25"/>' +
+    '<rect class="pm-px" x="125" y="25" width="150" height="25"/>' +
+    '<rect class="pm-px" x="75" y="50" width="100" height="25"/>' +
+    '<rect class="pm-px" x="200" y="50" width="125" height="25"/>' +
+    '<rect class="pm-px" x="50" y="75" width="100" height="25"/>' +
+    '<rect class="pm-px" x="200" y="75" width="150" height="25"/>' +
+    '<rect class="pm-px" x="50" y="100" width="50" height="25"/>' +
+    '<rect class="pm-px" x="225" y="100" width="75" height="25"/>' +
+    '<rect class="pm-px" x="325" y="100" width="25" height="25"/>' +
+    '<rect class="pm-px" x="25" y="125" width="50" height="25"/>' +
+    '<rect class="pm-px" x="250" y="125" width="25" height="25"/>' +
+    '<rect class="pm-px" x="350" y="125" width="25" height="25"/>' +
+    '<rect class="pm-px" x="25" y="150" width="25" height="25"/>' +
+    '<rect class="pm-px" x="350" y="150" width="25" height="25"/>' +
+    '<rect class="pm-px" x="25" y="175" width="25" height="25"/>' +
+    '<rect class="pm-px" x="325" y="175" width="50" height="25"/>' +
+    '<rect class="pm-px" x="25" y="200" width="25" height="25"/>' +
+    '<rect class="pm-px" x="350" y="200" width="25" height="25"/>' +
+    '<rect class="pm-px" x="25" y="225" width="50" height="25"/>' +
+    '<rect class="pm-px" x="250" y="225" width="25" height="25"/>' +
+    '<rect class="pm-px" x="350" y="225" width="25" height="25"/>' +
+    '<rect class="pm-px" x="25" y="250" width="75" height="25"/>' +
+    '<rect class="pm-px" x="225" y="250" width="75" height="25"/>' +
+    '<rect class="pm-px" x="325" y="250" width="50" height="25"/>' +
+    '<rect class="pm-px" x="50" y="275" width="100" height="25"/>' +
+    '<rect class="pm-px" x="175" y="275" width="175" height="25"/>' +
+    '<rect class="pm-px" x="50" y="300" width="100" height="25"/>' +
+    '<rect class="pm-px" x="200" y="300" width="150" height="25"/>' +
+    '<rect class="pm-px" x="75" y="325" width="250" height="25"/>' +
+    '<rect class="pm-px" x="125" y="350" width="150" height="25"/>' +
+    '<g class="pm-fish">' +
+    '<g class="pm-fish-body">' +
+    '<rect class="pm-fish-px" x="175" y="50" width="25" height="25"/>' +
+    '<rect class="pm-fish-px" x="150" y="75" width="50" height="25"/>' +
+    '<rect class="pm-fish-px" x="100" y="100" width="125" height="25"/>' +
+    '<rect class="pm-fish-px" x="75" y="125" width="175" height="25"/>' +
+    '<rect class="pm-fish-px" x="50" y="150" width="50" height="25"/>' +
+    '<rect class="pm-fish-px" x="125" y="150" width="125" height="25"/>' +
+    '<rect class="pm-fish-px" x="50" y="175" width="50" height="25"/>' +
+    '<rect class="pm-fish-px" x="125" y="175" width="125" height="25"/>' +
+    '<rect class="pm-fish-px" x="50" y="200" width="200" height="25"/>' +
+    '<rect class="pm-fish-px" x="75" y="225" width="175" height="25"/>' +
+    '<rect class="pm-fish-px" x="100" y="250" width="125" height="25"/>' +
+    '<rect class="pm-fish-px" x="150" y="275" width="25" height="25"/>' +
+    '<rect class="pm-fish-px" x="150" y="300" width="50" height="25"/>' +
+    "</g>" +
+    '<g class="pm-fish-tail">' +
+    '<rect class="pm-fish-px" x="300" y="100" width="25" height="25"/>' +
+    '<rect class="pm-fish-px" x="275" y="125" width="75" height="25"/>' +
+    '<rect class="pm-fish-px" x="250" y="150" width="100" height="25"/>' +
+    '<rect class="pm-fish-px" x="250" y="175" width="75" height="25"/>' +
+    '<rect class="pm-fish-px" x="250" y="200" width="100" height="25"/>' +
+    '<rect class="pm-fish-px" x="275" y="225" width="75" height="25"/>' +
+    '<rect class="pm-fish-px" x="300" y="250" width="25" height="25"/>' +
+    "</g>" +
+    '<g class="pm-eyebrows">' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="88" y="138" width="35" height="10"/>' +
+    "</g>" +
+    '<g class="pm-eyes">' +
+    '<rect class="pm-eye" x="100" y="150" width="25" height="50"/>' +
+    "</g>" +
+    '<rect class="pm-mouth" x="50" y="187" width="40" height="13"/>' +
+    "</g>" +
+    "</g>" +
+    "</svg>";
+
+  // Flutua livre, igual ghost/ufo (ver canRollAcross/jumpArcHeight/
+  // pickFreeFloatTarget/floatAdvance em mascot.js e species-movement.js,
+  // compartilhados entre as três espécies): nunca pousa de fato num
+  // elemento-alvo, nunca toca o chão, nunca desmaia de verdade. Sem
+  // throwWeight de propósito (mesma razão do ghost/ufo). feetRatio:1
+  // porque o viewBox preenche a caixa inteira, sem letterboxing.
+  //
+  // fish-in-bubble: arpejo aquático suave (onda senoidal, bem líquido),
+  // com um "glub" grave ocasional por cima — nada percussivo, tudo flui.
+  var fishBubble = {
+    svg: FISH_BUBBLE_SVG,
+    feetRatio: 1,
+    sound: {
+      wave: "sine",
+      musicWave: "sine",
+      musicNoteDur: 0.3,
+      music: {
+        lead: gridNotes([330, null, 392, null, 440, null, 392, null, 330, null, 262, null, 330, null, null, null], 0.3, 0.6),
+        bass: [{ freq: 131, dur: 2.8, at: 0 }],
+        loop: 16 * 0.3,
+      },
+      emerge: [
+        { freq: 440, dur: 0.1, at: 0 },
+        { freq: 330, dur: 0.14, at: 0.08 },
+      ],
+      jump: { style: "sweep", from: 260, to: 440, dur: 0.2, vol: 0.09 },
+      land: null,
+      grab: [
+        { freq: 392, dur: 0.1, at: 0 },
+        { freq: 294, dur: 0.14, at: 0.08 },
+      ],
+      step: null,
+    },
+  };
+
+
+
   // feetRatio: fração da altura da caixa (de cima pra baixo) onde fica a
   // "linha dos pés" de cada espécie — usada no lugar do 38/44 fixo do
   // bichinho clássico (cujas pernas terminam a ~86% da altura). O square
@@ -1265,6 +1416,7 @@
     slime: slime,
     cacto: cacto,
     ufo: ufo,
+    "fish-in-bubble": fishBubble,
   };
 
 
@@ -1986,7 +2138,7 @@
         circleAdvance(dx, dist, dt);
         return;
       }
-      if (species === "ghost" || species === "ufo") {
+      if (species === "ghost" || species === "ufo" || species === "fish-in-bubble") {
         floatAdvance(dx, dist, dt);
         return;
       }
@@ -2030,11 +2182,11 @@
     // rolando no chão (só pra espécies com roll:true, lacuna pequena e
     // no mesmo nível) em vez do arco aéreo comum.
     function canRollAcross(fromX, fromY, dest) {
-      // ghost/ufo nunca "pulam" de um elemento pro outro — flutuam livre
-      // por qualquer ponto da tela, então toda troca de alvo continua
-      // dentro do próprio WALKING/floatAdvance (ver mais abaixo), nunca
-      // vira um arco aéreo de verdade.
-      if (species === "ghost" || species === "ufo") return true;
+      // ghost/ufo/fish-in-bubble nunca "pulam" de um elemento pro outro —
+      // flutuam livre por qualquer ponto da tela, então toda troca de
+      // alvo continua dentro do próprio WALKING/floatAdvance (ver mais
+      // abaixo), nunca vira um arco aéreo de verdade.
+      if (species === "ghost" || species === "ufo" || species === "fish-in-bubble") return true;
       if (!speciesDef.roll) return false;
       return Math.abs(dest.y - fromY) < 40 && Math.abs(dest.x - fromX) < getSize() * 5;
     }
@@ -2372,6 +2524,22 @@
       }, 360);
     }
 
+    // #bubble-squeeze: cutucar com força achata a bolha inteira (anel +
+    // água + peixe, já que a classe anima .pm-torso, que é quem engloba
+    // tudo) por um instante, como se quase estourasse — mesma técnica do
+    // slime acima, nunca estoura de verdade, só volta à forma normal.
+    var bubbleSqueezeTimer = null;
+    function bubbleSqueezeImpact() {
+      if (species !== "fish-in-bubble") return;
+      clearTimeout(bubbleSqueezeTimer);
+      mascot.classList.remove("pm-bubble-squeezing");
+      void mascot.offsetWidth;
+      mascot.classList.add("pm-bubble-squeezing");
+      bubbleSqueezeTimer = setTimeout(function () {
+        mascot.classList.remove("pm-bubble-squeezing");
+      }, 400);
+    }
+
     // ---- cacto: "pulinho enraizado" — nunca desliza nem se inclina,
     // fica plantado. Duas fases: "charge" (se agacha no lugar, sem
     // avançar nada — como se tomasse impulso a partir das raízes) e
@@ -2463,6 +2631,7 @@
       slimeBeginSegment: slimeBeginSegment,
       slimeClearVisual: slimeClearVisual,
       slimeSplatImpact: slimeSplatImpact,
+      bubbleSqueezeImpact: bubbleSqueezeImpact,
       cactoBeginSegment: cactoBeginSegment,
       cactoClearVisual: cactoClearVisual,
       clearSpeciesVisual: clearSpeciesVisual,
@@ -2489,6 +2658,7 @@
     var species = deps.species;
     var clearSpeciesVisual = deps.clearSpeciesVisual;
     var slimeSplatImpact = deps.slimeSplatImpact;
+    var bubbleSqueezeImpact = deps.bubbleSqueezeImpact;
     var setClasses = deps.setClasses;
     var audio = deps.audio;
     var bubble = deps.bubble;
@@ -2733,6 +2903,7 @@
           var annoyed = registerPoke();
           emit("poke", { annoyed: annoyed });
           if (species === "slime") slimeSplatImpact();
+          if (species === "fish-in-bubble") bubbleSqueezeImpact();
           // ---- #47: se ele acabou de comemorar algo, um clique logo em
           // seguida vira um "toca aqui" em vez da cutucada normal ----
           var isHighFive = performance.now() - getLastCelebrationAt() < 5000;
@@ -3559,6 +3730,8 @@
     var cactoSpineTimer = null;
     var ufoBeamTimer = null;
     var ufoBeepTimer = null;
+    var bubbleRiseTimer = null;
+    var bubbleGlugTimer = null;
 
     // ---- braços: acenam de vez em quando, não o tempo todo ----
     function scheduleArmWave() {
@@ -3877,6 +4050,48 @@
       clearTimeout(ufoBeepTimer);
     }
 
+    // ---- fish-in-bubble: duas reações ambiente independentes — uma
+    // bolhinha pequena que sobe da bolha principal e some perto do topo
+    // (puro charme visual, mesma técnica da gotinha do slime, só subindo
+    // em vez de escorregando) e um "glub-glub" curto e grave, sem motivo
+    // aparente, só som (igual o bipe do ufo). ----
+    function spawnBubbleRise() {
+      if (getState() !== STATE.WALKING || isResting()) return;
+      var size = getSize();
+      var drop = document.createElement("div");
+      drop.className = "pm-bubble-rise";
+      drop.style.left = pos.x + size * (0.35 + Math.random() * 0.3) + "px";
+      drop.style.top = pos.y + size * 0.55 + "px";
+      document.body.appendChild(drop);
+      drop.addEventListener("animationend", function () {
+        drop.remove();
+      });
+    }
+    function scheduleBubbleRise() {
+      clearTimeout(bubbleRiseTimer);
+      bubbleRiseTimer = setTimeout(function () {
+        spawnBubbleRise();
+        scheduleBubbleRise();
+      }, 6000 + Math.random() * 10000);
+    }
+    function stopBubbleRise() {
+      clearTimeout(bubbleRiseTimer);
+    }
+    function sfxBubbleGlug() {
+      audio.tone(220, 0.07, "sine", 0.07, 0);
+      audio.tone(180, 0.08, "sine", 0.07, 0.09);
+    }
+    function scheduleBubbleGlug() {
+      clearTimeout(bubbleGlugTimer);
+      bubbleGlugTimer = setTimeout(function () {
+        if (getState() === STATE.WALKING && !isResting() && Math.random() < 0.5) sfxBubbleGlug();
+        scheduleBubbleGlug();
+      }, 9000 + Math.random() * 14000);
+    }
+    function stopBubbleGlug() {
+      clearTimeout(bubbleGlugTimer);
+    }
+
     // ---- #40: se a sessão atravessar de manhã pra tarde (etc.), um
     // comentário extra, além do que já diz ao sair ----
     function schedulePeriodCheck() {
@@ -3978,6 +4193,8 @@
       clearTimeout(cactoSpineTimer);
       clearTimeout(ufoBeamTimer);
       clearTimeout(ufoBeepTimer);
+      clearTimeout(bubbleRiseTimer);
+      clearTimeout(bubbleGlugTimer);
     }
 
     return {
@@ -4004,6 +4221,10 @@
       stopUfoBeam: stopUfoBeam,
       scheduleUfoBeep: scheduleUfoBeep,
       stopUfoBeep: stopUfoBeep,
+      scheduleBubbleRise: scheduleBubbleRise,
+      stopBubbleRise: stopBubbleRise,
+      scheduleBubbleGlug: scheduleBubbleGlug,
+      stopBubbleGlug: stopBubbleGlug,
       stopArmWave: stopArmWave,
       stopMirror: stopMirror,
       stopPeriodCheck: stopPeriodCheck,
@@ -5066,7 +5287,7 @@
     // de verdade (ir pra casa, soltar depois de arrastado, recuperação
     // de scroll), elas só balançam suavemente pra cima e pra baixo, como
     // se estivessem flutuando o percurso inteiro.
-    if (species === "ghost" || species === "ufo") return Math.sin(tt * Math.PI * 4) * size * 0.08;
+    if (species === "ghost" || species === "ufo" || species === "fish-in-bubble") return Math.sin(tt * Math.PI * 4) * size * 0.08;
     // hoppyJump: 3 pulinhos de altura IGUAL (não decrescente) ao longo
     // do mesmo voo — diferente do bouncyJump do circle, que simula uma
     // bola perdendo força a cada quique.
@@ -5507,6 +5728,10 @@
         // setClasses() reconstrói o className do zero — sem estar aqui,
         // a classe seria apagada antes de qualquer frame pintar o splat.
         "pm-splatting",
+        // #bubble-squeeze: mesmo motivo do pm-splatting acima, só que
+        // pro "quase estourar" do fish-in-bubble (ver bubbleSqueezeImpact
+        // em species-movement.js).
+        "pm-bubble-squeezing",
         // A classe da espécie é fixa pra vida toda da instância, mas
         // setClasses() reconstrói mascot.className do zero a cada
         // transição de estado — sem estar aqui, ela se perderia no
@@ -5852,6 +6077,10 @@
             ambientFx.scheduleUfoBeam();
             ambientFx.scheduleUfoBeep();
           }
+          if (species === "fish-in-bubble") {
+            ambientFx.scheduleBubbleRise();
+            ambientFx.scheduleBubbleGlug();
+          }
         }
         ambientFx.scheduleBlink();
         if (species === "robot") {
@@ -5993,7 +6222,7 @@
         return pickWaypointInEdge();
       }
       function pickJumpTarget() {
-        if (species === "ghost" || species === "ufo") return pickFreeFloatTarget();
+        if (species === "ghost" || species === "ufo" || species === "fish-in-bubble") return pickFreeFloatTarget();
         if (species === "magnetic" && Math.random() < 0.6) {
           var magTarget = pickMagneticTarget();
           if (magTarget) return magTarget;
@@ -6021,7 +6250,7 @@
       // pro ponto mais próximo de onde foi largado) e na correção de
       // scroll (voltar pra área visível mais próxima, não qualquer uma).
       function pickNearestTarget() {
-        if (species === "ghost" || species === "ufo") return pickFreeFloatTarget();
+        if (species === "ghost" || species === "ufo" || species === "fish-in-bubble") return pickFreeFloatTarget();
         var els = candidates();
         if (!els.length) {
           standingEl = null;
@@ -6113,6 +6342,7 @@
       var babyDinoClearTail = speciesMove.babyDinoClearTail;
       var slimeBeginSegment = speciesMove.slimeBeginSegment;
       var slimeSplatImpact = speciesMove.slimeSplatImpact;
+      var bubbleSqueezeImpact = speciesMove.bubbleSqueezeImpact;
       var cactoBeginSegment = speciesMove.cactoBeginSegment;
       var clearSpeciesVisual = speciesMove.clearSpeciesVisual;
 
@@ -6258,7 +6488,7 @@
           // certo. ghost/ufo ficam de fora de propósito: continuam
           // boiando mesmo parado (ver floatAdvance).
           pos.x = target.x;
-          if (species !== "ghost" && species !== "ufo") pos.y = edge.y;
+          if (species !== "ghost" && species !== "ufo" && species !== "fish-in-bubble") pos.y = edge.y;
           applyPos();
           mascot.classList.remove("pm-walking");
           // Só limpa o esticão do "slide" aqui — a rotação do tombo
@@ -6284,7 +6514,7 @@
           }
           // #2: tropeço aleatório, só charme — recupera sozinho. Não faz
           // sentido pra ghost/ufo, que flutuam livre e nunca tocam o chão.
-          if (!resting && species !== "ghost" && species !== "ufo" && Math.random() < 0.08) playStumble(true);
+          if (!resting && species !== "ghost" && species !== "ufo" && species !== "fish-in-bubble" && Math.random() < 0.08) playStumble(true);
           patrolTimer = setTimeout(function () {
             if (state !== STATE.WALKING || resting) return;
             patrolCount++;
@@ -6522,6 +6752,13 @@
           // choque" ao ricochetear do que um impacto físico comum.
           audio.tone(baseFreq * 1.8 - intensity * 60, dur * 0.6, "square", vol, 0);
           audio.tone(baseFreq * 1.2 - intensity * 40, dur * 0.6, "square", vol * 0.8, dur * 0.5);
+          return;
+        }
+        if (species === "fish-in-bubble") {
+          // "Glub" aquático: sweep curto e grave (triangle), igual o
+          // timbre líquido do resto do som dessa espécie — nunca o
+          // "toc" seco das espécies sólidas, nem o tom fixo do ghost.
+          audio.sweep(baseFreq * 0.9, baseFreq * 0.5 - intensity * 10, dur + 0.05, vol * 0.8, "triangle");
           return;
         }
         if (species === "magnetic") {
@@ -6991,7 +7228,7 @@
         throwSpinDeg = 0;
         throwOnGround = false;
         throwTrailFrame = 0;
-        throwIsFloating = species === "ghost" || species === "ufo";
+        throwIsFloating = species === "ghost" || species === "ufo" || species === "fish-in-bubble";
         throwLastTs = performance.now();
         state = STATE.THROWN;
         setClasses("pm-out pm-thrown");
@@ -7388,7 +7625,7 @@
         edgePeekTimer = setTimeout(function () {
           // Medo de altura não faz sentido pra ghost/ufo: flutuam livre,
           // nunca estão "em cima" de um elemento com uma borda de verdade.
-          if (state === STATE.WALKING && !resting && species !== "ghost" && species !== "ufo") startEdgePeek();
+          if (state === STATE.WALKING && !resting && species !== "ghost" && species !== "ufo" && species !== "fish-in-bubble") startEdgePeek();
           scheduleEdgePeek();
         }, 15000 + Math.random() * 18000);
       }
@@ -7409,7 +7646,7 @@
         var dist = Math.abs(dx);
         if (dist < 3) {
           pos.x = edgeX;
-          if (species !== "ghost" && species !== "ufo") pos.y = edge.y;
+          if (species !== "ghost" && species !== "ufo" && species !== "fish-in-bubble") pos.y = edge.y;
           applyPos();
           mascot.classList.remove("pm-walking");
           clearSpeciesVisual();
@@ -7615,6 +7852,7 @@
         species: species,
         clearSpeciesVisual: clearSpeciesVisual,
         slimeSplatImpact: slimeSplatImpact,
+        bubbleSqueezeImpact: bubbleSqueezeImpact,
         setClasses: setClasses,
         audio: audio,
         bubble: bubble,
@@ -7711,6 +7949,8 @@
         ambientFx.stopCactoSpine();
         ambientFx.stopUfoBeam();
         ambientFx.stopUfoBeep();
+        ambientFx.stopBubbleRise();
+        ambientFx.stopBubbleGlug();
       }
       function resumeAmbientTimersIfNeeded() {
         if (dormant || state !== STATE.WALKING) return;
@@ -7730,6 +7970,10 @@
         if (species === "ufo") {
           ambientFx.scheduleUfoBeam();
           ambientFx.scheduleUfoBeep();
+        }
+        if (species === "fish-in-bubble") {
+          ambientFx.scheduleBubbleRise();
+          ambientFx.scheduleBubbleGlug();
         }
       }
       // ---- #26-viewport: pausa/retomada COMPLETA — vai além do

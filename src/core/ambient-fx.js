@@ -67,6 +67,8 @@ export function createAmbientFx(deps) {
   var cactoSpineTimer = null;
   var ufoBeamTimer = null;
   var ufoBeepTimer = null;
+  var bubbleRiseTimer = null;
+  var bubbleGlugTimer = null;
 
   // ---- braços: acenam de vez em quando, não o tempo todo ----
   function scheduleArmWave() {
@@ -385,6 +387,48 @@ export function createAmbientFx(deps) {
     clearTimeout(ufoBeepTimer);
   }
 
+  // ---- fish-in-bubble: duas reações ambiente independentes — uma
+  // bolhinha pequena que sobe da bolha principal e some perto do topo
+  // (puro charme visual, mesma técnica da gotinha do slime, só subindo
+  // em vez de escorregando) e um "glub-glub" curto e grave, sem motivo
+  // aparente, só som (igual o bipe do ufo). ----
+  function spawnBubbleRise() {
+    if (getState() !== STATE.WALKING || isResting()) return;
+    var size = getSize();
+    var drop = document.createElement("div");
+    drop.className = "pm-bubble-rise";
+    drop.style.left = pos.x + size * (0.35 + Math.random() * 0.3) + "px";
+    drop.style.top = pos.y + size * 0.55 + "px";
+    document.body.appendChild(drop);
+    drop.addEventListener("animationend", function () {
+      drop.remove();
+    });
+  }
+  function scheduleBubbleRise() {
+    clearTimeout(bubbleRiseTimer);
+    bubbleRiseTimer = setTimeout(function () {
+      spawnBubbleRise();
+      scheduleBubbleRise();
+    }, 6000 + Math.random() * 10000);
+  }
+  function stopBubbleRise() {
+    clearTimeout(bubbleRiseTimer);
+  }
+  function sfxBubbleGlug() {
+    audio.tone(220, 0.07, "sine", 0.07, 0);
+    audio.tone(180, 0.08, "sine", 0.07, 0.09);
+  }
+  function scheduleBubbleGlug() {
+    clearTimeout(bubbleGlugTimer);
+    bubbleGlugTimer = setTimeout(function () {
+      if (getState() === STATE.WALKING && !isResting() && Math.random() < 0.5) sfxBubbleGlug();
+      scheduleBubbleGlug();
+    }, 9000 + Math.random() * 14000);
+  }
+  function stopBubbleGlug() {
+    clearTimeout(bubbleGlugTimer);
+  }
+
   // ---- #40: se a sessão atravessar de manhã pra tarde (etc.), um
   // comentário extra, além do que já diz ao sair ----
   function schedulePeriodCheck() {
@@ -486,6 +530,8 @@ export function createAmbientFx(deps) {
     clearTimeout(cactoSpineTimer);
     clearTimeout(ufoBeamTimer);
     clearTimeout(ufoBeepTimer);
+    clearTimeout(bubbleRiseTimer);
+    clearTimeout(bubbleGlugTimer);
   }
 
   return {
@@ -512,6 +558,10 @@ export function createAmbientFx(deps) {
     stopUfoBeam: stopUfoBeam,
     scheduleUfoBeep: scheduleUfoBeep,
     stopUfoBeep: stopUfoBeep,
+    scheduleBubbleRise: scheduleBubbleRise,
+    stopBubbleRise: stopBubbleRise,
+    scheduleBubbleGlug: scheduleBubbleGlug,
+    stopBubbleGlug: stopBubbleGlug,
     stopArmWave: stopArmWave,
     stopMirror: stopMirror,
     stopPeriodCheck: stopPeriodCheck,

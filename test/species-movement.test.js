@@ -99,6 +99,21 @@ test("canRollAcross (ufo): sempre true, igual ghost — nunca pula de verdade en
   assert.equal(m.canRollAcross(0, 0, { x: 9999, y: 9999 }), true);
 });
 
+test("advance (fish-in-bubble): compartilha o mesmo floatAdvance do ghost/ufo (flutua livre, mesmo balanço senoidal)", () => {
+  var pos = { x: 0, y: 0 };
+  var deps = makeDeps({ species: "fish-in-bubble", pos: pos, getEdgeY: function () { return 500; }, getSize: function () { return 44; } });
+  var m = createSpeciesMovement(deps);
+  m.advance(10, 10, 0.1);
+  var expectedY = 500 + Math.sin(0.1 * 2.2) * 44 * 0.12;
+  assert.ok(Math.abs(pos.y - expectedY) < 1e-9);
+});
+
+test("canRollAcross (fish-in-bubble): sempre true, igual ghost/ufo — nunca pula de verdade entre elementos, flutua direto", () => {
+  var deps = makeDeps({ species: "fish-in-bubble" });
+  var m = createSpeciesMovement(deps);
+  assert.equal(m.canRollAcross(0, 0, { x: 9999, y: 9999 }), true);
+});
+
 test("advance (robot): fica parado durante toda a pausa, só dá o passo seco depois dela passar", () => {
   var pos = { x: 100, y: 0 };
   var deps = makeDeps({ species: "robot", pos: pos, getEdgeY: function () { return 500; } });

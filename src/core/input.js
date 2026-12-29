@@ -18,6 +18,7 @@ export function createInputHandling(deps) {
   var species = deps.species;
   var clearSpeciesVisual = deps.clearSpeciesVisual;
   var slimeSplatImpact = deps.slimeSplatImpact;
+  var bubbleSqueezeImpact = deps.bubbleSqueezeImpact;
   var setClasses = deps.setClasses;
   var audio = deps.audio;
   var bubble = deps.bubble;
@@ -262,6 +263,7 @@ export function createInputHandling(deps) {
         var annoyed = registerPoke();
         emit("poke", { annoyed: annoyed });
         if (species === "slime") slimeSplatImpact();
+        if (species === "fish-in-bubble") bubbleSqueezeImpact();
         // ---- #47: se ele acabou de comemorar algo, um clique logo em
         // seguida vira um "toca aqui" em vez da cutucada normal ----
         var isHighFive = performance.now() - getLastCelebrationAt() < 5000;

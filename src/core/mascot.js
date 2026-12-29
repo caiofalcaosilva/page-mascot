@@ -58,7 +58,7 @@ export function jumpArcHeight(tt, ctx) {
   // de verdade (ir pra casa, soltar depois de arrastado, recuperação
   // de scroll), elas só balançam suavemente pra cima e pra baixo, como
   // se estivessem flutuando o percurso inteiro.
-  if (species === "ghost" || species === "ufo") return Math.sin(tt * Math.PI * 4) * size * 0.08;
+  if (species === "ghost" || species === "ufo" || species === "fish-in-bubble") return Math.sin(tt * Math.PI * 4) * size * 0.08;
   // hoppyJump: 3 pulinhos de altura IGUAL (não decrescente) ao longo
   // do mesmo voo — diferente do bouncyJump do circle, que simula uma
   // bola perdendo força a cada quique.
@@ -499,6 +499,10 @@ export function createMascot(triggers, opts) {
       // setClasses() reconstrói o className do zero — sem estar aqui,
       // a classe seria apagada antes de qualquer frame pintar o splat.
       "pm-splatting",
+      // #bubble-squeeze: mesmo motivo do pm-splatting acima, só que
+      // pro "quase estourar" do fish-in-bubble (ver bubbleSqueezeImpact
+      // em species-movement.js).
+      "pm-bubble-squeezing",
       // A classe da espécie é fixa pra vida toda da instância, mas
       // setClasses() reconstrói mascot.className do zero a cada
       // transição de estado — sem estar aqui, ela se perderia no
@@ -844,6 +848,10 @@ export function createMascot(triggers, opts) {
           ambientFx.scheduleUfoBeam();
           ambientFx.scheduleUfoBeep();
         }
+        if (species === "fish-in-bubble") {
+          ambientFx.scheduleBubbleRise();
+          ambientFx.scheduleBubbleGlug();
+        }
       }
       ambientFx.scheduleBlink();
       if (species === "robot") {
@@ -985,7 +993,7 @@ export function createMascot(triggers, opts) {
       return pickWaypointInEdge();
     }
     function pickJumpTarget() {
-      if (species === "ghost" || species === "ufo") return pickFreeFloatTarget();
+      if (species === "ghost" || species === "ufo" || species === "fish-in-bubble") return pickFreeFloatTarget();
       if (species === "magnetic" && Math.random() < 0.6) {
         var magTarget = pickMagneticTarget();
         if (magTarget) return magTarget;
@@ -1013,7 +1021,7 @@ export function createMascot(triggers, opts) {
     // pro ponto mais próximo de onde foi largado) e na correção de
     // scroll (voltar pra área visível mais próxima, não qualquer uma).
     function pickNearestTarget() {
-      if (species === "ghost" || species === "ufo") return pickFreeFloatTarget();
+      if (species === "ghost" || species === "ufo" || species === "fish-in-bubble") return pickFreeFloatTarget();
       var els = candidates();
       if (!els.length) {
         standingEl = null;
@@ -1105,6 +1113,7 @@ export function createMascot(triggers, opts) {
     var babyDinoClearTail = speciesMove.babyDinoClearTail;
     var slimeBeginSegment = speciesMove.slimeBeginSegment;
     var slimeSplatImpact = speciesMove.slimeSplatImpact;
+    var bubbleSqueezeImpact = speciesMove.bubbleSqueezeImpact;
     var cactoBeginSegment = speciesMove.cactoBeginSegment;
     var clearSpeciesVisual = speciesMove.clearSpeciesVisual;
 
@@ -1250,7 +1259,7 @@ export function createMascot(triggers, opts) {
         // certo. ghost/ufo ficam de fora de propósito: continuam
         // boiando mesmo parado (ver floatAdvance).
         pos.x = target.x;
-        if (species !== "ghost" && species !== "ufo") pos.y = edge.y;
+        if (species !== "ghost" && species !== "ufo" && species !== "fish-in-bubble") pos.y = edge.y;
         applyPos();
         mascot.classList.remove("pm-walking");
         // Só limpa o esticão do "slide" aqui — a rotação do tombo
@@ -1276,7 +1285,7 @@ export function createMascot(triggers, opts) {
         }
         // #2: tropeço aleatório, só charme — recupera sozinho. Não faz
         // sentido pra ghost/ufo, que flutuam livre e nunca tocam o chão.
-        if (!resting && species !== "ghost" && species !== "ufo" && Math.random() < 0.08) playStumble(true);
+        if (!resting && species !== "ghost" && species !== "ufo" && species !== "fish-in-bubble" && Math.random() < 0.08) playStumble(true);
         patrolTimer = setTimeout(function () {
           if (state !== STATE.WALKING || resting) return;
           patrolCount++;
@@ -1514,6 +1523,13 @@ export function createMascot(triggers, opts) {
         // choque" ao ricochetear do que um impacto físico comum.
         audio.tone(baseFreq * 1.8 - intensity * 60, dur * 0.6, "square", vol, 0);
         audio.tone(baseFreq * 1.2 - intensity * 40, dur * 0.6, "square", vol * 0.8, dur * 0.5);
+        return;
+      }
+      if (species === "fish-in-bubble") {
+        // "Glub" aquático: sweep curto e grave (triangle), igual o
+        // timbre líquido do resto do som dessa espécie — nunca o
+        // "toc" seco das espécies sólidas, nem o tom fixo do ghost.
+        audio.sweep(baseFreq * 0.9, baseFreq * 0.5 - intensity * 10, dur + 0.05, vol * 0.8, "triangle");
         return;
       }
       if (species === "magnetic") {
@@ -1983,7 +1999,7 @@ export function createMascot(triggers, opts) {
       throwSpinDeg = 0;
       throwOnGround = false;
       throwTrailFrame = 0;
-      throwIsFloating = species === "ghost" || species === "ufo";
+      throwIsFloating = species === "ghost" || species === "ufo" || species === "fish-in-bubble";
       throwLastTs = performance.now();
       state = STATE.THROWN;
       setClasses("pm-out pm-thrown");
@@ -2380,7 +2396,7 @@ export function createMascot(triggers, opts) {
       edgePeekTimer = setTimeout(function () {
         // Medo de altura não faz sentido pra ghost/ufo: flutuam livre,
         // nunca estão "em cima" de um elemento com uma borda de verdade.
-        if (state === STATE.WALKING && !resting && species !== "ghost" && species !== "ufo") startEdgePeek();
+        if (state === STATE.WALKING && !resting && species !== "ghost" && species !== "ufo" && species !== "fish-in-bubble") startEdgePeek();
         scheduleEdgePeek();
       }, 15000 + Math.random() * 18000);
     }
@@ -2401,7 +2417,7 @@ export function createMascot(triggers, opts) {
       var dist = Math.abs(dx);
       if (dist < 3) {
         pos.x = edgeX;
-        if (species !== "ghost" && species !== "ufo") pos.y = edge.y;
+        if (species !== "ghost" && species !== "ufo" && species !== "fish-in-bubble") pos.y = edge.y;
         applyPos();
         mascot.classList.remove("pm-walking");
         clearSpeciesVisual();
@@ -2607,6 +2623,7 @@ export function createMascot(triggers, opts) {
       species: species,
       clearSpeciesVisual: clearSpeciesVisual,
       slimeSplatImpact: slimeSplatImpact,
+      bubbleSqueezeImpact: bubbleSqueezeImpact,
       setClasses: setClasses,
       audio: audio,
       bubble: bubble,
@@ -2703,6 +2720,8 @@ export function createMascot(triggers, opts) {
       ambientFx.stopCactoSpine();
       ambientFx.stopUfoBeam();
       ambientFx.stopUfoBeep();
+      ambientFx.stopBubbleRise();
+      ambientFx.stopBubbleGlug();
     }
     function resumeAmbientTimersIfNeeded() {
       if (dormant || state !== STATE.WALKING) return;
@@ -2722,6 +2741,10 @@ export function createMascot(triggers, opts) {
       if (species === "ufo") {
         ambientFx.scheduleUfoBeam();
         ambientFx.scheduleUfoBeep();
+      }
+      if (species === "fish-in-bubble") {
+        ambientFx.scheduleBubbleRise();
+        ambientFx.scheduleBubbleGlug();
       }
     }
     // ---- #26-viewport: pausa/retomada COMPLETA — vai além do

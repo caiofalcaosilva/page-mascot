@@ -9,7 +9,7 @@ export type PageMascotCostume =
   | "carnival"
   | "christmas";
 export type PageMascotScrollMode = "snap" | "float";
-export type PageMascotSpecies = "classic" | "square" | "circle" | "ghost" | "magnetic" | "robot" | "baby-dino" | "slime" | "cacto" | "ufo";
+export type PageMascotSpecies = "classic" | "square" | "circle" | "ghost" | "magnetic" | "robot" | "baby-dino" | "slime" | "cacto" | "ufo" | "fish-in-bubble";
 
 export interface PageMascotOptions {
   /** Seletor CSS, Element, ou uma lista dos dois — o(s) gatilho(s). Obrigatório. */
