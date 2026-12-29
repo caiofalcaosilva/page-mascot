@@ -118,6 +118,20 @@
       ariaSleeping: "Mascote dormindo",
       ariaThrown: "Mascote se recuperando de um solavanco",
       ariaTalkingPrefix: "Mascote falando: ",
+      // ---- #afeto: ver affection.js pros critérios/patamares exatos ----
+      affectionTierUp: "Acho que agora somos {tier}! 💛",
+      affectionPoke1: ["Oi, conhecido!", "Você de novo, que bom.", "Já estou ficando acostumado com você."],
+      affectionPoke2: ["Ei, amigo! 😊", "Sempre bom te ver por aqui.", "Você sabe como me alegrar."],
+      affectionPoke3: ["Meu melhor amigo! 💛", "Com você é sempre especial.", "Adoro quando você aparece."],
+      stayLongerQuestion: "Quer que eu fique por mais tempo da próxima vez?",
+      stayLongerYes: "Sim",
+      stayLongerNo: "Não",
+      stayLongerOkYes: "Combinado, vou ficar mais por aqui!",
+      stayLongerOkNo: "Tudo bem, continuo do meu jeito então.",
+      // ---- #seleção/#copy: reação GENÉRICA ao ATO de selecionar/copiar —
+      // nunca ao conteúdo (ver mascot.js) ----
+      selectionComment: ["Interessante isso que você selecionou!", "Copiando algo importante?", "Ooh, bom trecho esse."],
+      copyComment: ["Boa, copiou!", "Isso deve ser útil.", "Ctrl+C na área!"],
     },
     en: {
       goodbye: "See ya!",
@@ -208,6 +222,17 @@
       ariaSleeping: "Mascot sleeping",
       ariaThrown: "Mascot recovering from a tumble",
       ariaTalkingPrefix: "Mascot saying: ",
+      affectionTierUp: "I guess we're {tier} now! 💛",
+      affectionPoke1: ["Hey, acquaintance!", "You again, nice.", "I'm getting used to you."],
+      affectionPoke2: ["Hey, friend! 😊", "Always good to see you around.", "You know how to make me smile."],
+      affectionPoke3: ["My best friend! 💛", "It's always special with you.", "I love when you show up."],
+      stayLongerQuestion: "Want me to stay out longer next time?",
+      stayLongerYes: "Yes",
+      stayLongerNo: "No",
+      stayLongerOkYes: "Deal, I'll stick around more!",
+      stayLongerOkNo: "Okay, I'll keep doing my own thing then.",
+      selectionComment: ["Interesting, what you selected!", "Copying something important?", "Ooh, nice passage there."],
+      copyComment: ["Nice, copied!", "That must be useful.", "Ctrl+C in the house!"],
     },
     es: {
       goodbye: "¡Hasta luego!",
@@ -298,6 +323,17 @@
       ariaSleeping: "Mascota durmiendo",
       ariaThrown: "Mascota recuperándose de un golpe",
       ariaTalkingPrefix: "Mascota diciendo: ",
+      affectionTierUp: "¡Creo que ahora somos {tier}! 💛",
+      affectionPoke1: ["¡Hola, conocido!", "Tú de nuevo, qué bueno.", "Ya me estoy acostumbrando a ti."],
+      affectionPoke2: ["¡Oye, amigo! 😊", "Siempre es bueno verte por aquí.", "Sabes cómo alegrarme."],
+      affectionPoke3: ["¡Mi mejor amigo! 💛", "Contigo siempre es especial.", "Me encanta cuando apareces."],
+      stayLongerQuestion: "¿Quieres que me quede más tiempo la próxima vez?",
+      stayLongerYes: "Sí",
+      stayLongerNo: "No",
+      stayLongerOkYes: "¡Trato hecho, me voy a quedar más por aquí!",
+      stayLongerOkNo: "Está bien, sigo a mi manera entonces.",
+      selectionComment: ["¡Qué interesante lo que seleccionaste!", "¿Copiando algo importante?", "Uy, buen fragmento ese."],
+      copyComment: ["¡Qué bien, copiaste!", "Eso debe ser útil.", "¡Ctrl+C en acción!"],
     },
   };
 
@@ -1335,6 +1371,53 @@
       bubbleEl.classList.remove("pm-visible");
       if (onHide) onHide();
     }
+    // ---- #diálogo: balão com dois botões (ex. "sim"/"não") em vez de só
+    // texto — usado pelo sistema de afeto (ver affection.js) pra perguntar
+    // algo e reagir à resposta, sem precisar de nenhum componente de UI
+    // novo: mesmo elemento ".pm-bubble", mesmas cores/bordas retas, só com
+    // ".pm-bubble-text" + dois <button> dentro em vez de só texto solto.
+    // Não entra na fila (bubbleQueue) — é uma pergunta pontual que espera
+    // clique, não teria sentido ser substituída sozinha por outra fala
+    // depois de alguns segundos. Fica visível até o usuário escolher.
+    function choice(text, yesLabel, noLabel, onChoice) {
+      clearTimeout(bubbleTimer);
+      bubbleEl.textContent = "";
+      var textEl = document.createElement("div");
+      textEl.className = "pm-bubble-text";
+      textEl.textContent = text;
+      var choicesEl = document.createElement("div");
+      choicesEl.className = "pm-bubble-choices";
+      var yesBtn = document.createElement("button");
+      yesBtn.type = "button";
+      yesBtn.className = "pm-bubble-btn";
+      yesBtn.textContent = yesLabel;
+      var noBtn = document.createElement("button");
+      noBtn.type = "button";
+      noBtn.className = "pm-bubble-btn";
+      noBtn.textContent = noLabel;
+      function respond(value) {
+        yesBtn.onclick = null;
+        noBtn.onclick = null;
+        hide();
+        if (onChoice) onChoice(value);
+      }
+      yesBtn.onclick = function (e) {
+        e.stopPropagation();
+        respond(true);
+      };
+      noBtn.onclick = function (e) {
+        e.stopPropagation();
+        respond(false);
+      };
+      choicesEl.appendChild(yesBtn);
+      choicesEl.appendChild(noBtn);
+      bubbleEl.appendChild(textEl);
+      bubbleEl.appendChild(choicesEl);
+      bubbleEl.classList.add("pm-visible");
+      sfxBubble();
+      if (onShow) onShow(text);
+      if (attentionAlert) requestAttention();
+    }
     function processQueue() {
       if (bubbleBusy || !bubbleQueue.length) return;
       bubbleBusy = true;
@@ -1357,7 +1440,7 @@
       clearTimeout(bubbleQueueTimer);
     }
 
-    return { show: show, hide: hide, queue: queue, destroy: destroy };
+    return { show: show, hide: hide, queue: queue, choice: choice, destroy: destroy };
   }
 
 
@@ -1845,6 +1928,12 @@
     // ---- #conquistas: "poked50" conta cutucadas (ver stats.pokes++
     // logo abaixo) ----
     var checkAchievements = deps.checkAchievements;
+    // ---- #afeto: soma pontos em interações positivas e, às vezes, troca
+    // a frase padrão por uma exclusiva do patamar atual — ver
+    // affection.js (criado em mascot.js, injetado aqui como função, no
+    // mesmo padrão de checkAchievements acima) ----
+    var affectionAdd = deps.affectionAdd;
+    var affectionPickPokePhrase = deps.affectionPickPokePhrase;
 
     function randomFrom(arr) {
       return arr[Math.floor(Math.random() * arr.length)];
@@ -2010,6 +2099,9 @@
           setMouth("happy");
           bubble.queue(randomFrom(dict.petted), 1600);
           audio.tone(500, 0.08, "sine", 0.08, 0);
+          // ---- #afeto: carinho (clicar e segurar) conta como interação
+          // positiva ----
+          if (affectionAdd) affectionAdd(2);
         }
       }, 450);
     });
@@ -2046,16 +2138,23 @@
           if (checkAchievements) checkAchievements();
           var annoyed = registerPoke();
           emit("poke", { annoyed: annoyed });
+          // ---- #47: se ele acabou de comemorar algo, um clique logo em
+          // seguida vira um "toca aqui" em vez da cutucada normal ----
+          var isHighFive = performance.now() - getLastCelebrationAt() < 5000;
+          // ---- #afeto: cutucada que não irrita (+1) ou high-five (+3,
+          // em vez de +1 — as duas não se somam) contam como interação
+          // positiva; uma que irritou não soma nada — ver affection.js ----
+          if (affectionAdd) affectionAdd(isHighFive ? 3 : annoyed ? 0 : 1);
           if (playful) {
             mascot.classList.add("pm-jumping");
-            // ---- #47: se ele acabou de comemorar algo, um clique logo
-            // em seguida vira um "toca aqui" em vez da cutucada normal ----
             var phrase;
-            if (performance.now() - getLastCelebrationAt() < 5000) {
+            if (isHighFive) {
               phrase = t("highfive");
               setMouth("happy");
+            } else if (annoyed && Math.random() < 0.7) {
+              phrase = strongPokePhrase;
             } else {
-              phrase = annoyed && Math.random() < 0.7 ? strongPokePhrase : randomFrom(pokePhrases);
+              phrase = affectionPickPokePhrase ? affectionPickPokePhrase(randomFrom(pokePhrases)) : randomFrom(pokePhrases);
             }
             bubble.show(phrase, 1800);
             mascot.addEventListener("animationend", function onJumpEnd() {
@@ -2127,6 +2226,9 @@
             setMouth("happy");
             bubble.queue(randomFrom(dict.petted), 1600);
             audio.tone(500, 0.08, "sine", 0.08, 0);
+            // ---- #afeto: carinho (clicar e segurar) conta como
+            // interação positiva ----
+            if (affectionAdd) affectionAdd(2);
           }
         }, 450);
       },
@@ -3787,6 +3889,216 @@
   }
 
 
+  // ---- #afeto: contador de "afeto/amizade", persistido em localStorage
+  // sob a MESMA convenção de chave que achievements.js já usa
+  // ("page-mascot:<algo>:" + storageKey) — ver achievements.js. Sobe aos
+  // poucos com interações positivas (nunca com cutucada que irrita) e
+  // desbloqueia patamares com frases exclusivas no balão. Critério exato
+  // de pontuação (documentado também no README):
+  //   +1  cutucada que NÃO irrita (clique rápido comum, sem a sequência
+  //       de cliques que deixa "de saco cheio" — ver mood.js)
+  //   +2  carinho (clicar e SEGURAR sem arrastar, em vez de clicar rápido
+  //       — ver input.js)
+  //   +3  "toca aqui"/high-five (cutucar logo depois de uma comemoração
+  //       — ver getLastCelebrationAt em mascot.js), em vez da cutucada
+  //       comum de +1 (as duas não se somam, é uma ou outra)
+  //   +5  ficar emergido/acordado sem parar por tempo demais (mesmo
+  //       limiar AWAKE_VARIATION_MS — 4min — que já dispara a variação
+  //       rítmica "craqueado" da trilha, ver mascot.js) — no máximo uma
+  //       vez por "sessão" (reinicia a cada emerge()/hide(), igual
+  //       awakeVariationTimer já faz)
+  // Patamares (nomeados, com frases exclusivas por patamar em
+  // affectionPoke1/2/3 no i18n — ver pickPokePhrase):
+  //   0-14   (sem nome — "estranhos")
+  //   15-39  "conhecidos"
+  //   40-79  "amigos"
+  //   80+    "melhores amigos" — ao alcançar pela primeira vez, pergunta
+  //          (balão com sim/não, ver bubble.choice) se ele deve "ficar
+  //          por mais tempo da próxima vez"; "sim" reduz a frequência/
+  //          chance da volta voluntária pra casa (ver isStayLonger() e
+  //          scheduleHomesickCheck em mascot.js) — um ajuste de
+  //          comportamento interno de verdade, não só uma frase diferente.
+  var AFFECTION_TIERS = [
+    { id: 1, min: 15, name: { pt: "conhecidos", en: "acquaintances", es: "conocidos" } },
+    { id: 2, min: 40, name: { pt: "amigos", en: "friends", es: "amigos" } },
+    { id: 3, min: 80, name: { pt: "melhores amigos", en: "best friends", es: "mejores amigos" } },
+  ];
+  function tierForScore(score) {
+    var tier = 0;
+    for (var i = 0; i < AFFECTION_TIERS.length; i++) {
+      if (score >= AFFECTION_TIERS[i].min) tier = AFFECTION_TIERS[i].id;
+    }
+    return tier;
+  }
+
+  function createAffection(deps) {
+    var lang = deps.lang;
+    var dict = deps.dict;
+    var storageKeySuffix = deps.storageKeySuffix;
+    var bubble = deps.bubble;
+    var randomFrom = deps.randomFrom;
+
+    var STORAGE_KEY = "page-mascot:affection:" + storageKeySuffix;
+
+    function t(key) {
+      return dict[key];
+    }
+
+    function loadState() {
+      try {
+        if (window.localStorage) {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed.score === "number") {
+              return { score: parsed.score, stayLonger: !!parsed.stayLonger, askedStayLonger: !!parsed.askedStayLonger };
+            }
+          }
+        }
+      } catch (e) {
+        /* localStorage indisponível ou JSON inválido — começa do zero */
+      }
+      return { score: 0, stayLonger: false, askedStayLonger: false };
+    }
+    function save() {
+      try {
+        if (window.localStorage) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        /* ignora */
+      }
+    }
+
+    var state = loadState();
+    var tier = tierForScore(state.score);
+
+    function tierName(id) {
+      var def = AFFECTION_TIERS[id - 1];
+      return def.name[lang] || def.name.pt;
+    }
+
+    function askStayLonger() {
+      bubble.choice(t("stayLongerQuestion"), t("stayLongerYes"), t("stayLongerNo"), function (yes) {
+        state.stayLonger = !!yes;
+        save();
+        bubble.queue(yes ? t("stayLongerOkYes") : t("stayLongerOkNo"), 2000);
+      });
+    }
+
+    // Atraso antes de anunciar o patamar novo — add() é chamado pelo
+    // MESMO clique/solta que já mostra sua própria reação imediata (ex.:
+    // a frase de cutucada em input.js, via bubble.show(), que NÃO passa
+    // pela fila — ver bubble.js). Sem esperar, a fala do patamar seria
+    // enfileirada e exibida ANTES dessa reação imediata chegar a mudar o
+    // balão por fora da fila, e a troca seguinte apagaria o anúncio sem
+    // ele nunca ter sido visto. Esperar mais que a duração típica dessas
+    // reações imediatas (1800-2000ms) deixa o anúncio aparecer só depois
+    // que elas já sumiram sozinhas, como uma fala seguinte normal.
+    var TIER_ANNOUNCE_DELAY_MS = 1900;
+    function announceTier(newTier) {
+      setTimeout(function () {
+        bubble.queue(t("affectionTierUp").replace("{tier}", tierName(newTier)), 2400);
+      }, TIER_ANNOUNCE_DELAY_MS);
+      if (newTier === 3 && !state.askedStayLonger) {
+        state.askedStayLonger = true;
+        save();
+        // Depois do atraso acima MAIS o tempo da própria fala do
+        // patamar — o diálogo (bubble.choice) não entra na fila (ver
+        // bubble.js), por isso o atraso manual aqui também.
+        setTimeout(askStayLonger, TIER_ANNOUNCE_DELAY_MS + 2600);
+      }
+    }
+
+    function add(amount) {
+      if (!amount) return;
+      state.score += amount;
+      var newTier = tierForScore(state.score);
+      save();
+      if (newTier > tier) {
+        tier = newTier;
+        announceTier(tier);
+      }
+    }
+
+    // Às vezes, numa cutucada comum que não irritou, troca a frase padrão
+    // por uma exclusiva do patamar atual — é assim que os patamares
+    // "desbloqueiam frases/reações exclusivas" na prática (ver input.js).
+    function pickPokePhrase(fallback) {
+      if (tier > 0 && Math.random() < 0.5) {
+        var arr = dict["affectionPoke" + tier];
+        if (arr && arr.length) return randomFrom(arr);
+      }
+      return fallback;
+    }
+
+    function getScore() {
+      return state.score;
+    }
+    function getTier() {
+      return tier;
+    }
+    function isStayLonger() {
+      return state.stayLonger;
+    }
+
+    function destroy() {
+      /* nada pra limpar — sem timers/listeners próprios */
+    }
+
+    return {
+      add: add,
+      getScore: getScore,
+      getTier: getTier,
+      isStayLonger: isStayLonger,
+      pickPokePhrase: pickPokePhrase,
+      destroy: destroy,
+    };
+  }
+
+
+  // ---- #easter-egg-nome: digitar o nome configurável (options.name) em
+  // qualquer lugar da página faz ele acenar. Mesma ideia arquitetural do
+  // Konami Code (konami.js) — um listener de "keydown" em document — mas
+  // aqui o "buffer circular dos últimos N caracteres" é literal (N = o
+  // tamanho do próprio nome): a cada tecla de verdade (e.key com 1
+  // caractere, mesma checagem que o Konami já usa pra ignorar Shift,
+  // Enter etc.), acrescenta ao fim e, se passou do tamanho do nome,
+  // descarta o(s) mais antigo(s) — então o buffer sempre contém só os
+  // últimos N caracteres digitados, prontos pra comparar com o nome
+  // inteiro a cada tecla. Diferente do Konami (que é global, um único
+  // listener pra toda a página, já que a sequência é fixa), este é por
+  // INSTÂNCIA: cada mascote pode ter um `name` diferente, então cada um
+  // precisa do seu próprio buffer. Sem options.name, a feature nem é
+  // ativada (ver guarda abaixo) — zero custo extra nesse caso. ----
+  function createNameEasterEgg(deps) {
+    var name = deps.name;
+    var onMatch = deps.onMatch;
+
+    if (typeof name !== "string" || !name.trim()) {
+      return { destroy: function () {} };
+    }
+    var target = name.toLowerCase();
+    var buffer = "";
+
+    function onKeydown(e) {
+      var key = e.key;
+      if (typeof key !== "string" || key.length !== 1) return;
+      buffer += key.toLowerCase();
+      if (buffer.length > target.length) buffer = buffer.slice(buffer.length - target.length);
+      if (buffer === target) {
+        buffer = "";
+        onMatch();
+      }
+    }
+    document.addEventListener("keydown", onKeydown);
+
+    function destroy() {
+      document.removeEventListener("keydown", onKeydown);
+    }
+
+    return { destroy: destroy };
+  }
+
+
 
   // ---- funções puras de física/matemática, extraídas pra fora do
   // closure de createMascot só pra ficarem testáveis isoladamente (ver
@@ -3852,6 +4164,9 @@
           destroy: function () {},
           getStats: function () {
             return { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0 };
+          },
+          getAffection: function () {
+            return { score: 0, tier: 0 };
           },
           setMuted: function () {
             return true;
@@ -3926,6 +4241,9 @@
       // (desligada), só desenha a linha pontilhada enquanto
       // state===DRAGGING quem ligar explicitamente (ver input.js). ----
       var dragGuide = !!opts.dragGuide;
+      // ---- #easter-egg-nome: nome configurável só pra essa instância —
+      // ver features/name-easter-egg.js. Sem opts.name, fica desligado. ----
+      var mascotName = typeof opts.name === "string" ? opts.name : null;
 
       // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
       var anchors = triggers.map(function (el) {
@@ -4413,6 +4731,21 @@
         },
       });
 
+      // ---- #afeto: contador de afeto/amizade persistido em localStorage
+      // (mesma convenção de chave de achievements.js), com patamares que
+      // desbloqueiam frases exclusivas e, no mais alto, um mini-diálogo
+      // sim/não no balão — ver affection.js pro critério de pontuação e
+      // os patamares exatos. Criado logo depois do bubble (precisa dele
+      // pra anunciar patamar/perguntar) e antes de input.js (que soma
+      // pontos a cada cutucada/carinho/high-five). ----
+      var affection = createAffection({
+        lang: lang,
+        dict: dict,
+        storageKeySuffix: storageKeySuffix,
+        bubble: bubble,
+        randomFrom: randomFrom,
+      });
+
       // ---- #11/#2: expressões (boca) e "saco cheio" de cutucada:
       // isolado em mood.js ----
       var mood = createMoodController({ mascot: mascot, audio: audio });
@@ -4498,6 +4831,12 @@
         clearTimeout(awakeVariationTimer);
         awakeVariationTimer = setTimeout(function () {
           audio.setLongSession(true);
+          // ---- #afeto: "deixá-lo acordado por bastante tempo" — mesmo
+          // limiar (AWAKE_VARIATION_MS) da variação rítmica acima, no
+          // máximo uma vez por sessão (o timer é reiniciado a cada
+          // emerge() e cancelado ao esconder, nunca dispara 2x seguidas
+          // sem um novo emerge() no meio). ----
+          affection.add(5);
         }, AWAKE_VARIATION_MS);
         stats.emerges++;
         setMouth("happy");
@@ -6050,14 +6389,22 @@
       }
       function scheduleHomesickCheck() {
         clearTimeout(homesickTimer);
+        // ---- #afeto: quem respondeu "sim" ao diálogo de patamar máximo
+        // (ver affection.js) fica por mais tempo — a checagem acontece
+        // mais espaçada e com uma chance bem menor de decidir voltar,
+        // em vez de só uma frase diferente. ----
+        var stayLonger = affection.isStayLonger();
+        var chance = stayLonger ? 0.12 : 0.35;
+        var minDelay = stayLonger ? 20000 : 9000;
+        var spanDelay = stayLonger ? 25000 : 9000;
         homesickTimer = setTimeout(function () {
-          if (state === STATE.WALKING && !resting && isAnchorVisible() && Math.random() < 0.35) {
+          if (state === STATE.WALKING && !resting && isAnchorVisible() && Math.random() < chance) {
             clearTimeout(patrolTimer);
             startPipeHome();
             return;
           }
           scheduleHomesickCheck();
-        }, 9000 + Math.random() * 9000);
+        }, minDelay + Math.random() * spanDelay);
       }
       function startPipeHome() {
         var r = rectPage(activeAnchor().wrapper);
@@ -6240,6 +6587,11 @@
         checkAchievements: checkAchievements,
         dragGuide: dragGuide,
         color: color,
+        // ---- #afeto: soma pontos em interações positivas (cutucada sem
+        // irritar, carinho, high-five) e às vezes troca a frase padrão
+        // por uma exclusiva do patamar atual — ver affection.js. ----
+        affectionAdd: affection.add,
+        affectionPickPokePhrase: affection.pickPokePhrase,
       });
       var onDragMove = inputHandling.onDragMove;
       var onDragEnd = inputHandling.onDragEnd;
@@ -6346,6 +6698,16 @@
         getState: function () {
           return state;
         },
+        // ---- #pega-pega: diferente de getState() === WALKING (que
+        // continua "ligado" nas pausas entre um trecho e outro da
+        // patrulha, ver walkStep), isso reflete só o instante em que o
+        // corpo está mesmo deslizando (classe ".pm-walking", a mesma que
+        // a CSS anima as pernas) — é isso que decide se duas instâncias
+        // estão de fato "andando" uma perto da outra, não só "disponíveis
+        // pra andar". ----
+        isMoving: function () {
+          return mascot.classList.contains("pm-walking");
+        },
         dance: dance,
       };
       REGISTRY.push(selfHandle);
@@ -6438,6 +6800,100 @@
         }
       }, 1500);
 
+      // ---- #pega-pega: duas instâncias (de qualquer espécie) que
+      // passam muito perto uma da outra ENQUANTO AMBAS estão de fato
+      // andando (não só "disponíveis pra andar", ver isMoving() acima)
+      // trocam uma reação rápida de susto/riso — decisão de design: só
+      // isso, nada de perseguição nem fuga de verdade (sem mudar
+      // trajetória/velocidade de ninguém), pra ficar decorativo e simples
+      // sem precisar controlar o estado interno da OUTRA instância a
+      // partir daqui. Cada instância roda esta checagem por conta própria
+      // (o mesmo padrão do greetCheckTimer acima) — quando as duas estão
+      // perto e andando, as duas detectam a outra nos seus próprios
+      // laços e cada uma reage sozinha, sem nenhuma coordenação entre
+      // elas além do REGISTRY compartilhado. Limiar proporcional ao
+      // próprio tamanho (1.5x), como pedido, em vez de um valor fixo em
+      // px. Reaproveita startle() (já usado pro susto de clique fora
+      // dele) e as frases de "scared" (já usadas pelo modo arisco) em vez
+      // de criar reação/textos exclusivos pra mais esse encontro casual. ----
+      var tagCooldownUntil = 0;
+      var tagCheckTimer = setInterval(function () {
+        if (state !== STATE.WALKING || resting || dormant) return;
+        if (!selfHandle.isMoving()) return;
+        var now = performance.now();
+        if (now < tagCooldownUntil) return;
+        for (var ti = 0; ti < REGISTRY.length; ti++) {
+          var otherTag = REGISTRY[ti];
+          if (otherTag === selfHandle) continue;
+          if (otherTag.getState() !== STATE.WALKING || !otherTag.isMoving || !otherTag.isMoving()) continue;
+          var otp = otherTag.getPos();
+          var dTag = Math.hypot(otp.x - pos.x, otp.y - pos.y);
+          if (dTag < size * 1.5) {
+            tagCooldownUntil = now + 6000;
+            startle();
+            bubble.queue(randomFrom(dict.scared), 1400);
+            break;
+          }
+        }
+      }, 350);
+
+      // ---- #seleção: reage ao ATO de selecionar um trecho relevante de
+      // texto na página — NUNCA ao conteúdo (só o COMPRIMENTO da seleção
+      // é lido, pra decidir se é "relevante" (>=18 caracteres, acima do
+      // pedido na tarefa pra não disparar em cliques acidentais); o texto
+      // em si nunca é guardado em nenhuma variável, nem aparece em
+      // nenhuma fala/log/evento). Debounce: só reage quando a seleção
+      // "se estabiliza" (nenhuma mudança nova por SELECTION_DEBOUNCE_MS),
+      // não a cada pixel arrastado durante uma seleção longa. ----
+      var SELECTION_DEBOUNCE_MS = 500;
+      var SELECTION_MIN_LENGTH = 18;
+      var SELECTION_COOLDOWN_MS = 8000;
+      var selectionDebounceTimer = null;
+      var selectionCooldownUntil = 0;
+      function onSelectionChange() {
+        clearTimeout(selectionDebounceTimer);
+        selectionDebounceTimer = setTimeout(function () {
+          if (state !== STATE.WALKING || resting || dormant) return;
+          if (performance.now() < selectionCooldownUntil) return;
+          var sel = window.getSelection ? window.getSelection() : null;
+          // Só o tamanho é lido agora — a string em si (toString()) nunca
+          // é guardada numa variável que sobrevive além desta linha.
+          var selectionLength = sel ? sel.toString().length : 0;
+          if (selectionLength < SELECTION_MIN_LENGTH) return;
+          selectionCooldownUntil = performance.now() + SELECTION_COOLDOWN_MS;
+          bubble.queue(randomFrom(dict.selectionComment), 2000);
+        }, SELECTION_DEBOUNCE_MS);
+      }
+      document.addEventListener("selectionchange", onSelectionChange);
+
+      // ---- #copy: reage ao EVENTO "copy" em si, nunca ao conteúdo da
+      // área de transferência (o handler não lê event.clipboardData nem
+      // nada parecido) ----
+      var copyCooldownUntil = 0;
+      function onCopyEvent() {
+        if (state !== STATE.WALKING || resting || dormant) return;
+        if (performance.now() < copyCooldownUntil) return;
+        copyCooldownUntil = performance.now() + 4000;
+        bubble.queue(randomFrom(dict.copyComment), 1600);
+      }
+      document.addEventListener("copy", onCopyEvent);
+
+      // ---- #easter-egg-nome: digitar options.name em qualquer lugar da
+      // página faz ele acenar (reaproveita "pm-waving", a mesma animação
+      // de aceno do armWave em ambient-fx.js) — ver
+      // features/name-easter-egg.js. Sem opts.name, vira um no-op (ver
+      // guarda no próprio módulo). ----
+      var nameEasterEgg = createNameEasterEgg({
+        name: mascotName,
+        onMatch: function () {
+          if (state === STATE.HIDDEN || state === STATE.PEEKING || resting) return;
+          mascot.classList.add("pm-waving");
+          setTimeout(function () {
+            mascot.classList.remove("pm-waving");
+          }, 950);
+        },
+      });
+
       // ---- clicar no(s) elemento(s) marcado(s): solta ou chama de volta ----
       function onTriggerClick() {
         if (state === STATE.HIDDEN || state === STATE.PEEKING) emerge();
@@ -6460,6 +6916,11 @@
         },
         getStats: function () {
           return { pokes: stats.pokes, drags: stats.drags, emerges: stats.emerges, throws: stats.throws, wakes: stats.wakes };
+        },
+        // ---- #afeto: pontuação e patamar atual (0 = sem patamar ainda,
+        // 1/2/3 = conhecidos/amigos/melhores amigos — ver affection.js) ----
+        getAffection: function () {
+          return { score: affection.getScore(), tier: affection.getTier() };
         },
         // #tour: inicia o tour guiado configurado em options.tour, do
         // primeiro passo em diante (não dá pra retomar um tour parado no
@@ -6620,6 +7081,12 @@
           pageEvents.destroy();
           tour.destroy();
           achievements.destroy();
+          affection.destroy();
+          nameEasterEgg.destroy();
+          document.removeEventListener("selectionchange", onSelectionChange);
+          clearTimeout(selectionDebounceTimer);
+          document.removeEventListener("copy", onCopyEvent);
+          clearInterval(tagCheckTimer);
           appearance.destroy();
           if (contentObserver) contentObserver.disconnect();
           if (removalObserver) removalObserver.disconnect();

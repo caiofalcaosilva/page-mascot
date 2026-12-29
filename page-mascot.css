@@ -1032,6 +1032,37 @@
   transform: translate(-50%, -12px);
 }
 
+/* #diálogo: balão com dois botões (ex. "sim"/"não") — ver
+   bubble.js#choice. ".pm-bubble" em si fica com pointer-events:none
+   (acima) pra não capturar cliques enquanto só mostra texto comum;
+   aqui, com os botões, reabilita pointer-events só neles, sem mudar
+   nenhuma cor/borda (mesmas variáveis --pm-bubble-bg/-fg/--pm-color de
+   sempre, cantos retos, sem nenhum border-radius novo). */
+.pm-bubble-text {
+  margin-bottom: 6px;
+}
+.pm-bubble-choices {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+.pm-bubble-btn {
+  flex: 1;
+  font-family: var(--pm-font);
+  font-size: 11px;
+  line-height: 1.2;
+  padding: 4px 6px;
+  background: var(--pm-bubble-fg);
+  color: var(--pm-bubble-bg);
+  border: 2px solid var(--pm-color);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pm-bubble-btn:hover {
+  background: var(--pm-color);
+  color: var(--pm-bubble-fg);
+}
+
 /* #conquistas: popup discreto ao desbloquear uma conquista pela
    primeira vez — uma variação visual do balão de fala acima (mesmos
    cantos retos, mesma família de fonte, mesmo z-index altíssimo pra

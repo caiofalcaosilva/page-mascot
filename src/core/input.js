@@ -48,6 +48,12 @@ export function createInputHandling(deps) {
   // ---- #conquistas: "poked50" conta cutucadas (ver stats.pokes++
   // logo abaixo) ----
   var checkAchievements = deps.checkAchievements;
+  // ---- #afeto: soma pontos em interações positivas e, às vezes, troca
+  // a frase padrão por uma exclusiva do patamar atual — ver
+  // affection.js (criado em mascot.js, injetado aqui como função, no
+  // mesmo padrão de checkAchievements acima) ----
+  var affectionAdd = deps.affectionAdd;
+  var affectionPickPokePhrase = deps.affectionPickPokePhrase;
 
   function randomFrom(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
@@ -213,6 +219,9 @@ export function createInputHandling(deps) {
         setMouth("happy");
         bubble.queue(randomFrom(dict.petted), 1600);
         audio.tone(500, 0.08, "sine", 0.08, 0);
+        // ---- #afeto: carinho (clicar e segurar) conta como interação
+        // positiva ----
+        if (affectionAdd) affectionAdd(2);
       }
     }, 450);
   });
@@ -249,16 +258,23 @@ export function createInputHandling(deps) {
         if (checkAchievements) checkAchievements();
         var annoyed = registerPoke();
         emit("poke", { annoyed: annoyed });
+        // ---- #47: se ele acabou de comemorar algo, um clique logo em
+        // seguida vira um "toca aqui" em vez da cutucada normal ----
+        var isHighFive = performance.now() - getLastCelebrationAt() < 5000;
+        // ---- #afeto: cutucada que não irrita (+1) ou high-five (+3,
+        // em vez de +1 — as duas não se somam) contam como interação
+        // positiva; uma que irritou não soma nada — ver affection.js ----
+        if (affectionAdd) affectionAdd(isHighFive ? 3 : annoyed ? 0 : 1);
         if (playful) {
           mascot.classList.add("pm-jumping");
-          // ---- #47: se ele acabou de comemorar algo, um clique logo
-          // em seguida vira um "toca aqui" em vez da cutucada normal ----
           var phrase;
-          if (performance.now() - getLastCelebrationAt() < 5000) {
+          if (isHighFive) {
             phrase = t("highfive");
             setMouth("happy");
+          } else if (annoyed && Math.random() < 0.7) {
+            phrase = strongPokePhrase;
           } else {
-            phrase = annoyed && Math.random() < 0.7 ? strongPokePhrase : randomFrom(pokePhrases);
+            phrase = affectionPickPokePhrase ? affectionPickPokePhrase(randomFrom(pokePhrases)) : randomFrom(pokePhrases);
           }
           bubble.show(phrase, 1800);
           mascot.addEventListener("animationend", function onJumpEnd() {
@@ -330,6 +346,9 @@ export function createInputHandling(deps) {
           setMouth("happy");
           bubble.queue(randomFrom(dict.petted), 1600);
           audio.tone(500, 0.08, "sine", 0.08, 0);
+          // ---- #afeto: carinho (clicar e segurar) conta como
+          // interação positiva ----
+          if (affectionAdd) affectionAdd(2);
         }
       }, 450);
     },

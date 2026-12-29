@@ -95,6 +95,7 @@ momento.
 | `reducedFlash` | `boolean` | `false` | Desliga só os efeitos "estroboscópicos" (troca rápida de opacidade/cor — ex.: o glitch do `robot`, o pisca-pisca de título/favicon do `attentionAlert`), sem desligar o resto do movimento normal (andar, pular etc.), diferente de `prefers-reduced-motion`, que desliga o recurso inteiro. |
 | `tour` | `Array<{selector: string, message: string}>` | `[]` | Paradas do "tour guiado" (ver `mascot.startTour()` na API). Cada item é um seletor CSS normal da página + a frase a dizer naquela parada; um seletor que não bate com nada é simplesmente pulado. |
 | `dragGuide` | `boolean` | `false` | Desliga/liga uma linha de mira pontilhada do ponto onde o arrasto começou até a posição atual do cursor, enquanto ele está sendo arrastado. Some ao soltar. Desligada por padrão. |
+| `name` | `string` | — | Nome configurável desta instância. Se definido, digitar esse nome (case-insensitive) em qualquer lugar da página faz ele acenar (ver "Easter egg do nome" abaixo). Sem valor, essa easter egg fica desligada. |
 
 ## Espécies
 
@@ -120,6 +121,7 @@ var mascot = PageMascot.init({ trigger: "#minha-foto" });
 mascot.emerge();          // força ele a sair
 mascot.hide();             // força ele a voltar
 mascot.getStats();         // { pokes, drags, emerges, throws, wakes }
+mascot.getAffection();      // { score, tier } — ver "Afeto" abaixo (tier: 0-3)
 mascot.setMuted(true);      // muda (ou consulta, se omitido) o mudo; persiste
 mascot.isMuted();
 mascot.setVolume(0.4);      // ajusta o volume (0-1) em tempo real — trilha atual e sons futuros; valor inválido é ignorado
@@ -348,6 +350,32 @@ terminar de remontar as peças).
   mesmo ponto da borda.
 - **Tom secundário**: as pernas usam um tom derivado automaticamente da cor
   principal (`color`), em vez de tudo de uma cor só.
+- **Balão com escolha**: além de só texto, o balão de fala pode mostrar duas
+  opções (ex. "sim"/"não") e chamar um retorno conforme a escolhida — hoje
+  usado pelo sistema de afeto (ver "Afeto" abaixo), com o mesmo estilo visual
+  do balão normal (cantos retos, mesmas cores).
+- **Reage a texto selecionado**: se você seleciona um trecho razoável de
+  texto na página (15+ caracteres, pra não disparar num clique acidental),
+  ele comenta algo genérico e bem-humorado sobre "ler" — nunca sobre o que
+  foi selecionado de verdade; só o COMPRIMENTO da seleção é olhado, o texto
+  em si nunca é lido/guardado/mostrado em lugar nenhum. Só reage quando a
+  seleção "se acomoda" (pára de mudar por meio segundo), não a cada pixel
+  arrastado durante uma seleção longa.
+- **Reage a copiar**: um `Ctrl+C`/"Copiar" na página rende um comentário
+  curto e genérico — mesmo cuidado do item acima: o conteúdo copiado nunca é
+  lido nem aparece em nenhuma fala/log/evento, só o evento `copy` em si é
+  observado.
+- **Easter egg do nome** (opção `name`): se configurado, digitar esse nome
+  em qualquer lugar da página (case-insensitive) faz ele acenar — mesma
+  ideia arquitetural do Konami Code (buffer dos últimos caracteres digitados
+  comparado contra o alvo), só que por instância, já que cada mascote pode
+  ter um nome diferente.
+- **Pega-pega decorativo**: com mais de uma instância na mesma página,
+  quando duas (de qualquer espécie) passam muito perto uma da outra
+  enquanto as duas estão mesmo andando (não só "disponíveis pra andar"),
+  trocam uma rápida reação de susto/riso e seguem o caminho normal — sem
+  mudar trajetória nem velocidade de nenhuma das duas, só um momento
+  decorativo de instante.
 
 ## Conquistas
 
@@ -361,6 +389,42 @@ sincronizadas entre abas da mesma origem via `BroadcastChannel` (ver
 | Arremessador (`thrown10`) | Arremessar o bichinho de verdade (física de arremesso — arrastar e soltar rápido) 10 vezes. |
 | Cutucador Profissional (`poked50`) | Cutucar (clicar rápido nele) o bichinho 50 vezes. |
 | Sono Interrompido (`wake5`) | Deixar o bichinho dormir e acordá-lo (mexendo o mouse/clicando) 5 vezes. |
+
+## Afeto
+
+Um contador numérico de afeto/amizade, persistido em `localStorage` sob
+`page-mascot:affection:<storageKey>` (mesma convenção de chave das
+Conquistas acima), que sobe aos poucos com interações positivas e nunca com
+uma cutucada que irrita (ver "saco cheio" em "Como funciona"). Critério
+exato de pontuação:
+
+| Interação | Pontos |
+|---|---|
+| Cutucada comum que NÃO irrita (clique rápido normal) | +1 |
+| Carinho (clicar e **segurar** sem arrastar, em vez de clicar rápido) | +2 |
+| "Toca aqui"/high-five (cutucar logo depois de uma comemoração, em vez da cutucada comum — as duas não se somam) | +3 |
+| Ficar emergido/acordado sem parar por tempo demais (mesmos ~4 minutos que já disparam a variação rítmica "craqueado" da trilha — no máximo uma vez por sessão) | +5 |
+
+A pontuação acumulada define o patamar atual, cada um com frases exclusivas
+que às vezes substituem a cutucada padrão no balão:
+
+| Patamar | Pontuação mínima | Frases exclusivas |
+|---|---|---|
+| (nenhum ainda) | 0 | — (frases de cutucada padrão) |
+| Conhecidos | 15 | `affectionPoke1` |
+| Amigos | 40 | `affectionPoke2` |
+| Melhores amigos | 80 | `affectionPoke3` |
+
+Ao alcançar um novo patamar pela primeira vez, uma fala no balão anuncia a
+mudança. Ao alcançar "melhores amigos" pela primeira vez, alguns segundos
+depois ele pergunta, no balão com dois botões ("sim"/"não" — ver "Balão com
+escolha" acima): "Quer que eu fique por mais tempo da próxima vez?".
+Respondendo "sim", ele passa a decidir voltar sozinho pra casa com bem
+menos frequência e bem menos chance (a checagem periódica de "ele quer
+voltar?" fica mais espaçada e menos provável) — um ajuste de comportamento
+de verdade, não só uma frase diferente; "não" só confirma que ele continua
+do jeito que estava. A pergunta só é feita uma vez (fica marcada mesmo que
+a pontuação suba e desça por algum motivo).
 
 ## Demo
 
@@ -382,7 +446,8 @@ Suíte em `test/`, usando só o runner nativo do Node (`node:test` +
 puras de física/matemática usadas na locomoção e no arremesso (`clamp`,
 `lerp`, `shadeColor`, `jumpArcHeight` em `src/core/mascot.js`; a
 locomoção por espécie em `src/core/species-movement.js`; `gridNotes` em
-`src/species/grid-notes.js`), além de um teste de regressão do build
+`src/species/grid-notes.js`; `tierForScore`/`AFFECTION_TIERS` do sistema de
+afeto em `src/core/affection.js`), além de um teste de regressão do build
 que roda `node build.js` numa cópia isolada e confere que o
 `page-mascot.js` commitado bate exatamente com o que `src/` geraria
 (e que passa em `node --check`). Não cobre o DOM real de verdade (ex.

@@ -72,6 +72,8 @@ export interface PageMascotOptions {
   tour?: PageMascotTourStep[];
   /** Desenha uma linha pontilhada do ponto onde o arrasto começou até a posição atual do cursor, enquanto ele está sendo arrastado. Some ao soltar. Padrão: false (desligada). */
   dragGuide?: boolean;
+  /** Nome configurável desta instância. Se definido, digitar esse nome (case-insensitive) em qualquer lugar da página faz ele acenar. Sem valor, o easter egg fica desligado. */
+  name?: string;
 }
 
 export interface PageMascotTourStep {
@@ -94,6 +96,16 @@ export interface PageMascotStats {
 export interface PageMascotPosition {
   x: number;
   y: number;
+}
+
+/** Patamar de afeto/amizade: 0 = ainda sem patamar, 1 = "conhecidos", 2 = "amigos", 3 = "melhores amigos". */
+export type PageMascotAffectionTier = 0 | 1 | 2 | 3;
+
+export interface PageMascotAffection {
+  /** Pontuação acumulada (persistida em localStorage). Ver README para o critério exato de pontuação. */
+  score: number;
+  /** Patamar atual, derivado da pontuação. */
+  tier: PageMascotAffectionTier;
 }
 
 /** detail de "pagemascot:poke". */
@@ -132,6 +144,8 @@ export interface PageMascotInstance {
   destroy(): void;
   /** Contadores desde que a instância foi criada. */
   getStats(): PageMascotStats;
+  /** Pontuação e patamar atuais do sistema de afeto/amizade. */
+  getAffection(): PageMascotAffection;
   /** Muda (ou consulta, se omitido) o mudo; persiste via localStorage. Retorna o novo estado. */
   setMuted(muted?: boolean): boolean;
   isMuted(): boolean;

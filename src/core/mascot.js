@@ -16,6 +16,8 @@ import { createAppearance } from "./appearance.js";
 import { createProximityReactions } from "./proximity.js";
 import { createTour } from "./tour.js";
 import { createAchievements } from "./achievements.js";
+import { createAffection } from "./affection.js";
+import { createNameEasterEgg } from "../features/name-easter-egg.js";
 
 // ---- funções puras de física/matemática, extraídas pra fora do
 // closure de createMascot só pra ficarem testáveis isoladamente (ver
@@ -81,6 +83,9 @@ export function createMascot(triggers, opts) {
         destroy: function () {},
         getStats: function () {
           return { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0 };
+        },
+        getAffection: function () {
+          return { score: 0, tier: 0 };
         },
         setMuted: function () {
           return true;
@@ -155,6 +160,9 @@ export function createMascot(triggers, opts) {
     // (desligada), só desenha a linha pontilhada enquanto
     // state===DRAGGING quem ligar explicitamente (ver input.js). ----
     var dragGuide = !!opts.dragGuide;
+    // ---- #easter-egg-nome: nome configurável só pra essa instância —
+    // ver features/name-easter-egg.js. Sem opts.name, fica desligado. ----
+    var mascotName = typeof opts.name === "string" ? opts.name : null;
 
     // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
     var anchors = triggers.map(function (el) {
@@ -642,6 +650,21 @@ export function createMascot(triggers, opts) {
       },
     });
 
+    // ---- #afeto: contador de afeto/amizade persistido em localStorage
+    // (mesma convenção de chave de achievements.js), com patamares que
+    // desbloqueiam frases exclusivas e, no mais alto, um mini-diálogo
+    // sim/não no balão — ver affection.js pro critério de pontuação e
+    // os patamares exatos. Criado logo depois do bubble (precisa dele
+    // pra anunciar patamar/perguntar) e antes de input.js (que soma
+    // pontos a cada cutucada/carinho/high-five). ----
+    var affection = createAffection({
+      lang: lang,
+      dict: dict,
+      storageKeySuffix: storageKeySuffix,
+      bubble: bubble,
+      randomFrom: randomFrom,
+    });
+
     // ---- #11/#2: expressões (boca) e "saco cheio" de cutucada:
     // isolado em mood.js ----
     var mood = createMoodController({ mascot: mascot, audio: audio });
@@ -727,6 +750,12 @@ export function createMascot(triggers, opts) {
       clearTimeout(awakeVariationTimer);
       awakeVariationTimer = setTimeout(function () {
         audio.setLongSession(true);
+        // ---- #afeto: "deixá-lo acordado por bastante tempo" — mesmo
+        // limiar (AWAKE_VARIATION_MS) da variação rítmica acima, no
+        // máximo uma vez por sessão (o timer é reiniciado a cada
+        // emerge() e cancelado ao esconder, nunca dispara 2x seguidas
+        // sem um novo emerge() no meio). ----
+        affection.add(5);
       }, AWAKE_VARIATION_MS);
       stats.emerges++;
       setMouth("happy");
@@ -2279,14 +2308,22 @@ export function createMascot(triggers, opts) {
     }
     function scheduleHomesickCheck() {
       clearTimeout(homesickTimer);
+      // ---- #afeto: quem respondeu "sim" ao diálogo de patamar máximo
+      // (ver affection.js) fica por mais tempo — a checagem acontece
+      // mais espaçada e com uma chance bem menor de decidir voltar,
+      // em vez de só uma frase diferente. ----
+      var stayLonger = affection.isStayLonger();
+      var chance = stayLonger ? 0.12 : 0.35;
+      var minDelay = stayLonger ? 20000 : 9000;
+      var spanDelay = stayLonger ? 25000 : 9000;
       homesickTimer = setTimeout(function () {
-        if (state === STATE.WALKING && !resting && isAnchorVisible() && Math.random() < 0.35) {
+        if (state === STATE.WALKING && !resting && isAnchorVisible() && Math.random() < chance) {
           clearTimeout(patrolTimer);
           startPipeHome();
           return;
         }
         scheduleHomesickCheck();
-      }, 9000 + Math.random() * 9000);
+      }, minDelay + Math.random() * spanDelay);
     }
     function startPipeHome() {
       var r = rectPage(activeAnchor().wrapper);
@@ -2469,6 +2506,11 @@ export function createMascot(triggers, opts) {
       checkAchievements: checkAchievements,
       dragGuide: dragGuide,
       color: color,
+      // ---- #afeto: soma pontos em interações positivas (cutucada sem
+      // irritar, carinho, high-five) e às vezes troca a frase padrão
+      // por uma exclusiva do patamar atual — ver affection.js. ----
+      affectionAdd: affection.add,
+      affectionPickPokePhrase: affection.pickPokePhrase,
     });
     var onDragMove = inputHandling.onDragMove;
     var onDragEnd = inputHandling.onDragEnd;
@@ -2575,6 +2617,16 @@ export function createMascot(triggers, opts) {
       getState: function () {
         return state;
       },
+      // ---- #pega-pega: diferente de getState() === WALKING (que
+      // continua "ligado" nas pausas entre um trecho e outro da
+      // patrulha, ver walkStep), isso reflete só o instante em que o
+      // corpo está mesmo deslizando (classe ".pm-walking", a mesma que
+      // a CSS anima as pernas) — é isso que decide se duas instâncias
+      // estão de fato "andando" uma perto da outra, não só "disponíveis
+      // pra andar". ----
+      isMoving: function () {
+        return mascot.classList.contains("pm-walking");
+      },
       dance: dance,
     };
     REGISTRY.push(selfHandle);
@@ -2667,6 +2719,100 @@ export function createMascot(triggers, opts) {
       }
     }, 1500);
 
+    // ---- #pega-pega: duas instâncias (de qualquer espécie) que
+    // passam muito perto uma da outra ENQUANTO AMBAS estão de fato
+    // andando (não só "disponíveis pra andar", ver isMoving() acima)
+    // trocam uma reação rápida de susto/riso — decisão de design: só
+    // isso, nada de perseguição nem fuga de verdade (sem mudar
+    // trajetória/velocidade de ninguém), pra ficar decorativo e simples
+    // sem precisar controlar o estado interno da OUTRA instância a
+    // partir daqui. Cada instância roda esta checagem por conta própria
+    // (o mesmo padrão do greetCheckTimer acima) — quando as duas estão
+    // perto e andando, as duas detectam a outra nos seus próprios
+    // laços e cada uma reage sozinha, sem nenhuma coordenação entre
+    // elas além do REGISTRY compartilhado. Limiar proporcional ao
+    // próprio tamanho (1.5x), como pedido, em vez de um valor fixo em
+    // px. Reaproveita startle() (já usado pro susto de clique fora
+    // dele) e as frases de "scared" (já usadas pelo modo arisco) em vez
+    // de criar reação/textos exclusivos pra mais esse encontro casual. ----
+    var tagCooldownUntil = 0;
+    var tagCheckTimer = setInterval(function () {
+      if (state !== STATE.WALKING || resting || dormant) return;
+      if (!selfHandle.isMoving()) return;
+      var now = performance.now();
+      if (now < tagCooldownUntil) return;
+      for (var ti = 0; ti < REGISTRY.length; ti++) {
+        var otherTag = REGISTRY[ti];
+        if (otherTag === selfHandle) continue;
+        if (otherTag.getState() !== STATE.WALKING || !otherTag.isMoving || !otherTag.isMoving()) continue;
+        var otp = otherTag.getPos();
+        var dTag = Math.hypot(otp.x - pos.x, otp.y - pos.y);
+        if (dTag < size * 1.5) {
+          tagCooldownUntil = now + 6000;
+          startle();
+          bubble.queue(randomFrom(dict.scared), 1400);
+          break;
+        }
+      }
+    }, 350);
+
+    // ---- #seleção: reage ao ATO de selecionar um trecho relevante de
+    // texto na página — NUNCA ao conteúdo (só o COMPRIMENTO da seleção
+    // é lido, pra decidir se é "relevante" (>=18 caracteres, acima do
+    // pedido na tarefa pra não disparar em cliques acidentais); o texto
+    // em si nunca é guardado em nenhuma variável, nem aparece em
+    // nenhuma fala/log/evento). Debounce: só reage quando a seleção
+    // "se estabiliza" (nenhuma mudança nova por SELECTION_DEBOUNCE_MS),
+    // não a cada pixel arrastado durante uma seleção longa. ----
+    var SELECTION_DEBOUNCE_MS = 500;
+    var SELECTION_MIN_LENGTH = 18;
+    var SELECTION_COOLDOWN_MS = 8000;
+    var selectionDebounceTimer = null;
+    var selectionCooldownUntil = 0;
+    function onSelectionChange() {
+      clearTimeout(selectionDebounceTimer);
+      selectionDebounceTimer = setTimeout(function () {
+        if (state !== STATE.WALKING || resting || dormant) return;
+        if (performance.now() < selectionCooldownUntil) return;
+        var sel = window.getSelection ? window.getSelection() : null;
+        // Só o tamanho é lido agora — a string em si (toString()) nunca
+        // é guardada numa variável que sobrevive além desta linha.
+        var selectionLength = sel ? sel.toString().length : 0;
+        if (selectionLength < SELECTION_MIN_LENGTH) return;
+        selectionCooldownUntil = performance.now() + SELECTION_COOLDOWN_MS;
+        bubble.queue(randomFrom(dict.selectionComment), 2000);
+      }, SELECTION_DEBOUNCE_MS);
+    }
+    document.addEventListener("selectionchange", onSelectionChange);
+
+    // ---- #copy: reage ao EVENTO "copy" em si, nunca ao conteúdo da
+    // área de transferência (o handler não lê event.clipboardData nem
+    // nada parecido) ----
+    var copyCooldownUntil = 0;
+    function onCopyEvent() {
+      if (state !== STATE.WALKING || resting || dormant) return;
+      if (performance.now() < copyCooldownUntil) return;
+      copyCooldownUntil = performance.now() + 4000;
+      bubble.queue(randomFrom(dict.copyComment), 1600);
+    }
+    document.addEventListener("copy", onCopyEvent);
+
+    // ---- #easter-egg-nome: digitar options.name em qualquer lugar da
+    // página faz ele acenar (reaproveita "pm-waving", a mesma animação
+    // de aceno do armWave em ambient-fx.js) — ver
+    // features/name-easter-egg.js. Sem opts.name, vira um no-op (ver
+    // guarda no próprio módulo). ----
+    var nameEasterEgg = createNameEasterEgg({
+      name: mascotName,
+      onMatch: function () {
+        if (state === STATE.HIDDEN || state === STATE.PEEKING || resting) return;
+        mascot.classList.add("pm-waving");
+        setTimeout(function () {
+          mascot.classList.remove("pm-waving");
+        }, 950);
+      },
+    });
+
     // ---- clicar no(s) elemento(s) marcado(s): solta ou chama de volta ----
     function onTriggerClick() {
       if (state === STATE.HIDDEN || state === STATE.PEEKING) emerge();
@@ -2689,6 +2835,11 @@ export function createMascot(triggers, opts) {
       },
       getStats: function () {
         return { pokes: stats.pokes, drags: stats.drags, emerges: stats.emerges, throws: stats.throws, wakes: stats.wakes };
+      },
+      // ---- #afeto: pontuação e patamar atual (0 = sem patamar ainda,
+      // 1/2/3 = conhecidos/amigos/melhores amigos — ver affection.js) ----
+      getAffection: function () {
+        return { score: affection.getScore(), tier: affection.getTier() };
       },
       // #tour: inicia o tour guiado configurado em options.tour, do
       // primeiro passo em diante (não dá pra retomar um tour parado no
@@ -2849,6 +3000,12 @@ export function createMascot(triggers, opts) {
         pageEvents.destroy();
         tour.destroy();
         achievements.destroy();
+        affection.destroy();
+        nameEasterEgg.destroy();
+        document.removeEventListener("selectionchange", onSelectionChange);
+        clearTimeout(selectionDebounceTimer);
+        document.removeEventListener("copy", onCopyEvent);
+        clearInterval(tagCheckTimer);
         appearance.destroy();
         if (contentObserver) contentObserver.disconnect();
         if (removalObserver) removalObserver.disconnect();
