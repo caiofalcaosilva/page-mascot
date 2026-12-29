@@ -108,6 +108,8 @@ momento.
 
 Cada espécie também tem sua própria trilha de fundo, timbre (onda do oscilador) e efeitos sonoros (passo, pulo, pouso, emergir, ser pego) — por exemplo `square` é staccato e grave (onda quadrada), `circle` soa num arpejo maior animado (onda triangular), `ghost` é lento e em tom menor (onda senoidal, sem som de passo/pouso — ele flutua, nunca pisa), `magnetic` zune elétrico (onda dente-de-serra), `robot` bipa em staccato mecânico (onda quadrada rápida) e `baby-dino` soa pentatônico e fofo (onda triangular aguda). Tudo sintetizado na hora, sem nenhum arquivo de áudio — ver `musicNotes` na tabela de opções pra sobrescrever só a melodia.
 
+Todo o áudio (trilha e efeitos) passa por um único `GainNode` central: `setVolume()` ajusta esse ganho em tempo real, sem recriar a instância, e emergir/esconder faz um fade suave (~350-400ms) nesse mesmo node em vez de ligar/desligar o som na marra. Depois de ficar emergido/visível sem parar por muito tempo (~4 minutos), a trilha de fundo ganha uma variação rítmica bem sutil — um leve desvio de tempo (offbeat) e, de vez em quando, uma notinha extra — como se ele estivesse "craqueado"/relaxado de tanto tempo acordado; some de novo assim que ele é escondido e emerge de novo. E se ele levar uma rajada de 8+ pokes/cliques bem rápidos num intervalo de uns 5 segundos, solta um efeito curto de "batida de coração" (dois tons graves, "dum-dum"), uma reação de cansaço/emoção bem-humorada.
+
 ## API
 
 ```js
@@ -118,6 +120,8 @@ mascot.hide();             // força ele a voltar
 mascot.getStats();         // { pokes, drags, emerges }
 mascot.setMuted(true);      // muda (ou consulta, se omitido) o mudo; persiste
 mascot.isMuted();
+mascot.setVolume(0.4);      // ajusta o volume (0-1) em tempo real — trilha atual e sons futuros; valor inválido é ignorado
+mascot.getVolume();          // volume atual (0-1)
 mascot.say("Oi, tudo bem?"); // fala algo específico, sob demanda
 mascot.react("happy");       // "happy" | "sad" | "surprised" — reação a um evento externo
 mascot.getMood();            // o que ele está fazendo agora (ex. "walking", "hidden")

@@ -4,9 +4,20 @@
 // balão de fala — só precisa do próprio elemento do mascote. ----
 export function createMoodController(deps) {
   var mascot = deps.mascot;
+  var audio = deps.audio;
 
   var pokeTimestamps = [];
   var annoyedTimer = null;
+  // ---- #item4-áudio: "batida de coração" de brincadeira depois de uma
+  // rajada de muitos pokes/cliques bem rápidos seguidos — reaproveita a
+  // própria janela de timestamps de "saco cheio" acima (já filtrada pra
+  // <8s), só olhando uma fatia mais curta (5s) e um limiar mais alto.
+  // "heartbeatFired" garante um disparo só por rajada: ele só pode
+  // disparar de novo depois que a contagem recente cair abaixo do
+  // limiar de novo (a rajada "esfriou"). ----
+  var heartbeatFired = false;
+  var HEARTBEAT_WINDOW_MS = 5000;
+  var HEARTBEAT_POKE_THRESHOLD = 8;
 
   function setMouth(mood) {
     mascot.classList.remove("pm-mood-happy", "pm-mood-sad", "pm-mood-surprised");
@@ -20,6 +31,17 @@ export function createMoodController(deps) {
     pokeTimestamps = pokeTimestamps.filter(function (ts) {
       return now - ts < 8000;
     });
+    var recentCount = pokeTimestamps.filter(function (ts) {
+      return now - ts < HEARTBEAT_WINDOW_MS;
+    }).length;
+    if (recentCount >= HEARTBEAT_POKE_THRESHOLD) {
+      if (!heartbeatFired && audio && typeof audio.sfxHeartbeat === "function") {
+        audio.sfxHeartbeat();
+      }
+      heartbeatFired = true;
+    } else {
+      heartbeatFired = false;
+    }
     if (pokeTimestamps.length >= 3) {
       mascot.classList.add("pm-annoyed");
       setMouth("sad");

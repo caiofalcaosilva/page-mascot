@@ -86,6 +86,12 @@ export function createMascot(triggers, opts) {
         isMuted: function () {
           return true;
         },
+        setVolume: function () {
+          return 0;
+        },
+        getVolume: function () {
+          return 0;
+        },
         say: function () {},
         react: function () {},
         getMood: function () {
@@ -294,6 +300,13 @@ export function createMascot(triggers, opts) {
     var greetCheckTimer = null;
     var greetCooldownUntil = 0;
     var danceTimer = null;
+    // ---- #item3-áudio: depois de ~4min acordado/visível sem parar, a
+    // trilha ganha uma leve variação rítmica ("craqueado"/relaxado de
+    // tanto tempo acordado) — ver AWAKE_VARIATION_MS logo abaixo, e
+    // audio.setLongSession() em audio.js. Reiniciado a cada emerge(),
+    // zerado em finishReturn()/destroy() (mesmo padrão de limpeza dos
+    // outros timers deste arquivo). ----
+    var awakeVariationTimer = null;
 
     // ---- estado das novas reações de comportamento (lista de 50 ideias) ----
     var standingEl = null; // elemento em que ele está pisando agora, se algum
@@ -460,6 +473,13 @@ export function createMascot(triggers, opts) {
     var musicEnabled = opts.music !== false;
     var volume = typeof opts.volume === "number" ? clamp(opts.volume, 0, 1) : 1;
 
+    // ---- #item3-áudio: quanto tempo (em ms) emergido/visível sem
+    // parar até a trilha de fundo ganhar a variação rítmica sutil de
+    // "craqueado de tanto tempo acordado" (ver awakeVariationTimer,
+    // audio.setLongSession()). Escondê-lo e emergir de novo reinicia a
+    // contagem. ----
+    var AWAKE_VARIATION_MS = 4 * 60 * 1000;
+
     // ---- áudio: tudo sintetizado na hora (osciladores 8-bit), sem
     // nenhum arquivo de música/som de terceiros. Motor isolado em
     // audio.js; "isMuted" é injetado como função pra não duplicar o
@@ -534,7 +554,7 @@ export function createMascot(triggers, opts) {
 
     // ---- #11/#2: expressões (boca) e "saco cheio" de cutucada:
     // isolado em mood.js ----
-    var mood = createMoodController({ mascot: mascot });
+    var mood = createMoodController({ mascot: mascot, audio: audio });
     var setMouth = mood.setMouth;
     var registerPoke = mood.registerPoke;
 
@@ -605,8 +625,19 @@ export function createMascot(triggers, opts) {
       mascot.style.marginLeft = "0";
       applyPos();
       spawnParticles(r.left + r.width / 2, r.top - 4);
+      // ---- #item2-áudio: fade in ANTES de qualquer som tocar — o
+      // chime de emerge() e a trilha nascem já "dentro" da rampa, em
+      // vez de ligar no volume cheio pra só depois suavizar. ----
+      audio.fadeIn();
       audio.sfxEmerge();
       audio.startMusic();
+      // ---- #item3-áudio: reinicia a contagem de "tempo acordado" a
+      // cada emerge() — ver AWAKE_VARIATION_MS acima e setLongSession
+      // em audio.js. ----
+      clearTimeout(awakeVariationTimer);
+      awakeVariationTimer = setTimeout(function () {
+        audio.setLongSession(true);
+      }, AWAKE_VARIATION_MS);
       stats.emerges++;
       setMouth("happy");
       var hourNow = new Date().getHours();
@@ -2147,6 +2178,11 @@ export function createMascot(triggers, opts) {
       returnStart = performance.now();
       var dist = Math.hypot(target.x - returnFrom.x, target.y - returnFrom.y);
       returnDuration = clamp(dist / 260, 0.45, 1.1) * 1000;
+      // ---- #item2-áudio: fade out antes do som de "sugado" — ele (e
+      // a trilha que ainda estiver tocando) somem suavemente junto com
+      // a animação, em vez de cortar o som na marra quando a trilha
+      // para de vez em finishReturn(). ----
+      audio.fadeOut();
       audio.sfxSuck(returnDuration / 1000);
       state = STATE.RETURNING;
       setClasses("pm-out pm-returning");
@@ -2179,6 +2215,11 @@ export function createMascot(triggers, opts) {
       clearTimeout(edgePeekTimer);
       mirrorActive = false;
       audio.stopMusic();
+      // ---- #item3-áudio: escondido = "dormindo" de novo, zera a
+      // contagem de tempo acordado e desliga a variação rítmica até o
+      // próximo emerge() reiniciar o timer. ----
+      clearTimeout(awakeVariationTimer);
+      audio.setLongSession(false);
       stopIdleLook();
       resting = false;
       state = STATE.HIDDEN;
@@ -2483,6 +2524,19 @@ export function createMascot(triggers, opts) {
       isMuted: function () {
         return muted;
       },
+      // #item1-áudio: ajusta o volume (0-1) em tempo real — tanto da
+      // trilha de fundo que já estiver tocando quanto de qualquer som
+      // futuro — sem precisar recriar a instância. Valores inválidos
+      // são ignorados; valores fora de [0,1] são limitados (clamp).
+      setVolume: function (v) {
+        if (typeof v !== "number" || isNaN(v)) return volume;
+        volume = clamp(v, 0, 1);
+        audio.setVolume(volume);
+        return volume;
+      },
+      getVolume: function () {
+        return volume;
+      },
       // #21: fala algo específico, sob demanda.
       say: function (text, ms) {
         if (typeof text !== "string" || !text) return;
@@ -2580,6 +2634,7 @@ export function createMascot(triggers, opts) {
         bubble.destroy();
         clearTimeout(homesickTimer);
         clearTimeout(edgePeekTimer);
+        clearTimeout(awakeVariationTimer);
         mood.destroy();
         audio.stopMusic();
         ambientFx.destroy();

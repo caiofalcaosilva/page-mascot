@@ -1049,17 +1049,77 @@
     var isMuted = deps.isMuted;
 
     var audioCtx = null;
+    // ---- #item1-áudio: GainNode central — tudo (sfx e trilha) passa por
+    // ele antes do destino, em vez de cada tone()/sweep() calcular sua
+    // própria fração do volume geral. setVolume() ajusta gain.value direto
+    // (jeito "mais direto" com Web Audio); fadeIn/fadeOut (#item2) usam o
+    // mesmo node com linearRampToValueAtTime pra não ter nenhum estalo. ----
+    var masterGain = null;
     var musicPlaying = false;
     var musicTimer = null;
     var MUSIC_NOTE_DUR = SOUND.musicNoteDur || 0.16;
+    // ---- #item3-áudio: liga/desliga a variação rítmica sutil da trilha
+    // depois de muito tempo de sessão acordada — ver setLongSession(),
+    // chamada só por mascot.js (que é quem cronometra o "tempo acordado"). ----
+    var longSession = false;
+
+    function clampUnit(v) {
+      return v < 0 ? 0 : v > 1 ? 1 : v;
+    }
 
     function ensureAudio() {
       if (isMuted()) return null;
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
-      if (!audioCtx) audioCtx = new Ctx();
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = volume;
+        masterGain.connect(audioCtx.destination);
+      }
       if (audioCtx.state === "suspended") audioCtx.resume();
       return audioCtx;
+    }
+    // ---- #item1-áudio: volume em tempo real, sem recriar a instância.
+    // Clampa [0,1] e ignora valores inválidos. Se o AudioContext ainda
+    // não existe (nenhum som tocou ainda), só guarda o valor — o próximo
+    // ensureAudio() já cria o masterGain já nesse volume. ----
+    function setVolume(v) {
+      if (typeof v !== "number" || isNaN(v)) return volume;
+      volume = clampUnit(v);
+      if (masterGain && audioCtx) {
+        masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        masterGain.gain.value = volume;
+      }
+      return volume;
+    }
+    // ---- #item3-áudio: chamada por mascot.js quando a instância já está
+    // "acordada" há tempo demais seguido (ver AWAKE_VARIATION_MS lá). ----
+    function setLongSession(v) {
+      longSession = !!v;
+    }
+    // ---- #item2-áudio: fade suave de volume ao emergir/esconder, pelo
+    // próprio masterGain — sem nenhum corte abrupto perceptível. Chamadas
+    // ANTES de qualquer som da própria transição (sfxEmerge/sfxSuck),
+    // pra esse som nascer/morrer já dentro da rampa. ----
+    function fadeIn(durationSeconds) {
+      var ctx = ensureAudio();
+      if (!ctx || !masterGain) return;
+      var now = ctx.currentTime;
+      var dur = typeof durationSeconds === "number" ? durationSeconds : 0.4;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(0, now);
+      masterGain.gain.linearRampToValueAtTime(volume, now + dur);
+    }
+    function fadeOut(durationSeconds) {
+      // Sem ensureAudio() aqui: se o áudio nunca chegou a iniciar (mudo,
+      // ou nenhum som tocou ainda), não há nada pra desvanecer.
+      if (!audioCtx || !masterGain) return;
+      var now = audioCtx.currentTime;
+      var dur = typeof durationSeconds === "number" ? durationSeconds : 0.35;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+      masterGain.gain.linearRampToValueAtTime(0, now + dur);
     }
     function tone(freq, dur, type, vol, when) {
       var ctx = ensureAudio();
@@ -1070,10 +1130,10 @@
       osc.type = type || "square";
       osc.frequency.setValueAtTime(freq, t0);
       gain.gain.setValueAtTime(0, t0);
-      gain.gain.linearRampToValueAtTime((vol || 0.15) * volume, t0 + 0.012);
+      gain.gain.linearRampToValueAtTime(vol || 0.15, t0 + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(masterGain);
       osc.start(t0);
       osc.stop(t0 + dur + 0.02);
     }
@@ -1086,10 +1146,10 @@
       osc.type = wave || "square";
       osc.frequency.setValueAtTime(from, t0);
       osc.frequency.exponentialRampToValueAtTime(to, t0 + dur);
-      gain.gain.setValueAtTime((vol || 0.16) * volume, t0);
+      gain.gain.setValueAtTime(vol || 0.16, t0);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.02);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(masterGain);
       osc.start(t0);
       osc.stop(t0 + dur + 0.04);
     }
@@ -1132,13 +1192,39 @@
       if (!s) return;
       tone(s.min + Math.random() * (s.max - s.min), s.dur, SOUND.wave, 0.045, 0);
     }
+    // ---- #item4-áudio: "batida de coração" de brincadeira (dois tons
+    // graves próximos, "dum-dum") — reação de cansaço/emoção bem-humorada
+    // depois de uma rajada de muitos pokes seguidos (ver mood.js). Usa o
+    // próprio tone(), sem nenhum sistema de síntese à parte. ----
+    function sfxHeartbeat() {
+      tone(85, 0.09, "sine", 0.22, 0);
+      tone(75, 0.11, "sine", 0.19, 0.16);
+    }
+    // ---- #item3-áudio: quando "longSession" está ligado (ver
+    // setLongSession), cada nota da trilha ganha um leve desvio de tempo
+    // (±25ms, offbeat sutil) e, de vez em quando, uma nota extra curtinha
+    // logo depois — sutil o bastante pra não incomodar, mas dá aquele ar
+    // de "craqueado"/relaxado de tanto tempo acordado. Sem efeito nenhum
+    // enquanto longSession for false (comportamento de trilha de sempre). ----
+    function jitteredAt(at) {
+      if (!longSession) return at;
+      return Math.max(0, at + (Math.random() - 0.5) * 0.05);
+    }
+    function maybeExtraNote(freq, at, dur, wave) {
+      if (!longSession) return;
+      if (Math.random() >= 0.12) return;
+      tone(freq * 1.5, Math.max(0.05, dur * 0.4), wave, 0.025, at + dur * 0.55);
+    }
     // ---- toca uma voz (lead ou baixo) da partitura da espécie, cada
     // nota na sua própria "at" (não numa grade uniforme) ----
     function playMusicVoice(list) {
       if (!list) return;
       for (var i = 0; i < list.length; i++) {
         var n = list[i];
-        tone(n.freq, n.dur, n.wave || SOUND.musicWave, 0.05, n.at);
+        var wave = n.wave || SOUND.musicWave;
+        var at = jitteredAt(n.at);
+        tone(n.freq, n.dur, wave, 0.05, at);
+        maybeExtraNote(n.freq, at, n.dur, wave);
       }
     }
     function scheduleMusic() {
@@ -1150,7 +1236,9 @@
       // com versões anteriores, antes de existir lead+baixo por aqui.
       if (musicNotes) {
         for (var i = 0; i < musicNotes.length; i++) {
-          tone(musicNotes[i], MUSIC_NOTE_DUR * 0.85, SOUND.musicWave, 0.05, i * MUSIC_NOTE_DUR);
+          var at = jitteredAt(i * MUSIC_NOTE_DUR);
+          tone(musicNotes[i], MUSIC_NOTE_DUR * 0.85, SOUND.musicWave, 0.05, at);
+          maybeExtraNote(musicNotes[i], at, MUSIC_NOTE_DUR * 0.85, SOUND.musicWave);
         }
         musicTimer = setTimeout(scheduleMusic, musicNotes.length * MUSIC_NOTE_DUR * 1000);
         return;
@@ -1182,8 +1270,13 @@
       sfxSuck: sfxSuck,
       sfxBubble: sfxBubble,
       sfxStep: sfxStep,
+      sfxHeartbeat: sfxHeartbeat,
       startMusic: startMusic,
       stopMusic: stopMusic,
+      setVolume: setVolume,
+      fadeIn: fadeIn,
+      fadeOut: fadeOut,
+      setLongSession: setLongSession,
     };
   }
 
@@ -1264,9 +1357,20 @@
   // balão de fala — só precisa do próprio elemento do mascote. ----
   function createMoodController(deps) {
     var mascot = deps.mascot;
+    var audio = deps.audio;
 
     var pokeTimestamps = [];
     var annoyedTimer = null;
+    // ---- #item4-áudio: "batida de coração" de brincadeira depois de uma
+    // rajada de muitos pokes/cliques bem rápidos seguidos — reaproveita a
+    // própria janela de timestamps de "saco cheio" acima (já filtrada pra
+    // <8s), só olhando uma fatia mais curta (5s) e um limiar mais alto.
+    // "heartbeatFired" garante um disparo só por rajada: ele só pode
+    // disparar de novo depois que a contagem recente cair abaixo do
+    // limiar de novo (a rajada "esfriou"). ----
+    var heartbeatFired = false;
+    var HEARTBEAT_WINDOW_MS = 5000;
+    var HEARTBEAT_POKE_THRESHOLD = 8;
 
     function setMouth(mood) {
       mascot.classList.remove("pm-mood-happy", "pm-mood-sad", "pm-mood-surprised");
@@ -1280,6 +1384,17 @@
       pokeTimestamps = pokeTimestamps.filter(function (ts) {
         return now - ts < 8000;
       });
+      var recentCount = pokeTimestamps.filter(function (ts) {
+        return now - ts < HEARTBEAT_WINDOW_MS;
+      }).length;
+      if (recentCount >= HEARTBEAT_POKE_THRESHOLD) {
+        if (!heartbeatFired && audio && typeof audio.sfxHeartbeat === "function") {
+          audio.sfxHeartbeat();
+        }
+        heartbeatFired = true;
+      } else {
+        heartbeatFired = false;
+      }
       if (pokeTimestamps.length >= 3) {
         mascot.classList.add("pm-annoyed");
         setMouth("sad");
@@ -3006,6 +3121,12 @@
           isMuted: function () {
             return true;
           },
+          setVolume: function () {
+            return 0;
+          },
+          getVolume: function () {
+            return 0;
+          },
           say: function () {},
           react: function () {},
           getMood: function () {
@@ -3214,6 +3335,13 @@
       var greetCheckTimer = null;
       var greetCooldownUntil = 0;
       var danceTimer = null;
+      // ---- #item3-áudio: depois de ~4min acordado/visível sem parar, a
+      // trilha ganha uma leve variação rítmica ("craqueado"/relaxado de
+      // tanto tempo acordado) — ver AWAKE_VARIATION_MS logo abaixo, e
+      // audio.setLongSession() em audio.js. Reiniciado a cada emerge(),
+      // zerado em finishReturn()/destroy() (mesmo padrão de limpeza dos
+      // outros timers deste arquivo). ----
+      var awakeVariationTimer = null;
 
       // ---- estado das novas reações de comportamento (lista de 50 ideias) ----
       var standingEl = null; // elemento em que ele está pisando agora, se algum
@@ -3380,6 +3508,13 @@
       var musicEnabled = opts.music !== false;
       var volume = typeof opts.volume === "number" ? clamp(opts.volume, 0, 1) : 1;
 
+      // ---- #item3-áudio: quanto tempo (em ms) emergido/visível sem
+      // parar até a trilha de fundo ganhar a variação rítmica sutil de
+      // "craqueado de tanto tempo acordado" (ver awakeVariationTimer,
+      // audio.setLongSession()). Escondê-lo e emergir de novo reinicia a
+      // contagem. ----
+      var AWAKE_VARIATION_MS = 4 * 60 * 1000;
+
       // ---- áudio: tudo sintetizado na hora (osciladores 8-bit), sem
       // nenhum arquivo de música/som de terceiros. Motor isolado em
       // audio.js; "isMuted" é injetado como função pra não duplicar o
@@ -3454,7 +3589,7 @@
 
       // ---- #11/#2: expressões (boca) e "saco cheio" de cutucada:
       // isolado em mood.js ----
-      var mood = createMoodController({ mascot: mascot });
+      var mood = createMoodController({ mascot: mascot, audio: audio });
       var setMouth = mood.setMouth;
       var registerPoke = mood.registerPoke;
 
@@ -3525,8 +3660,19 @@
         mascot.style.marginLeft = "0";
         applyPos();
         spawnParticles(r.left + r.width / 2, r.top - 4);
+        // ---- #item2-áudio: fade in ANTES de qualquer som tocar — o
+        // chime de emerge() e a trilha nascem já "dentro" da rampa, em
+        // vez de ligar no volume cheio pra só depois suavizar. ----
+        audio.fadeIn();
         audio.sfxEmerge();
         audio.startMusic();
+        // ---- #item3-áudio: reinicia a contagem de "tempo acordado" a
+        // cada emerge() — ver AWAKE_VARIATION_MS acima e setLongSession
+        // em audio.js. ----
+        clearTimeout(awakeVariationTimer);
+        awakeVariationTimer = setTimeout(function () {
+          audio.setLongSession(true);
+        }, AWAKE_VARIATION_MS);
         stats.emerges++;
         setMouth("happy");
         var hourNow = new Date().getHours();
@@ -5067,6 +5213,11 @@
         returnStart = performance.now();
         var dist = Math.hypot(target.x - returnFrom.x, target.y - returnFrom.y);
         returnDuration = clamp(dist / 260, 0.45, 1.1) * 1000;
+        // ---- #item2-áudio: fade out antes do som de "sugado" — ele (e
+        // a trilha que ainda estiver tocando) somem suavemente junto com
+        // a animação, em vez de cortar o som na marra quando a trilha
+        // para de vez em finishReturn(). ----
+        audio.fadeOut();
         audio.sfxSuck(returnDuration / 1000);
         state = STATE.RETURNING;
         setClasses("pm-out pm-returning");
@@ -5099,6 +5250,11 @@
         clearTimeout(edgePeekTimer);
         mirrorActive = false;
         audio.stopMusic();
+        // ---- #item3-áudio: escondido = "dormindo" de novo, zera a
+        // contagem de tempo acordado e desliga a variação rítmica até o
+        // próximo emerge() reiniciar o timer. ----
+        clearTimeout(awakeVariationTimer);
+        audio.setLongSession(false);
         stopIdleLook();
         resting = false;
         state = STATE.HIDDEN;
@@ -5403,6 +5559,19 @@
         isMuted: function () {
           return muted;
         },
+        // #item1-áudio: ajusta o volume (0-1) em tempo real — tanto da
+        // trilha de fundo que já estiver tocando quanto de qualquer som
+        // futuro — sem precisar recriar a instância. Valores inválidos
+        // são ignorados; valores fora de [0,1] são limitados (clamp).
+        setVolume: function (v) {
+          if (typeof v !== "number" || isNaN(v)) return volume;
+          volume = clamp(v, 0, 1);
+          audio.setVolume(volume);
+          return volume;
+        },
+        getVolume: function () {
+          return volume;
+        },
         // #21: fala algo específico, sob demanda.
         say: function (text, ms) {
           if (typeof text !== "string" || !text) return;
@@ -5500,6 +5669,7 @@
           bubble.destroy();
           clearTimeout(homesickTimer);
           clearTimeout(edgePeekTimer);
+          clearTimeout(awakeVariationTimer);
           mood.destroy();
           audio.stopMusic();
           ambientFx.destroy();
