@@ -739,6 +739,10 @@
     '<rect class="pm-mouth" x="150" y="135" width="100" height="10"/>' +
     '<rect class="pm-robot-outline" x="100" y="225" width="200" height="25"/>' +
     '<rect class="pm-robot-outline" x="100" y="250" width="200" height="100"/>' +
+    // #robot-led-parado: luzinha de "status" no peito, invisível (opacity
+    // 0 — ver CSS) até ficar parado por muito tempo (ver scheduleRobotLed
+    // em ambient-fx.js), quando passa a piscar bem devagar.
+    '<rect class="pm-robot-led" x="180" y="280" width="40" height="25"/>' +
     "</g>" +
     '<g class="pm-arm-left">' +
     '<rect class="pm-px" x="75" y="250" width="25" height="100"/>' +
@@ -1446,6 +1450,10 @@
     var getSize = deps.getSize;
     var getSpeed = deps.getSpeed;
     var getEdgeY = deps.getEdgeY;
+    // #circle-marca-de-pneu: função opcional (ver effects.js) — os
+    // testes puros deste módulo (test/species-movement.test.js) não a
+    // injetam, por isso todo uso abaixo é condicional (if (spawnTireMark)).
+    var spawnTireMark = deps.spawnTireMark;
 
     function randomFrom(arr) {
       return arr[Math.floor(Math.random() * arr.length)];
@@ -1651,6 +1659,30 @@
     function isSquareTumbleFlip() {
       return species === "square" && squareStyle === "tumble" && squareTumblePhase === "flip";
     }
+    // #square-squash-pouso: reação de impacto própria do square ao pousar
+    // de um pulo em arco ALTO (lacuna grande demais pra rolar — ver
+    // SQUARE_SQUASH_DIST_RATIO em mascot.js, que decide o que conta como
+    // "alto" a partir da distância do próprio pulo). Só a classe
+    // (pm-squashing); a animação de squash-and-stretch (achata e volta à
+    // forma normal) mora no CSS, aplicada em .pm-torso — mesmo elemento
+    // que o estilo "slide" da locomoção normal já usa pra squash/stretch,
+    // então os dois nunca competem ao mesmo tempo (o squash de impacto só
+    // acontece bem no instante do pouso, antes de qualquer novo trecho de
+    // caminhada decidir um squareStyle).
+    var squareSquashTimer = null;
+    function squareSquashImpact() {
+      if (species !== "square") return;
+      clearTimeout(squareSquashTimer);
+      mascot.classList.remove("pm-squashing");
+      // Força reflow pra garantir que reiniciar a classe reinicie a
+      // animação CSS mesmo se, por algum motivo, dois impactos
+      // acontecessem bem próximos um do outro.
+      void mascot.offsetWidth;
+      mascot.classList.add("pm-squashing");
+      squareSquashTimer = setTimeout(function () {
+        mascot.classList.remove("pm-squashing");
+      }, 340);
+    }
 
     // ---- "circle": gira continuamente proporcional à distância andada,
     // feito rodinha de verdade (ângulo = distância / raio). Só o disco
@@ -1679,11 +1711,25 @@
         if (circleSpinEl) circleSpinEl.style.transition = "";
       }, 230);
     }
+    // #circle-marca-de-pneu: a cada CIRCLE_TIRE_MARK_DIST px rolados de
+    // verdade (não em linha reta de qualquer espécie — só enquanto
+    // circleAdvance roda), deixa uma marquinha sutil na borda em que está
+    // pisando (edge.y/pos.y, igual o resto da física do circle), que some
+    // sozinha via CSS (ver spawnTireMark em effects.js).
+    var circleDistSinceMark = 0;
+    var CIRCLE_TIRE_MARK_DIST = 90; // px — ~2 voltas da rodinha no tamanho padrão (44px)
     function circleAdvance(dx, dist, dt) {
       var move = (dx > 0 ? 1 : -1) * getSpeed() * dt;
       pos.x += move;
       pos.y = getEdgeY();
       spinByDelta(move);
+      if (spawnTireMark) {
+        circleDistSinceMark += Math.abs(move);
+        if (circleDistSinceMark >= CIRCLE_TIRE_MARK_DIST) {
+          circleDistSinceMark = 0;
+          spawnTireMark(pos.x + getSize() / 2, pos.y + getSize());
+        }
+      }
     }
 
     // ---- "ghost": desliza mais devagar (efeito flutuante) e soma um
@@ -1740,6 +1786,7 @@
       squareClearVisual: squareClearVisual,
       squareSettleUpright: squareSettleUpright,
       isSquareTumbleFlip: isSquareTumbleFlip,
+      squareSquashImpact: squareSquashImpact,
       circleSettleFlat: circleSettleFlat,
       spinByDelta: spinByDelta,
       robotBeginSegment: robotBeginSegment,
@@ -1791,6 +1838,10 @@
     var strongPokePhrase = deps.strongPokePhrase;
     var getLastCelebrationAt = deps.getLastCelebrationAt;
     var t = deps.t;
+    // ---- #linha-de-mira: opção dragGuide (padrão false) — ver
+    // createDragGuide/updateDragGuide/removeDragGuide mais abaixo.
+    var dragGuide = !!deps.dragGuide;
+    var color = deps.color;
     // ---- #conquistas: "poked50" conta cutucadas (ver stats.pokes++
     // logo abaixo) ----
     var checkAchievements = deps.checkAchievements;
@@ -1805,6 +1856,45 @@
     var pettingNow = false;
     var pressTimer = null;
     var lastClickAt = 0;
+
+    // ---- #linha-de-mira: options.dragGuide (booleana, padrão false) —
+    // enquanto state===DRAGGING, uma linha pontilhada simples (<svg><line>
+    // com stroke-dasharray) do ponto onde o arrasto começou até a posição
+    // atual do cursor. Desligada por padrão: só existe pra quem ligar
+    // explicitamente. Usa coordenadas de viewport (position:fixed), não
+    // de página — é só um guia visual, não precisa acompanhar o scroll
+    // com precisão de pixel. ----
+    var dragGuideEl = null;
+    var dragGuideLine = null;
+    function createDragGuide(x, y) {
+      if (!dragGuide) return;
+      removeDragGuide();
+      dragGuideEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      dragGuideEl.setAttribute("class", "pm-drag-guide");
+      dragGuideEl.style.cssText =
+        "position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:999996;overflow:visible;";
+      dragGuideLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      dragGuideLine.setAttribute("x1", x);
+      dragGuideLine.setAttribute("y1", y);
+      dragGuideLine.setAttribute("x2", x);
+      dragGuideLine.setAttribute("y2", y);
+      dragGuideLine.setAttribute("stroke", color || "#333");
+      dragGuideLine.setAttribute("stroke-width", "2");
+      dragGuideLine.setAttribute("stroke-dasharray", "6 6");
+      dragGuideLine.setAttribute("opacity", "0.65");
+      dragGuideEl.appendChild(dragGuideLine);
+      document.body.appendChild(dragGuideEl);
+    }
+    function updateDragGuide(x, y) {
+      if (!dragGuideLine) return;
+      dragGuideLine.setAttribute("x2", x);
+      dragGuideLine.setAttribute("y2", y);
+    }
+    function removeDragGuide() {
+      if (dragGuideEl) dragGuideEl.remove();
+      dragGuideEl = null;
+      dragGuideLine = null;
+    }
 
     // ---- #física-de-arremesso: só as últimas amostras (dentro de uma
     // janela bem curta) contam pra velocidade de soltura — um dedo/mouse
@@ -1908,6 +1998,7 @@
       setState(STATE.DRAGGING);
       setClasses("pm-out pm-dragging");
       audio.sfxGrab();
+      createDragGuide(e.clientX, e.clientY);
       document.addEventListener("mousemove", onDragMove);
       document.addEventListener("mouseup", onDragEnd);
       // ---- #43: segurar sem mover (em vez de clicar rápido) é carinho,
@@ -1934,6 +2025,7 @@
       }
       faceTowards(e.movementX || 0);
       recordMoveSample(e.clientX, e.clientY);
+      updateDragGuide(e.clientX, e.clientY);
       pos.x = e.clientX + window.scrollX - dragOffset.x;
       pos.y = e.clientY + window.scrollY - dragOffset.y;
       applyPos();
@@ -1942,6 +2034,7 @@
       document.removeEventListener("mousemove", onDragMove);
       document.removeEventListener("mouseup", onDragEnd);
       clearTimeout(pressTimer);
+      removeDragGuide();
       bubble.hide();
       if (!moved) {
         setState(STATE.WALKING);
@@ -2024,6 +2117,7 @@
         setState(STATE.DRAGGING);
         setClasses("pm-out pm-dragging");
         audio.sfxGrab();
+        createDragGuide(touch.clientX, touch.clientY);
         document.addEventListener("touchmove", onTouchMove, { passive: false });
         document.addEventListener("touchend", onTouchEnd);
         clearTimeout(pressTimer);
@@ -2051,6 +2145,7 @@
 
     function destroy() {
       clearTimeout(pressTimer);
+      removeDragGuide();
     }
 
     return {
@@ -2669,6 +2764,10 @@
     // (já usado na dança do Konami Code e no react("happy")) em vez de
     // duplicar o sistema de partículas.
     var spawnConfetti = deps.spawnConfetti;
+    // #baby-dino-espirro: reaproveita spawnParticles (effects.js) pra uma
+    // partícula pequena na hora do espirro — ver scheduleDinoSneeze mais
+    // abaixo.
+    var spawnParticles = deps.spawnParticles;
     // ---- #acessibilidade: opção cirúrgica (distinta de
     // prefers-reduced-motion, que já desliga o recurso inteiro) — só
     // suprime o "glitch" abaixo (troca rápida de opacidade/filtro), o
@@ -2684,6 +2783,16 @@
     var periodCheckTimer = null;
     var leafTimer = null;
     var carnivalConfettiTimer = null;
+    // #robot-led-parado: diferente do glitch (rápido, estroboscópico),
+    // essa luzinha é um fade lento — acende só depois de MUITO tempo sem
+    // andar de verdade.
+    var robotLedTimer = null;
+    var robotLedObserver = null;
+    var robotLedWasWalking = true;
+    // #baby-dino-espirro: espirro raro, bem espaçado.
+    var dinoSneezeTimer = null;
+    // #magnetic-poeira: poeira ambiente sutil, puxada pro corpo enquanto anda.
+    var magneticDustTimer = null;
 
     // ---- braços: acenam de vez em quando, não o tempo todo ----
     function scheduleArmWave() {
@@ -2760,6 +2869,118 @@
         }
         scheduleDinoRoar();
       }, 7000 + Math.random() * 10000);
+    }
+
+    // ---- robot: luzinha ("LED") que começa a piscar BEM devagar (fade
+    // de 2.6s por ciclo, nunca um pisca-pisca rápido — isso é o que o
+    // distingue do glitch acima) depois de ficar muito tempo parado de
+    // verdade (sem ".pm-walking" — cobre tanto a soneca por inatividade
+    // quanto qualquer outra pausa longa), e some assim que volta a andar.
+    // Em vez de um polling periódico (que pode "furar" rajadas curtas de
+    // caminhada entre pausas de patrulha, contando tempo parado que nunca
+    // foi contínuo de verdade), observa só a TRANSIÇÃO real da classe
+    // ".pm-walking" via MutationObserver — o timer de ROBOT_LED_IDLE_
+    // THRESHOLD_MS só nasce quando ela some, e é cancelado no instante
+    // em que reaparece, então sempre mede um intervalo parado contínuo
+    // de verdade, não uma amostragem. ----
+    var ROBOT_LED_IDLE_THRESHOLD_MS = 25000; // ~25s parado até começar a piscar
+    function armRobotLedTimer() {
+      clearTimeout(robotLedTimer);
+      robotLedTimer = setTimeout(function () {
+        if (getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING) mascot.classList.add("pm-led-blinking");
+      }, ROBOT_LED_IDLE_THRESHOLD_MS);
+    }
+    function onRobotWalkClassChange() {
+      var walking = mascot.classList.contains("pm-walking");
+      if (walking === robotLedWasWalking) return;
+      robotLedWasWalking = walking;
+      if (walking) {
+        clearTimeout(robotLedTimer);
+        mascot.classList.remove("pm-led-blinking");
+      } else {
+        armRobotLedTimer();
+      }
+    }
+    function scheduleRobotLed() {
+      stopRobotLed();
+      robotLedWasWalking = mascot.classList.contains("pm-walking");
+      if (!robotLedWasWalking) armRobotLedTimer();
+      if (window.MutationObserver) {
+        robotLedObserver = new MutationObserver(onRobotWalkClassChange);
+        robotLedObserver.observe(mascot, { attributes: true, attributeFilter: ["class"] });
+      }
+    }
+    function stopRobotLed() {
+      clearTimeout(robotLedTimer);
+      if (robotLedObserver) robotLedObserver.disconnect();
+      robotLedObserver = null;
+      robotLedWasWalking = true;
+      mascot.classList.remove("pm-led-blinking");
+    }
+
+    // ---- baby-dino: espirro raro, puramente charme — a cabeça recua de
+    // leve e "explode" pra frente rápido (ver .pm-sneezing no CSS), com
+    // um som curtinho (tone()) e uma partícula pequena. Bem mais raro que
+    // o chilro (minutos, não segundos). ----
+    var DINO_SNEEZE_MIN_MS = 2 * 60 * 1000;
+    var DINO_SNEEZE_MAX_MS = 4 * 60 * 1000;
+    function sfxSneeze() {
+      audio.tone(190, 0.04, "triangle", 0.07, 0);
+      audio.tone(540, 0.06, "triangle", 0.1, 0.05);
+    }
+    function scheduleDinoSneeze() {
+      clearTimeout(dinoSneezeTimer);
+      dinoSneezeTimer = setTimeout(function () {
+        if (getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting()) {
+          mascot.classList.add("pm-sneezing");
+          sfxSneeze();
+          if (spawnParticles) {
+            var size = getSize();
+            spawnParticles(pos.x + size * 0.75, pos.y + size * 0.3);
+          }
+          setTimeout(function () {
+            mascot.classList.remove("pm-sneezing");
+          }, 420);
+        }
+        scheduleDinoSneeze();
+      }, DINO_SNEEZE_MIN_MS + Math.random() * (DINO_SNEEZE_MAX_MS - DINO_SNEEZE_MIN_MS));
+    }
+
+    // ---- magnetic: poeira ambiente sutil, puxada em direção ao corpo
+    // enquanto anda (nenhum data-pm-magnetic existe nesta branch — ver
+    // README/mascot.js — então é só poeira do ar mesmo, não algo
+    // "metálico" específico da página). Cada partícula nasce um pouco
+    // afastada do corpo e converge pra ele, sumindo ao "ser absorvida"
+    // (ver pm-magnet-dust-pull no CSS). ----
+    function spawnMagneticDust() {
+      if (getState() !== STATE.WALKING || isResting()) return;
+      var size = getSize();
+      var dust = document.createElement("div");
+      dust.className = "pm-magnet-dust";
+      var angle = Math.random() * Math.PI * 2;
+      var startDist = size * 1.3 + Math.random() * size * 0.7;
+      var cx = pos.x + size / 2;
+      var cy = pos.y + size / 2;
+      var startX = cx + Math.cos(angle) * startDist;
+      var startY = cy + Math.sin(angle) * startDist;
+      dust.style.left = startX + "px";
+      dust.style.top = startY + "px";
+      dust.style.setProperty("--pm-dx", cx - startX + "px");
+      dust.style.setProperty("--pm-dy", cy - startY + "px");
+      document.body.appendChild(dust);
+      dust.addEventListener("animationend", function () {
+        dust.remove();
+      });
+    }
+    function scheduleMagneticDust() {
+      clearTimeout(magneticDustTimer);
+      magneticDustTimer = setTimeout(function () {
+        spawnMagneticDust();
+        scheduleMagneticDust();
+      }, 900 + Math.random() * 1300);
+    }
+    function stopMagneticDust() {
+      clearTimeout(magneticDustTimer);
     }
 
     // ---- #40: se a sessão atravessar de manhã pra tarde (etc.), um
@@ -2854,6 +3075,10 @@
       clearTimeout(leafTimer);
       clearTimeout(periodCheckTimer);
       clearTimeout(carnivalConfettiTimer);
+      clearTimeout(robotLedTimer);
+      if (robotLedObserver) robotLedObserver.disconnect();
+      clearTimeout(dinoSneezeTimer);
+      clearTimeout(magneticDustTimer);
     }
 
     return {
@@ -2865,6 +3090,11 @@
       schedulePeriodCheck: schedulePeriodCheck,
       scheduleLeaf: scheduleLeaf,
       scheduleCarnivalConfetti: scheduleCarnivalConfetti,
+      scheduleRobotLed: scheduleRobotLed,
+      stopRobotLed: stopRobotLed,
+      scheduleDinoSneeze: scheduleDinoSneeze,
+      scheduleMagneticDust: scheduleMagneticDust,
+      stopMagneticDust: stopMagneticDust,
       stopArmWave: stopArmWave,
       stopMirror: stopMirror,
       stopPeriodCheck: stopPeriodCheck,
@@ -2942,6 +3172,25 @@
       }
     }
 
+    // ---- #circle-marca-de-pneu: traço sutil e semi-transparente deixado
+    // periodicamente na "borda" (chão) enquanto o circle rola de verdade
+    // (ver circleAdvance em species-movement.js) — some sozinho via
+    // transição de opacidade do CSS, mesmo padrão de criação/limpeza de
+    // elemento temporário de spawnParticles/spawnConfetti acima. ----
+    function spawnTireMark(x, y) {
+      var m = document.createElement("div");
+      m.className = "pm-tire-mark";
+      m.style.left = x + "px";
+      m.style.top = y + "px";
+      document.body.appendChild(m);
+      setTimeout(function () {
+        m.classList.add("pm-tire-mark-fade");
+      }, 1200);
+      setTimeout(function () {
+        m.remove();
+      }, 2600);
+    }
+
     function playStumble(sayPhrase) {
       mascot.classList.add("pm-stumble");
       audio.tone(160, 0.05, "square", 0.08, 0);
@@ -2977,6 +3226,7 @@
     return {
       spawnParticles: spawnParticles,
       spawnConfetti: spawnConfetti,
+      spawnTireMark: spawnTireMark,
       playStumble: playStumble,
       startle: startle,
       destroy: destroy,
@@ -3672,6 +3922,10 @@
       // e a justificativa da escolha (array de { selector, message },
       // em vez de um atributo data-pm-tour-step no HTML). ----
       var tourSteps = Array.isArray(opts.tour) ? opts.tour : [];
+      // ---- #linha-de-mira: options.dragGuide — booleana, padrão false
+      // (desligada), só desenha a linha pontilhada enquanto
+      // state===DRAGGING quem ligar explicitamente (ver input.js). ----
+      var dragGuide = !!opts.dragGuide;
 
       // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
       var anchors = triggers.map(function (el) {
@@ -3920,6 +4174,14 @@
       var jumpStart = 0;
       var jumpDuration = 450;
       var jumpArriveCallback = null;
+      // ---- #square-squash-pouso: distância (hypot de dx/dy, igual o
+      // resto do pulo) do último startJumpTo() — usada só pro square
+      // decidir, no instante do pouso, se foi uma queda "alta" o
+      // bastante (lacuna grande demais pra rolar, ver canRollAcross em
+      // species-movement.js) pra merecer o squash de impacto, em vez de
+      // um pouso normal/baixo. ----
+      var lastJumpDist = 0;
+      var SQUARE_SQUASH_DIST_RATIO = 3; // pulo com dist >= size*3 conta como "queda alta"
       var returnFrom = { x: 0, y: 0 };
       var returnStart = 0;
       var returnDuration = 850;
@@ -4280,10 +4542,22 @@
           ambientFx.schedulePeriodCheck();
           ambientFx.scheduleLeaf();
           if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
+          // #magnetic-poeira: enfeite de ambulação normal — como
+          // armWave/mirror/leaf acima, não roda pras instâncias "além do
+          // limite" (dormant), pra não acumular timers demais.
+          if (species === "magnetic") ambientFx.scheduleMagneticDust();
         }
         ambientFx.scheduleBlink();
-        if (species === "robot") ambientFx.scheduleGlitch();
-        if (species === "baby-dino") ambientFx.scheduleDinoRoar();
+        if (species === "robot") {
+          ambientFx.scheduleGlitch();
+          // #robot-led-parado: diferente do glitch — ver ambient-fx.js.
+          ambientFx.scheduleRobotLed();
+        }
+        if (species === "baby-dino") {
+          ambientFx.scheduleDinoRoar();
+          // #baby-dino-espirro: bem mais raro que o chilro — ver ambient-fx.js.
+          ambientFx.scheduleDinoSneeze();
+        }
       }
 
       // ---- escolher elementos e pontos nas bordas deles ----
@@ -4515,12 +4789,15 @@
         getEdgeY: function () {
           return edge.y;
         },
+        // #circle-marca-de-pneu: ver spawnTireMark em effects.js.
+        spawnTireMark: effects.spawnTireMark,
       });
       var advanceGroundMove = speciesMove.advance;
       var canRollAcross = speciesMove.canRollAcross;
       var squareBeginSegment = speciesMove.squareBeginSegment;
       var squareClearVisual = speciesMove.squareClearVisual;
       var squareSettleUpright = speciesMove.squareSettleUpright;
+      var squareSquashImpact = speciesMove.squareSquashImpact;
       var circleSettleFlat = speciesMove.circleSettleFlat;
       var spinByDelta = speciesMove.spinByDelta;
       var robotBeginSegment = speciesMove.robotBeginSegment;
@@ -4753,6 +5030,7 @@
         jumpArriveCallback = onArrive || null;
         jumpSmooth = !!smooth;
         var dist = Math.hypot(target.x - jumpFrom.x, target.y - jumpFrom.y);
+        lastJumpDist = dist;
         jumpDuration = clamp(dist / JUMP_SPEED, 0.28, 0.9) * 1000 * (jumpSmooth ? 1.6 : 1);
         jumpStart = performance.now();
         faceTowards(target.x - jumpFrom.x);
@@ -4784,6 +5062,14 @@
           }
           state = STATE.WALKING;
           setClasses("pm-out pm-walking");
+          // #square-squash-pouso: só pousos de verdade de um pulo em
+          // arco (nunca jumpSmooth, que é a correção suave de scroll) e
+          // só quando a queda que originou esse pulo foi "alta" (lacuna
+          // grande demais pra rolar) — um pouso baixo/normal (ex: trechos
+          // curtos ou troca de nível pequena) não aciona o squash.
+          if (species === "square" && !jumpSmooth && lastJumpDist >= size * SQUARE_SQUASH_DIST_RATIO) {
+            squareSquashImpact();
+          }
           if (species === "magnetic" && isNearOtherInstance(pos.x, pos.y, 90)) {
             startMagnetStick();
             return;
@@ -5687,6 +5973,8 @@
         getLastPeriodBucket: getLastPeriodBucket,
         setLastPeriodBucket: setLastPeriodBucket,
         spawnConfetti: spawnConfetti,
+        // #baby-dino-espirro: ver spawnParticles em effects.js.
+        spawnParticles: spawnParticles,
       });
 
       // ---- de vez em quando, ele vai até a ponta de onde está, se
@@ -5950,6 +6238,8 @@
         getLastCelebrationAt: getLastCelebrationAt,
         t: t,
         checkAchievements: checkAchievements,
+        dragGuide: dragGuide,
+        color: color,
       });
       var onDragMove = inputHandling.onDragMove;
       var onDragEnd = inputHandling.onDragEnd;
@@ -5997,6 +6287,7 @@
         ambientFx.stopPeriodCheck();
         ambientFx.stopLeaf();
         ambientFx.stopCarnivalConfetti();
+        ambientFx.stopMagneticDust();
       }
       function resumeAmbientTimersIfNeeded() {
         if (dormant || state !== STATE.WALKING) return;
@@ -6007,6 +6298,7 @@
         ambientFx.schedulePeriodCheck();
         ambientFx.scheduleLeaf();
         if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
+        if (species === "magnetic") ambientFx.scheduleMagneticDust();
       }
       function onVisibilityChange() {
         if (document.hidden) {

@@ -33,6 +33,10 @@ export function createAmbientFx(deps) {
   // (já usado na dança do Konami Code e no react("happy")) em vez de
   // duplicar o sistema de partículas.
   var spawnConfetti = deps.spawnConfetti;
+  // #baby-dino-espirro: reaproveita spawnParticles (effects.js) pra uma
+  // partícula pequena na hora do espirro — ver scheduleDinoSneeze mais
+  // abaixo.
+  var spawnParticles = deps.spawnParticles;
   // ---- #acessibilidade: opção cirúrgica (distinta de
   // prefers-reduced-motion, que já desliga o recurso inteiro) — só
   // suprime o "glitch" abaixo (troca rápida de opacidade/filtro), o
@@ -48,6 +52,16 @@ export function createAmbientFx(deps) {
   var periodCheckTimer = null;
   var leafTimer = null;
   var carnivalConfettiTimer = null;
+  // #robot-led-parado: diferente do glitch (rápido, estroboscópico),
+  // essa luzinha é um fade lento — acende só depois de MUITO tempo sem
+  // andar de verdade.
+  var robotLedTimer = null;
+  var robotLedObserver = null;
+  var robotLedWasWalking = true;
+  // #baby-dino-espirro: espirro raro, bem espaçado.
+  var dinoSneezeTimer = null;
+  // #magnetic-poeira: poeira ambiente sutil, puxada pro corpo enquanto anda.
+  var magneticDustTimer = null;
 
   // ---- braços: acenam de vez em quando, não o tempo todo ----
   function scheduleArmWave() {
@@ -124,6 +138,118 @@ export function createAmbientFx(deps) {
       }
       scheduleDinoRoar();
     }, 7000 + Math.random() * 10000);
+  }
+
+  // ---- robot: luzinha ("LED") que começa a piscar BEM devagar (fade
+  // de 2.6s por ciclo, nunca um pisca-pisca rápido — isso é o que o
+  // distingue do glitch acima) depois de ficar muito tempo parado de
+  // verdade (sem ".pm-walking" — cobre tanto a soneca por inatividade
+  // quanto qualquer outra pausa longa), e some assim que volta a andar.
+  // Em vez de um polling periódico (que pode "furar" rajadas curtas de
+  // caminhada entre pausas de patrulha, contando tempo parado que nunca
+  // foi contínuo de verdade), observa só a TRANSIÇÃO real da classe
+  // ".pm-walking" via MutationObserver — o timer de ROBOT_LED_IDLE_
+  // THRESHOLD_MS só nasce quando ela some, e é cancelado no instante
+  // em que reaparece, então sempre mede um intervalo parado contínuo
+  // de verdade, não uma amostragem. ----
+  var ROBOT_LED_IDLE_THRESHOLD_MS = 25000; // ~25s parado até começar a piscar
+  function armRobotLedTimer() {
+    clearTimeout(robotLedTimer);
+    robotLedTimer = setTimeout(function () {
+      if (getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING) mascot.classList.add("pm-led-blinking");
+    }, ROBOT_LED_IDLE_THRESHOLD_MS);
+  }
+  function onRobotWalkClassChange() {
+    var walking = mascot.classList.contains("pm-walking");
+    if (walking === robotLedWasWalking) return;
+    robotLedWasWalking = walking;
+    if (walking) {
+      clearTimeout(robotLedTimer);
+      mascot.classList.remove("pm-led-blinking");
+    } else {
+      armRobotLedTimer();
+    }
+  }
+  function scheduleRobotLed() {
+    stopRobotLed();
+    robotLedWasWalking = mascot.classList.contains("pm-walking");
+    if (!robotLedWasWalking) armRobotLedTimer();
+    if (window.MutationObserver) {
+      robotLedObserver = new MutationObserver(onRobotWalkClassChange);
+      robotLedObserver.observe(mascot, { attributes: true, attributeFilter: ["class"] });
+    }
+  }
+  function stopRobotLed() {
+    clearTimeout(robotLedTimer);
+    if (robotLedObserver) robotLedObserver.disconnect();
+    robotLedObserver = null;
+    robotLedWasWalking = true;
+    mascot.classList.remove("pm-led-blinking");
+  }
+
+  // ---- baby-dino: espirro raro, puramente charme — a cabeça recua de
+  // leve e "explode" pra frente rápido (ver .pm-sneezing no CSS), com
+  // um som curtinho (tone()) e uma partícula pequena. Bem mais raro que
+  // o chilro (minutos, não segundos). ----
+  var DINO_SNEEZE_MIN_MS = 2 * 60 * 1000;
+  var DINO_SNEEZE_MAX_MS = 4 * 60 * 1000;
+  function sfxSneeze() {
+    audio.tone(190, 0.04, "triangle", 0.07, 0);
+    audio.tone(540, 0.06, "triangle", 0.1, 0.05);
+  }
+  function scheduleDinoSneeze() {
+    clearTimeout(dinoSneezeTimer);
+    dinoSneezeTimer = setTimeout(function () {
+      if (getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting()) {
+        mascot.classList.add("pm-sneezing");
+        sfxSneeze();
+        if (spawnParticles) {
+          var size = getSize();
+          spawnParticles(pos.x + size * 0.75, pos.y + size * 0.3);
+        }
+        setTimeout(function () {
+          mascot.classList.remove("pm-sneezing");
+        }, 420);
+      }
+      scheduleDinoSneeze();
+    }, DINO_SNEEZE_MIN_MS + Math.random() * (DINO_SNEEZE_MAX_MS - DINO_SNEEZE_MIN_MS));
+  }
+
+  // ---- magnetic: poeira ambiente sutil, puxada em direção ao corpo
+  // enquanto anda (nenhum data-pm-magnetic existe nesta branch — ver
+  // README/mascot.js — então é só poeira do ar mesmo, não algo
+  // "metálico" específico da página). Cada partícula nasce um pouco
+  // afastada do corpo e converge pra ele, sumindo ao "ser absorvida"
+  // (ver pm-magnet-dust-pull no CSS). ----
+  function spawnMagneticDust() {
+    if (getState() !== STATE.WALKING || isResting()) return;
+    var size = getSize();
+    var dust = document.createElement("div");
+    dust.className = "pm-magnet-dust";
+    var angle = Math.random() * Math.PI * 2;
+    var startDist = size * 1.3 + Math.random() * size * 0.7;
+    var cx = pos.x + size / 2;
+    var cy = pos.y + size / 2;
+    var startX = cx + Math.cos(angle) * startDist;
+    var startY = cy + Math.sin(angle) * startDist;
+    dust.style.left = startX + "px";
+    dust.style.top = startY + "px";
+    dust.style.setProperty("--pm-dx", cx - startX + "px");
+    dust.style.setProperty("--pm-dy", cy - startY + "px");
+    document.body.appendChild(dust);
+    dust.addEventListener("animationend", function () {
+      dust.remove();
+    });
+  }
+  function scheduleMagneticDust() {
+    clearTimeout(magneticDustTimer);
+    magneticDustTimer = setTimeout(function () {
+      spawnMagneticDust();
+      scheduleMagneticDust();
+    }, 900 + Math.random() * 1300);
+  }
+  function stopMagneticDust() {
+    clearTimeout(magneticDustTimer);
   }
 
   // ---- #40: se a sessão atravessar de manhã pra tarde (etc.), um
@@ -218,6 +344,10 @@ export function createAmbientFx(deps) {
     clearTimeout(leafTimer);
     clearTimeout(periodCheckTimer);
     clearTimeout(carnivalConfettiTimer);
+    clearTimeout(robotLedTimer);
+    if (robotLedObserver) robotLedObserver.disconnect();
+    clearTimeout(dinoSneezeTimer);
+    clearTimeout(magneticDustTimer);
   }
 
   return {
@@ -229,6 +359,11 @@ export function createAmbientFx(deps) {
     schedulePeriodCheck: schedulePeriodCheck,
     scheduleLeaf: scheduleLeaf,
     scheduleCarnivalConfetti: scheduleCarnivalConfetti,
+    scheduleRobotLed: scheduleRobotLed,
+    stopRobotLed: stopRobotLed,
+    scheduleDinoSneeze: scheduleDinoSneeze,
+    scheduleMagneticDust: scheduleMagneticDust,
+    stopMagneticDust: stopMagneticDust,
     stopArmWave: stopArmWave,
     stopMirror: stopMirror,
     stopPeriodCheck: stopPeriodCheck,

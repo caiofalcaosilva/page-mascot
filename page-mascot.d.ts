@@ -70,6 +70,8 @@ export interface PageMascotOptions {
   reducedFlash?: boolean;
   /** Paradas do "tour guiado" (ver startTour() na instância). Cada item é um seletor CSS + a mensagem dita naquela parada; seletores que não existem na página são pulados. Padrão: []. */
   tour?: PageMascotTourStep[];
+  /** Desenha uma linha pontilhada do ponto onde o arrasto começou até a posição atual do cursor, enquanto ele está sendo arrastado. Some ao soltar. Padrão: false (desligada). */
+  dragGuide?: boolean;
 }
 
 export interface PageMascotTourStep {

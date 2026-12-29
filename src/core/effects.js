@@ -65,6 +65,25 @@ export function createEffects(deps) {
     }
   }
 
+  // ---- #circle-marca-de-pneu: traço sutil e semi-transparente deixado
+  // periodicamente na "borda" (chão) enquanto o circle rola de verdade
+  // (ver circleAdvance em species-movement.js) — some sozinho via
+  // transição de opacidade do CSS, mesmo padrão de criação/limpeza de
+  // elemento temporário de spawnParticles/spawnConfetti acima. ----
+  function spawnTireMark(x, y) {
+    var m = document.createElement("div");
+    m.className = "pm-tire-mark";
+    m.style.left = x + "px";
+    m.style.top = y + "px";
+    document.body.appendChild(m);
+    setTimeout(function () {
+      m.classList.add("pm-tire-mark-fade");
+    }, 1200);
+    setTimeout(function () {
+      m.remove();
+    }, 2600);
+  }
+
   function playStumble(sayPhrase) {
     mascot.classList.add("pm-stumble");
     audio.tone(160, 0.05, "square", 0.08, 0);
@@ -100,6 +119,7 @@ export function createEffects(deps) {
   return {
     spawnParticles: spawnParticles,
     spawnConfetti: spawnConfetti,
+    spawnTireMark: spawnTireMark,
     playStumble: playStumble,
     startle: startle,
     destroy: destroy,

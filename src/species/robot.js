@@ -35,6 +35,10 @@ var ROBOT_SVG =
   '<rect class="pm-mouth" x="150" y="135" width="100" height="10"/>' +
   '<rect class="pm-robot-outline" x="100" y="225" width="200" height="25"/>' +
   '<rect class="pm-robot-outline" x="100" y="250" width="200" height="100"/>' +
+  // #robot-led-parado: luzinha de "status" no peito, invisível (opacity
+  // 0 — ver CSS) até ficar parado por muito tempo (ver scheduleRobotLed
+  // em ambient-fx.js), quando passa a piscar bem devagar.
+  '<rect class="pm-robot-led" x="180" y="280" width="40" height="25"/>' +
   "</g>" +
   '<g class="pm-arm-left">' +
   '<rect class="pm-px" x="75" y="250" width="25" height="100"/>' +
