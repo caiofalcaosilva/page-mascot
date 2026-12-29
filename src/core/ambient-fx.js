@@ -63,6 +63,8 @@ export function createAmbientFx(deps) {
   // #magnetic-poeira: poeira ambiente sutil, puxada pro corpo enquanto anda.
   var magneticDustTimer = null;
   var slimeDripTimer = null;
+  var cactoFlowerTimer = null;
+  var cactoSpineTimer = null;
 
   // ---- braços: acenam de vez em quando, não o tempo todo ----
   function scheduleArmWave() {
@@ -283,6 +285,57 @@ export function createAmbientFx(deps) {
     clearTimeout(slimeDripTimer);
   }
 
+  // ---- cacto: duas rea­ções ambiente independentes, bem espaçadas no
+  // tempo — florzinha rara que desabrocha e murcha no topo do tronco
+  // (puro charme, nenhuma função), e um espinho ocasional que se solta
+  // e cai (igual a folha abaixo, mas sem a brincadeira de "pegar"). ----
+  var CACTO_FLOWER_MIN_MS = 2 * 60 * 1000;
+  var CACTO_FLOWER_MAX_MS = 4 * 60 * 1000;
+  function spawnCactoFlower() {
+    if (getState() !== STATE.WALKING || isResting()) return;
+    var size = getSize();
+    var flower = document.createElement("div");
+    flower.className = "pm-cacto-flower";
+    flower.style.left = pos.x + size / 2 - 7 + "px";
+    flower.style.top = pos.y - 6 + "px";
+    document.body.appendChild(flower);
+    flower.addEventListener("animationend", function () {
+      flower.remove();
+    });
+  }
+  function scheduleCactoFlower() {
+    clearTimeout(cactoFlowerTimer);
+    cactoFlowerTimer = setTimeout(function () {
+      spawnCactoFlower();
+      scheduleCactoFlower();
+    }, CACTO_FLOWER_MIN_MS + Math.random() * (CACTO_FLOWER_MAX_MS - CACTO_FLOWER_MIN_MS));
+  }
+  function stopCactoFlower() {
+    clearTimeout(cactoFlowerTimer);
+  }
+  function spawnCactoSpine() {
+    if (getState() !== STATE.WALKING || isResting()) return;
+    var size = getSize();
+    var spine = document.createElement("div");
+    spine.className = "pm-cacto-spine";
+    spine.style.left = pos.x + size * 0.5 + (Math.random() * size * 0.5 - size * 0.25) + "px";
+    spine.style.top = pos.y + size * 0.25 + Math.random() * size * 0.4 + "px";
+    document.body.appendChild(spine);
+    spine.addEventListener("animationend", function () {
+      spine.remove();
+    });
+  }
+  function scheduleCactoSpine() {
+    clearTimeout(cactoSpineTimer);
+    cactoSpineTimer = setTimeout(function () {
+      spawnCactoSpine();
+      scheduleCactoSpine();
+    }, 20000 + Math.random() * 25000);
+  }
+  function stopCactoSpine() {
+    clearTimeout(cactoSpineTimer);
+  }
+
   // ---- #40: se a sessão atravessar de manhã pra tarde (etc.), um
   // comentário extra, além do que já diz ao sair ----
   function schedulePeriodCheck() {
@@ -380,6 +433,8 @@ export function createAmbientFx(deps) {
     clearTimeout(dinoSneezeTimer);
     clearTimeout(magneticDustTimer);
     clearTimeout(slimeDripTimer);
+    clearTimeout(cactoFlowerTimer);
+    clearTimeout(cactoSpineTimer);
   }
 
   return {
@@ -398,6 +453,10 @@ export function createAmbientFx(deps) {
     stopMagneticDust: stopMagneticDust,
     scheduleSlimeDrip: scheduleSlimeDrip,
     stopSlimeDrip: stopSlimeDrip,
+    scheduleCactoFlower: scheduleCactoFlower,
+    stopCactoFlower: stopCactoFlower,
+    scheduleCactoSpine: scheduleCactoSpine,
+    stopCactoSpine: stopCactoSpine,
     stopArmWave: stopArmWave,
     stopMirror: stopMirror,
     stopPeriodCheck: stopPeriodCheck,

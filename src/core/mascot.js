@@ -277,6 +277,7 @@ export function createMascot(triggers, opts) {
     var circleSpinEl = mascot.querySelector(".pm-circle-spin");
     var dinoTailEl = mascot.querySelector(".pm-tail");
     var slimeBodyEl = mascot.querySelector(".pm-slime-body");
+    var cactoBodyEl = mascot.querySelector(".pm-cacto-body");
 
     // ---- #12: fantasia sazonal, aniversário, tema escuro/coruja
     // noturna: isolados em appearance.js ----
@@ -835,6 +836,10 @@ export function createMascot(triggers, opts) {
         // limite" (dormant), pra não acumular timers demais.
         if (species === "magnetic") ambientFx.scheduleMagneticDust();
         if (species === "slime") ambientFx.scheduleSlimeDrip();
+        if (species === "cacto") {
+          ambientFx.scheduleCactoFlower();
+          ambientFx.scheduleCactoSpine();
+        }
       }
       ambientFx.scheduleBlink();
       if (species === "robot") {
@@ -1067,6 +1072,7 @@ export function createMascot(triggers, opts) {
       dinoTailEl: dinoTailEl,
       circleSpinEl: circleSpinEl,
       slimeBodyEl: slimeBodyEl,
+      cactoBodyEl: cactoBodyEl,
       species: species,
       speciesDef: speciesDef,
       pos: pos,
@@ -1094,6 +1100,7 @@ export function createMascot(triggers, opts) {
     var babyDinoClearTail = speciesMove.babyDinoClearTail;
     var slimeBeginSegment = speciesMove.slimeBeginSegment;
     var slimeSplatImpact = speciesMove.slimeSplatImpact;
+    var cactoBeginSegment = speciesMove.cactoBeginSegment;
     var clearSpeciesVisual = speciesMove.clearSpeciesVisual;
 
     // ---- comportamento ambiente de mouse parado/ausente (espiada,
@@ -1145,6 +1152,7 @@ export function createMascot(triggers, opts) {
       if (species === "square") squareBeginSegment();
       if (species === "robot") robotBeginSegment();
       if (species === "slime") slimeBeginSegment();
+      if (species === "cacto") cactoBeginSegment();
       target = pickWaypointInEdge();
     }
 
@@ -2677,6 +2685,8 @@ export function createMascot(triggers, opts) {
       ambientFx.stopCarnivalConfetti();
       ambientFx.stopMagneticDust();
       ambientFx.stopSlimeDrip();
+      ambientFx.stopCactoFlower();
+      ambientFx.stopCactoSpine();
     }
     function resumeAmbientTimersIfNeeded() {
       if (dormant || state !== STATE.WALKING) return;
@@ -2689,6 +2699,10 @@ export function createMascot(triggers, opts) {
       if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
       if (species === "magnetic") ambientFx.scheduleMagneticDust();
       if (species === "slime") ambientFx.scheduleSlimeDrip();
+      if (species === "cacto") {
+        ambientFx.scheduleCactoFlower();
+        ambientFx.scheduleCactoSpine();
+      }
     }
     // ---- #26-viewport: pausa/retomada COMPLETA — vai além do
     // pauseAmbientTimers/resumeAmbientTimersIfNeeded acima (que só

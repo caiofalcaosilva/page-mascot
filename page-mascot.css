@@ -97,6 +97,73 @@
   70%  { opacity: 0.6; }
   100% { transform: translateY(22px) scale(0.6); opacity: 0; }
 }
+/* cacto: "pulinho enraizado" — só o tronco+braços (não os
+   olhos/sobrancelhas/boca, igual o slime acima) se agacham/esticam a
+   cada ciclo (ver cactoAdvance em species-movement.js). Origem na
+   base central (50% 100%), igual o pivô padrão de .pm-torso — squash
+   vertical simétrico, nunca lateral, consistente com "nunca se
+   inclina" (planta enraizada). */
+.pm-cacto-body { transform-box: fill-box; transform-origin: 50% 100%; }
+/* cacto: os dois braços balançam sozinhos, fora de sincronia, além do
+   aceno genérico que toda espécie já tem (pm-waving, que continua
+   funcionando de graça — pm-arm-left/pm-arm-right são as mesmas
+   classes que o magnetic já reaproveita). Só rotate: o
+   transform-origin (100%/0% 50%, lado que encosta no tronco) já vem
+   do bloco genérico de .pm-arm-left/.pm-arm-right mais abaixo. */
+@keyframes pm-cacto-sway-arm-left {
+  0%   { transform: rotate(-4deg); }
+  50%  { transform: rotate(3deg); }
+  100% { transform: rotate(-4deg); }
+}
+@keyframes pm-cacto-sway-arm-right {
+  0%   { transform: rotate(3deg); }
+  50%  { transform: rotate(-4deg); }
+  100% { transform: rotate(3deg); }
+}
+.pm-mascot.pm-species-cacto:not(.pm-waving) .pm-arm-left { animation: pm-cacto-sway-arm-left 3s ease-in-out infinite; }
+.pm-mascot.pm-species-cacto:not(.pm-waving) .pm-arm-right { animation: pm-cacto-sway-arm-right 3.4s ease-in-out infinite; animation-delay: 0.6s; }
+/* cacto: florzinha rara que desabrocha no topo do tronco e murcha
+   sozinha (ver scheduleCactoFlower em ambient-fx.js) — puro charme,
+   cor fixa (não segue --pm-color, é uma flor de verdade, não parte do
+   corpo). Vive solta no body, igual .pm-slime-drop acima. */
+.pm-cacto-flower {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd54a 0 35%, #ff6fae 35% 100%);
+  pointer-events: none;
+  z-index: 1;
+  animation: pm-cacto-flower-bloom 3.6s ease-in-out forwards;
+}
+@keyframes pm-cacto-flower-bloom {
+  0%   { transform: scale(0); opacity: 0; }
+  15%  { transform: scale(1.15); opacity: 1; }
+  25%  { transform: scale(1); opacity: 1; }
+  80%  { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.2); opacity: 0; }
+}
+/* cacto: espinho ocasional que se solta e cai — igual .pm-leaf (mais
+   abaixo), sem a brincadeira de "pegar" (ver scheduleCactoSpine em
+   ambient-fx.js). */
+.pm-cacto-spine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: 11px;
+  border-radius: 2px;
+  background: #d8c48a;
+  pointer-events: none;
+  z-index: 999997;
+  animation: pm-cacto-spine-fall 1.6s ease-in forwards;
+}
+@keyframes pm-cacto-spine-fall {
+  0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(140px) rotate(140deg); opacity: 0; }
+}
 /* circle: marca de pneu sutil deixada periodicamente na borda em que
    está rolando (ver spawnTireMark em effects.js, chamada de
    circleAdvance em species-movement.js) — não é filha de .pm-mascot

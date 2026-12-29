@@ -13,6 +13,7 @@ export function createSpeciesMovement(deps) {
   var dinoTailEl = deps.dinoTailEl;
   var circleSpinEl = deps.circleSpinEl;
   var slimeBodyEl = deps.slimeBodyEl;
+  var cactoBodyEl = deps.cactoBodyEl;
   var species = deps.species;
   var speciesDef = deps.speciesDef;
   var pos = deps.pos;
@@ -56,6 +57,10 @@ export function createSpeciesMovement(deps) {
     }
     if (species === "slime") {
       slimeAdvance(dx, dist, dt);
+      return;
+    }
+    if (species === "cacto") {
+      cactoAdvance(dx, dist, dt);
       return;
     }
     pos.x += (dx / dist) * getSpeed() * dt;
@@ -426,6 +431,67 @@ export function createSpeciesMovement(deps) {
     }, 360);
   }
 
+  // ---- cacto: "pulinho enraizado" — nunca desliza nem se inclina,
+  // fica plantado. Duas fases: "charge" (se agacha no lugar, sem
+  // avançar nada — como se tomasse impulso a partir das raízes) e
+  // "hop" (avança de verdade num arco baixo, esticando de volta à
+  // forma normal até pousar em pé, exatamente no fim da fase). O
+  // esticão/agachamento vive isolado em pm-cacto-body (igual
+  // pm-slime-body) — nunca deforma olhos/boca. ----
+  var cactoPhase = "charge";
+  var cactoElapsed = 0;
+  var cactoHopX0 = 0;
+  var cactoHopDir = 1;
+  var cactoHopDist = 0;
+  var CACTO_CHARGE_S = 0.14;
+  var CACTO_HOP_S = 0.22;
+  var CACTO_HOP_HEIGHT_RATIO = 0.22;
+  var CACTO_SQUASH = 0.16;
+  function cactoBeginSegment() {
+    cactoPhase = "charge";
+    cactoElapsed = 0;
+  }
+  function cactoAdvance(dx, dist, dt) {
+    var edgeY = getEdgeY();
+    var size = getSize();
+    var dir = dx > 0 ? 1 : -1;
+    cactoElapsed += dt;
+    if (cactoPhase === "charge") {
+      pos.y = edgeY;
+      var tt = clamp(cactoElapsed / CACTO_CHARGE_S, 0, 1);
+      if (cactoBodyEl) {
+        var sqScale = tt * CACTO_SQUASH;
+        cactoBodyEl.style.transform = "scale(" + (1 + sqScale * 0.6) + "," + (1 - sqScale) + ")";
+      }
+      if (tt >= 1) {
+        cactoPhase = "hop";
+        cactoElapsed = 0;
+        cactoHopDir = dir;
+        cactoHopX0 = pos.x;
+        cactoHopDist = Math.min(size * 0.5, dist);
+      }
+    } else {
+      var ttHop = clamp(cactoElapsed / CACTO_HOP_S, 0, 1);
+      pos.x = cactoHopX0 + cactoHopDir * ttHop * cactoHopDist;
+      pos.y = edgeY - Math.sin(ttHop * Math.PI) * size * CACTO_HOP_HEIGHT_RATIO;
+      if (cactoBodyEl) {
+        var unsquash = CACTO_SQUASH * (1 - ttHop);
+        cactoBodyEl.style.transform = "scale(" + (1 + unsquash * 0.6) + "," + (1 - unsquash) + ")";
+      }
+      if (ttHop >= 1) {
+        cactoPhase = "charge";
+        cactoElapsed = 0;
+        pos.y = edgeY;
+      }
+    }
+  }
+  function cactoClearVisual() {
+    if (species !== "cacto") return;
+    cactoPhase = "charge";
+    cactoElapsed = 0;
+    if (cactoBodyEl) cactoBodyEl.style.transform = "";
+  }
+
   // ---- ponto único pra "limpar visual de interrupção de verdade"
   // (pulo, queda, dormir, arrasto, modo foto, dança, mover
   // programaticamente...), chamado de mascot.js/idle.js/input.js. Cada
@@ -438,6 +504,7 @@ export function createSpeciesMovement(deps) {
     squareClearVisual();
     babyDinoClearTail();
     slimeClearVisual();
+    cactoClearVisual();
   }
 
   return {
@@ -455,6 +522,8 @@ export function createSpeciesMovement(deps) {
     slimeBeginSegment: slimeBeginSegment,
     slimeClearVisual: slimeClearVisual,
     slimeSplatImpact: slimeSplatImpact,
+    cactoBeginSegment: cactoBeginSegment,
+    cactoClearVisual: cactoClearVisual,
     clearSpeciesVisual: clearSpeciesVisual,
   };
 }

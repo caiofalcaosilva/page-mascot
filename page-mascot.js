@@ -1070,6 +1070,93 @@
 
 
 
+  // Grade de pixels fiel a models/cacto.png (16×16), célula de 25
+  // unidades: tronco central (cols5-10) ocupando a altura inteira, braço
+  // direito mais alto e fino (rows3-9) e braço esquerdo mais baixo e
+  // largo (rows6-13) — um saguaro assimétrico clássico. A arte não marca
+  // nenhum olho/boca (só um tom), por isso o rosto é inventado, no meio
+  // do tronco (ver #cacto-rosto). O tronco+braços moram isolados em
+  // pm-cacto-body (igual pm-slime-body faz pro slime): só esse grupo
+  // recebe o esticão do "pulinho enraizado" (ver cactoAdvance em
+  // species-movement.js) — olhos/sobrancelhas/boca ficam de fora, sempre
+  // no lugar certo. Os braços reaproveitam as classes genéricas
+  // pm-arm-left/pm-arm-right (mesmas que o magnetic usa) — herdam de
+  // graça o aceno genérico (pm-waving) e a pausa em pose/descanso; só a
+  // flutuação própria de cada espécie é que muda (ver pm-cacto-sway-arm-*
+  // no CSS).
+  var CACTO_SVG =
+    '<svg class="pm-svg" viewBox="0 0 400 400">' +
+    '<g class="pm-torso">' +
+    '<g class="pm-cacto-body">' +
+    '<rect class="pm-px" x="125" y="0" width="150" height="400"/>' +
+    '<g class="pm-arm-right">' +
+    '<rect class="pm-px" x="300" y="75" width="50" height="25"/>' +
+    '<rect class="pm-px" x="275" y="100" width="100" height="50"/>' +
+    '<rect class="pm-px" x="275" y="150" width="125" height="75"/>' +
+    '<rect class="pm-px" x="275" y="225" width="100" height="25"/>' +
+    "</g>" +
+    '<g class="pm-arm-left">' +
+    '<rect class="pm-px" x="25" y="150" width="50" height="25"/>' +
+    '<rect class="pm-px" x="0" y="175" width="100" height="75"/>' +
+    '<rect class="pm-px" x="0" y="250" width="125" height="75"/>' +
+    '<rect class="pm-px" x="25" y="325" width="100" height="25"/>' +
+    "</g>" +
+    "</g>" +
+    // #cacto-rosto: sem marcação na arte original — posicionado no meio
+    // do tronco (centro de x125-275), por cima do grupo pm-cacto-body
+    // (desenhado antes), então nunca fica escondido atrás dele.
+    '<g class="pm-eyebrows">' +
+    '<rect class="pm-eyebrow pm-eyebrow-left" x="150" y="165" width="35" height="12"/>' +
+    '<rect class="pm-eyebrow pm-eyebrow-right" x="215" y="165" width="35" height="12"/>' +
+    "</g>" +
+    '<g class="pm-eyes">' +
+    '<rect class="pm-eye" x="155" y="185" width="25" height="50"/>' +
+    '<rect class="pm-eye" x="220" y="185" width="25" height="50"/>' +
+    "</g>" +
+    '<rect class="pm-mouth" x="175" y="250" width="50" height="14"/>' +
+    "</g>" +
+    "</svg>";
+
+  // Sem roll: lacunas grandes usam o arco aéreo comum (ver pergunta
+  // feita ao usuário — "arco único, igual o clássico"), só a caminhada
+  // normal (cactoAdvance) é que tem o "pulinho enraizado" próprio.
+  //
+  // throwWeight: tronco denso e carnudo — cai um pouco mais rápido que a
+  // média (mais pesado que o normal, mas nada metálico feito o robô).
+  //
+  // cacto: xilofone seco e espaçado, bem desértico — poucas notas,
+  // grandes silêncios entre elas (onda triangular, percussiva), por
+  // cima de um zumbido gravíssimo e constante (vento no deserto).
+  var cacto = {
+    svg: CACTO_SVG,
+    feetRatio: 1,
+    throwWeight: 1.1,
+    sound: {
+      wave: "triangle",
+      musicWave: "triangle",
+      musicNoteDur: 0.22,
+      music: {
+        step: 0.3,
+        lead: gridNotes([294, null, null, null, 349, null, null, 262, null, null, 392, null, null, null, 330, null], 0.3, 0.55),
+        bass: gridNotes([98, null, null, null, null, null, null, null, 98, null, null, null, null, null, null, null], 0.3, 0.8),
+        loop: 16 * 0.3,
+      },
+      emerge: [
+        { freq: 262, dur: 0.1, at: 0 },
+        { freq: 392, dur: 0.14, at: 0.1 },
+      ],
+      jump: { style: "sweep", from: 200, to: 320, dur: 0.1 },
+      land: [{ freq: 160, dur: 0.1, at: 0 }],
+      grab: [
+        { freq: 300, dur: 0.06, at: 0 },
+        { freq: 220, dur: 0.08, at: 0.05 },
+      ],
+      step: { min: 150, max: 180, dur: 0.05 },
+    },
+  };
+
+
+
   // feetRatio: fração da altura da caixa (de cima pra baixo) onde fica a
   // "linha dos pés" de cada espécie — usada no lugar do 38/44 fixo do
   // bichinho clássico (cujas pernas terminam a ~86% da altura). O square
@@ -1085,6 +1172,7 @@
     robot: robot,
     "baby-dino": babyDino,
     slime: slime,
+    cacto: cacto,
   };
 
 
@@ -1772,6 +1860,7 @@
     var dinoTailEl = deps.dinoTailEl;
     var circleSpinEl = deps.circleSpinEl;
     var slimeBodyEl = deps.slimeBodyEl;
+    var cactoBodyEl = deps.cactoBodyEl;
     var species = deps.species;
     var speciesDef = deps.speciesDef;
     var pos = deps.pos;
@@ -1815,6 +1904,10 @@
       }
       if (species === "slime") {
         slimeAdvance(dx, dist, dt);
+        return;
+      }
+      if (species === "cacto") {
+        cactoAdvance(dx, dist, dt);
         return;
       }
       pos.x += (dx / dist) * getSpeed() * dt;
@@ -2185,6 +2278,67 @@
       }, 360);
     }
 
+    // ---- cacto: "pulinho enraizado" — nunca desliza nem se inclina,
+    // fica plantado. Duas fases: "charge" (se agacha no lugar, sem
+    // avançar nada — como se tomasse impulso a partir das raízes) e
+    // "hop" (avança de verdade num arco baixo, esticando de volta à
+    // forma normal até pousar em pé, exatamente no fim da fase). O
+    // esticão/agachamento vive isolado em pm-cacto-body (igual
+    // pm-slime-body) — nunca deforma olhos/boca. ----
+    var cactoPhase = "charge";
+    var cactoElapsed = 0;
+    var cactoHopX0 = 0;
+    var cactoHopDir = 1;
+    var cactoHopDist = 0;
+    var CACTO_CHARGE_S = 0.14;
+    var CACTO_HOP_S = 0.22;
+    var CACTO_HOP_HEIGHT_RATIO = 0.22;
+    var CACTO_SQUASH = 0.16;
+    function cactoBeginSegment() {
+      cactoPhase = "charge";
+      cactoElapsed = 0;
+    }
+    function cactoAdvance(dx, dist, dt) {
+      var edgeY = getEdgeY();
+      var size = getSize();
+      var dir = dx > 0 ? 1 : -1;
+      cactoElapsed += dt;
+      if (cactoPhase === "charge") {
+        pos.y = edgeY;
+        var tt = clamp(cactoElapsed / CACTO_CHARGE_S, 0, 1);
+        if (cactoBodyEl) {
+          var sqScale = tt * CACTO_SQUASH;
+          cactoBodyEl.style.transform = "scale(" + (1 + sqScale * 0.6) + "," + (1 - sqScale) + ")";
+        }
+        if (tt >= 1) {
+          cactoPhase = "hop";
+          cactoElapsed = 0;
+          cactoHopDir = dir;
+          cactoHopX0 = pos.x;
+          cactoHopDist = Math.min(size * 0.5, dist);
+        }
+      } else {
+        var ttHop = clamp(cactoElapsed / CACTO_HOP_S, 0, 1);
+        pos.x = cactoHopX0 + cactoHopDir * ttHop * cactoHopDist;
+        pos.y = edgeY - Math.sin(ttHop * Math.PI) * size * CACTO_HOP_HEIGHT_RATIO;
+        if (cactoBodyEl) {
+          var unsquash = CACTO_SQUASH * (1 - ttHop);
+          cactoBodyEl.style.transform = "scale(" + (1 + unsquash * 0.6) + "," + (1 - unsquash) + ")";
+        }
+        if (ttHop >= 1) {
+          cactoPhase = "charge";
+          cactoElapsed = 0;
+          pos.y = edgeY;
+        }
+      }
+    }
+    function cactoClearVisual() {
+      if (species !== "cacto") return;
+      cactoPhase = "charge";
+      cactoElapsed = 0;
+      if (cactoBodyEl) cactoBodyEl.style.transform = "";
+    }
+
     // ---- ponto único pra "limpar visual de interrupção de verdade"
     // (pulo, queda, dormir, arrasto, modo foto, dança, mover
     // programaticamente...), chamado de mascot.js/idle.js/input.js. Cada
@@ -2197,6 +2351,7 @@
       squareClearVisual();
       babyDinoClearTail();
       slimeClearVisual();
+      cactoClearVisual();
     }
 
     return {
@@ -2214,6 +2369,8 @@
       slimeBeginSegment: slimeBeginSegment,
       slimeClearVisual: slimeClearVisual,
       slimeSplatImpact: slimeSplatImpact,
+      cactoBeginSegment: cactoBeginSegment,
+      cactoClearVisual: cactoClearVisual,
       clearSpeciesVisual: clearSpeciesVisual,
     };
   }
@@ -3304,6 +3461,8 @@
     // #magnetic-poeira: poeira ambiente sutil, puxada pro corpo enquanto anda.
     var magneticDustTimer = null;
     var slimeDripTimer = null;
+    var cactoFlowerTimer = null;
+    var cactoSpineTimer = null;
 
     // ---- braços: acenam de vez em quando, não o tempo todo ----
     function scheduleArmWave() {
@@ -3524,6 +3683,57 @@
       clearTimeout(slimeDripTimer);
     }
 
+    // ---- cacto: duas rea­ções ambiente independentes, bem espaçadas no
+    // tempo — florzinha rara que desabrocha e murcha no topo do tronco
+    // (puro charme, nenhuma função), e um espinho ocasional que se solta
+    // e cai (igual a folha abaixo, mas sem a brincadeira de "pegar"). ----
+    var CACTO_FLOWER_MIN_MS = 2 * 60 * 1000;
+    var CACTO_FLOWER_MAX_MS = 4 * 60 * 1000;
+    function spawnCactoFlower() {
+      if (getState() !== STATE.WALKING || isResting()) return;
+      var size = getSize();
+      var flower = document.createElement("div");
+      flower.className = "pm-cacto-flower";
+      flower.style.left = pos.x + size / 2 - 7 + "px";
+      flower.style.top = pos.y - 6 + "px";
+      document.body.appendChild(flower);
+      flower.addEventListener("animationend", function () {
+        flower.remove();
+      });
+    }
+    function scheduleCactoFlower() {
+      clearTimeout(cactoFlowerTimer);
+      cactoFlowerTimer = setTimeout(function () {
+        spawnCactoFlower();
+        scheduleCactoFlower();
+      }, CACTO_FLOWER_MIN_MS + Math.random() * (CACTO_FLOWER_MAX_MS - CACTO_FLOWER_MIN_MS));
+    }
+    function stopCactoFlower() {
+      clearTimeout(cactoFlowerTimer);
+    }
+    function spawnCactoSpine() {
+      if (getState() !== STATE.WALKING || isResting()) return;
+      var size = getSize();
+      var spine = document.createElement("div");
+      spine.className = "pm-cacto-spine";
+      spine.style.left = pos.x + size * 0.5 + (Math.random() * size * 0.5 - size * 0.25) + "px";
+      spine.style.top = pos.y + size * 0.25 + Math.random() * size * 0.4 + "px";
+      document.body.appendChild(spine);
+      spine.addEventListener("animationend", function () {
+        spine.remove();
+      });
+    }
+    function scheduleCactoSpine() {
+      clearTimeout(cactoSpineTimer);
+      cactoSpineTimer = setTimeout(function () {
+        spawnCactoSpine();
+        scheduleCactoSpine();
+      }, 20000 + Math.random() * 25000);
+    }
+    function stopCactoSpine() {
+      clearTimeout(cactoSpineTimer);
+    }
+
     // ---- #40: se a sessão atravessar de manhã pra tarde (etc.), um
     // comentário extra, além do que já diz ao sair ----
     function schedulePeriodCheck() {
@@ -3621,6 +3831,8 @@
       clearTimeout(dinoSneezeTimer);
       clearTimeout(magneticDustTimer);
       clearTimeout(slimeDripTimer);
+      clearTimeout(cactoFlowerTimer);
+      clearTimeout(cactoSpineTimer);
     }
 
     return {
@@ -3639,6 +3851,10 @@
       stopMagneticDust: stopMagneticDust,
       scheduleSlimeDrip: scheduleSlimeDrip,
       stopSlimeDrip: stopSlimeDrip,
+      scheduleCactoFlower: scheduleCactoFlower,
+      stopCactoFlower: stopCactoFlower,
+      scheduleCactoSpine: scheduleCactoSpine,
+      stopCactoSpine: stopCactoSpine,
       stopArmWave: stopArmWave,
       stopMirror: stopMirror,
       stopPeriodCheck: stopPeriodCheck,
@@ -4920,6 +5136,7 @@
       var circleSpinEl = mascot.querySelector(".pm-circle-spin");
       var dinoTailEl = mascot.querySelector(".pm-tail");
       var slimeBodyEl = mascot.querySelector(".pm-slime-body");
+      var cactoBodyEl = mascot.querySelector(".pm-cacto-body");
 
       // ---- #12: fantasia sazonal, aniversário, tema escuro/coruja
       // noturna: isolados em appearance.js ----
@@ -5478,6 +5695,10 @@
           // limite" (dormant), pra não acumular timers demais.
           if (species === "magnetic") ambientFx.scheduleMagneticDust();
           if (species === "slime") ambientFx.scheduleSlimeDrip();
+          if (species === "cacto") {
+            ambientFx.scheduleCactoFlower();
+            ambientFx.scheduleCactoSpine();
+          }
         }
         ambientFx.scheduleBlink();
         if (species === "robot") {
@@ -5710,6 +5931,7 @@
         dinoTailEl: dinoTailEl,
         circleSpinEl: circleSpinEl,
         slimeBodyEl: slimeBodyEl,
+        cactoBodyEl: cactoBodyEl,
         species: species,
         speciesDef: speciesDef,
         pos: pos,
@@ -5737,6 +5959,7 @@
       var babyDinoClearTail = speciesMove.babyDinoClearTail;
       var slimeBeginSegment = speciesMove.slimeBeginSegment;
       var slimeSplatImpact = speciesMove.slimeSplatImpact;
+      var cactoBeginSegment = speciesMove.cactoBeginSegment;
       var clearSpeciesVisual = speciesMove.clearSpeciesVisual;
 
       // ---- comportamento ambiente de mouse parado/ausente (espiada,
@@ -5788,6 +6011,7 @@
         if (species === "square") squareBeginSegment();
         if (species === "robot") robotBeginSegment();
         if (species === "slime") slimeBeginSegment();
+        if (species === "cacto") cactoBeginSegment();
         target = pickWaypointInEdge();
       }
 
@@ -7320,6 +7544,8 @@
         ambientFx.stopCarnivalConfetti();
         ambientFx.stopMagneticDust();
         ambientFx.stopSlimeDrip();
+        ambientFx.stopCactoFlower();
+        ambientFx.stopCactoSpine();
       }
       function resumeAmbientTimersIfNeeded() {
         if (dormant || state !== STATE.WALKING) return;
@@ -7332,6 +7558,10 @@
         if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
         if (species === "magnetic") ambientFx.scheduleMagneticDust();
         if (species === "slime") ambientFx.scheduleSlimeDrip();
+        if (species === "cacto") {
+          ambientFx.scheduleCactoFlower();
+          ambientFx.scheduleCactoSpine();
+        }
       }
       // ---- #26-viewport: pausa/retomada COMPLETA — vai além do
       // pauseAmbientTimers/resumeAmbientTimersIfNeeded acima (que só

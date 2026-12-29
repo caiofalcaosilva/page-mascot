@@ -20,6 +20,7 @@ function makeDeps(overrides) {
     dinoTailEl: makeEl(),
     circleSpinEl: makeEl(),
     slimeBodyEl: makeEl(),
+    cactoBodyEl: makeEl(),
     species: "classic",
     speciesDef: {},
     pos: { x: 0, y: 0 },
@@ -213,4 +214,64 @@ test("slimeClearVisual: zera o transform do corpo", () => {
   assert.notEqual(slimeBodyEl.style.transform, "");
   m.slimeClearVisual();
   assert.equal(slimeBodyEl.style.transform, "");
+});
+
+test("cactoAdvance: fase 'charge' agacha o corpo (squash) sem mover pos.x nem pos.y", () => {
+  var pos = { x: 50, y: 0 };
+  var cactoBodyEl = makeEl();
+  var deps = makeDeps({ species: "cacto", pos: pos, cactoBodyEl: cactoBodyEl, getSize: function () { return 44; }, getEdgeY: function () { return 500; } });
+  var m = createSpeciesMovement(deps);
+  m.cactoBeginSegment();
+  m.advance(10, 10, 0.08); // dt < CACTO_CHARGE_S (0.14): ainda agachando
+  assert.equal(pos.x, 50, "charge não deve mover pos.x");
+  assert.equal(pos.y, 500, "charge não deve levantar do chão");
+  var scaleY = parseFloat(cactoBodyEl.style.transform.match(/scale\([\d.]+,([\d.]+)\)/)[1]);
+  assert.ok(scaleY < 1, "corpo deve agachar (scaleY < 1) durante charge, got " + scaleY);
+});
+
+test("cactoAdvance: fase 'hop' avança pos.x e levanta do chão num arco baixo", () => {
+  var pos = { x: 50, y: 0 };
+  var cactoBodyEl = makeEl();
+  var deps = makeDeps({ species: "cacto", pos: pos, cactoBodyEl: cactoBodyEl, getSize: function () { return 44; }, getEdgeY: function () { return 500; } });
+  var m = createSpeciesMovement(deps);
+  m.cactoBeginSegment();
+  m.advance(10, 1000, 0.15); // dt > 0.14s: termina o charge e entra em hop nesta mesma chamada
+  assert.equal(pos.x, 50, "a troca de fase não move pos.x na mesma chamada");
+  m.advance(10, 1000, 0.08); // agora dentro da fase hop (0.22s)
+  assert.ok(pos.x > 50, "devia ter avançado durante o hop, got " + pos.x);
+  assert.ok(pos.y < 500, "devia ter levantado do chão (pos.y < edgeY) durante o arco, got " + pos.y);
+});
+
+test("cactoAdvance: direção negativa de dx faz o corpo recuar durante o hop", () => {
+  var pos = { x: 100, y: 0 };
+  var cactoBodyEl = makeEl();
+  var deps = makeDeps({ species: "cacto", pos: pos, cactoBodyEl: cactoBodyEl, getSize: function () { return 44; }, getEdgeY: function () { return 500; } });
+  var m = createSpeciesMovement(deps);
+  m.cactoBeginSegment();
+  m.advance(-10, 1000, 0.15);
+  m.advance(-10, 1000, 0.08);
+  assert.ok(pos.x < 100, "devia ter recuado, got " + pos.x);
+});
+
+test("cactoAdvance: ao fim do hop, pousa de volta exatamente na borda (pos.y === edgeY)", () => {
+  var pos = { x: 50, y: 0 };
+  var cactoBodyEl = makeEl();
+  var deps = makeDeps({ species: "cacto", pos: pos, cactoBodyEl: cactoBodyEl, getSize: function () { return 44; }, getEdgeY: function () { return 500; } });
+  var m = createSpeciesMovement(deps);
+  m.cactoBeginSegment();
+  m.advance(10, 1000, 0.15); // termina charge, entra em hop
+  m.advance(10, 1000, 0.3); // dt > CACTO_HOP_S (0.22): termina o hop inteiro nesta chamada
+  assert.equal(pos.y, 500, "devia ter pousado de volta na borda, got " + pos.y);
+});
+
+test("cactoClearVisual: zera o transform do corpo", () => {
+  var pos = { x: 0, y: 0 };
+  var cactoBodyEl = makeEl();
+  var deps = makeDeps({ species: "cacto", pos: pos, cactoBodyEl: cactoBodyEl });
+  var m = createSpeciesMovement(deps);
+  m.cactoBeginSegment();
+  m.advance(10, 10, 0.08);
+  assert.notEqual(cactoBodyEl.style.transform, "");
+  m.cactoClearVisual();
+  assert.equal(cactoBodyEl.style.transform, "");
 });
