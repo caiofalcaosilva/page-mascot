@@ -59,14 +59,26 @@ export function createInputHandling(deps) {
   var THROW_HISTORY_WINDOW_MS = 100;
   var THROW_MIN_SPEED = 480; // px/s — abaixo disso, solta suave como sempre (comportamento antigo)
   var moveHistory = [];
-  function recordMoveSample(x, y) {
-    var now = performance.now();
-    moveHistory.push({ x: x, y: y, t: now });
-    while (moveHistory.length > 1 && now - moveHistory[0].t > THROW_HISTORY_WINDOW_MS) {
+  // Descarta amostras velhas o bastante pra já não dizer nada sobre a
+  // velocidade agora — sem o chão (length>1) de antes, que sempre
+  // deixava pelo menos 1 amostra viva mesmo se ela já estivesse velha.
+  // Chamado tanto a cada mousemove quanto (o que importa de verdade)
+  // na hora de soltar: se a mão ficou parada segurando por um tempo
+  // antes de soltar, nenhum mousemove novo chega pra limpar a janela
+  // sozinho — sem podar de novo bem na soltura, a velocidade antiga de
+  // um flick de muito antes ficaria "grudada" e seria usada por engano.
+  function pruneMoveHistory(now) {
+    while (moveHistory.length && now - moveHistory[0].t > THROW_HISTORY_WINDOW_MS) {
       moveHistory.shift();
     }
   }
+  function recordMoveSample(x, y) {
+    var now = performance.now();
+    moveHistory.push({ x: x, y: y, t: now });
+    pruneMoveHistory(now);
+  }
   function releaseVelocity() {
+    pruneMoveHistory(performance.now());
     if (moveHistory.length < 2) return { vx: 0, vy: 0 };
     var first = moveHistory[0];
     var last = moveHistory[moveHistory.length - 1];
