@@ -88,6 +88,7 @@
       networkError: "Ixi, uma requisição falhou.",
       elementGone: "Ué, cadê?",
       caught: "Peguei!",
+      treasureFound: "Olha o que eu achei! ✨",
       greetCrowd: "Eaew, galera toda aqui!",
       thrown: [
         "Ei! Isso doeu, sabia?",
@@ -179,6 +180,7 @@
       networkError: "Uh oh, a request failed.",
       elementGone: "Huh, where'd it go?",
       caught: "Got it!",
+      treasureFound: "Look what I found! ✨",
       greetCrowd: "Whoa, everyone's here!",
       thrown: [
         "Hey! That hurt, you know?",
@@ -268,6 +270,7 @@
       networkError: "Uy, una solicitud falló.",
       elementGone: "¿Eh, dónde quedó?",
       caught: "¡Lo atrapé!",
+      treasureFound: "¡Mira lo que encontré! ✨",
       greetCrowd: "¡Uy, todo el mundo está aquí!",
       thrown: [
         "¡Oye! Eso dolió, ¿sabes?",
@@ -2661,6 +2664,11 @@
     var applyAmbientAccessories = deps.applyAmbientAccessories;
     var getLastPeriodBucket = deps.getLastPeriodBucket;
     var setLastPeriodBucket = deps.setLastPeriodBucket;
+    // #carnaval: confete caindo ao redor enquanto a fantasia de Carnaval
+    // estiver ativa — reaproveita o mesmo spawnConfetti() de effects.js
+    // (já usado na dança do Konami Code e no react("happy")) em vez de
+    // duplicar o sistema de partículas.
+    var spawnConfetti = deps.spawnConfetti;
     // ---- #acessibilidade: opção cirúrgica (distinta de
     // prefers-reduced-motion, que já desliga o recurso inteiro) — só
     // suprime o "glitch" abaixo (troca rápida de opacidade/filtro), o
@@ -2675,6 +2683,7 @@
     var dinoRoarTimer = null;
     var periodCheckTimer = null;
     var leafTimer = null;
+    var carnivalConfettiTimer = null;
 
     // ---- braços: acenam de vez em quando, não o tempo todo ----
     function scheduleArmWave() {
@@ -2806,6 +2815,23 @@
       }, 20000 + Math.random() * 25000);
     }
 
+    // #carnaval: confete periódico enquanto anda por aí com a fantasia
+    // de Carnaval ativa (checa a própria classe, que não muda depois de
+    // criado — ver applyCostume() em appearance.js — em vez de guardar
+    // esse estado duplicado aqui).
+    function scheduleCarnivalConfetti() {
+      clearTimeout(carnivalConfettiTimer);
+      carnivalConfettiTimer = setTimeout(function () {
+        if (mascot.classList.contains("pm-costume-carnival") && getState() === STATE.WALKING && !isResting()) {
+          spawnConfetti();
+        }
+        scheduleCarnivalConfetti();
+      }, 6000 + Math.random() * 6000);
+    }
+    function stopCarnivalConfetti() {
+      clearTimeout(carnivalConfettiTimer);
+    }
+
     function stopArmWave() {
       clearTimeout(armWaveTimer);
     }
@@ -2827,6 +2853,7 @@
       clearTimeout(dinoRoarTimer);
       clearTimeout(leafTimer);
       clearTimeout(periodCheckTimer);
+      clearTimeout(carnivalConfettiTimer);
     }
 
     return {
@@ -2837,10 +2864,12 @@
       scheduleDinoRoar: scheduleDinoRoar,
       schedulePeriodCheck: schedulePeriodCheck,
       scheduleLeaf: scheduleLeaf,
+      scheduleCarnivalConfetti: scheduleCarnivalConfetti,
       stopArmWave: stopArmWave,
       stopMirror: stopMirror,
       stopPeriodCheck: stopPeriodCheck,
       stopLeaf: stopLeaf,
+      stopCarnivalConfetti: stopCarnivalConfetti,
       destroy: destroy,
     };
   }
@@ -2961,11 +2990,56 @@
   // loop de locomoção — por isso sai inteiro daqui, inclusive o
   // matchMedia que o tema escuro usa (themeMql fica só dentro deste
   // módulo agora). ----
+  // ---- #carnaval: data da Páscoa do ano via Computus (algoritmo
+  // Meeus/Jones/Butcher, calendário gregoriano) — o Carnaval é sempre 47
+  // dias antes da Páscoa (Terça-feira de Carnaval/Mardi Gras), então a
+  // "janela" de sexta-feira de Carnaval (4 dias antes dessa terça) até
+  // quarta-feira de cinzas (1 dia depois) dá 6 dias corridos, calculados
+  // de novo a cada ano em vez de datas fixas como as outras fantasias.
+  // Extraída como função pura de módulo (não depende de `opts`/`mascot`)
+  // só pra poder ser testada isoladamente, no mesmo espírito das outras
+  // funções puras extraídas de mascot.js (ver test/). ----
+  function easterDate(year) {
+    var a = year % 19;
+    var b = Math.floor(year / 100);
+    var c = year % 100;
+    var d = Math.floor(b / 4);
+    var e = b % 4;
+    var f = Math.floor((b + 8) / 25);
+    var g = Math.floor((b - f + 1) / 3);
+    var h = (19 * a + b - d - g + 15) % 30;
+    var i = Math.floor(c / 4);
+    var k = c % 4;
+    var l = (32 + 2 * e + 2 * i - h - k) % 7;
+    var m = Math.floor((a + 11 * h + 22 * l) / 451);
+    var month = Math.floor((h + l - 7 * m + 114) / 31); // 3 = março, 4 = abril
+    var day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(year, month - 1, day);
+  }
+  function isCarnivalWindow(now) {
+    var easter = easterDate(now.getFullYear());
+    var start = new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 51); // sexta-feira de Carnaval
+    var end = new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 46); // quarta-feira de cinzas
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return today >= start && today <= end;
+  }
+
   function createAppearance(deps) {
     var mascot = deps.mascot;
     var opts = deps.opts;
 
-    var COSTUMES = ["party", "winter", "halloween", "valentine"];
+    // ---- #decisão-carnaval/natal: ambos viraram categorias EXPLÍCITAS
+    // próprias ("carnival"/"christmas"), não sub-modos de "party"/"winter"
+    // ativados só por data — porque o desenho visual de cada uma é
+    // diferente o bastante (máscara+confete vs. cone+pompom; laço+sino
+    // vs. gorro completo) pra merecer sua própria classe CSS e seu
+    // próprio valor de `costume` que também pode ser forçado o ano todo
+    // (`costume: "carnival"`/`"christmas"`), exatamente como halloween/
+    // valentine/etc. já funcionam. "party" continua sendo só o
+    // chapéu-cone de aniversário; "winter" continua sendo o gorro
+    // genérico de fim de ano pro resto do inverno que sobra fora da
+    // janela mais estreita do Natal. ----
+    var COSTUMES = ["party", "winter", "halloween", "valentine", "carnival", "christmas"];
     function applyCostume() {
       var i;
       for (i = 0; i < COSTUMES.length; i++) mascot.classList.remove("pm-costume-" + COSTUMES[i]);
@@ -2984,13 +3058,27 @@
         mascot.classList.add("pm-costume-party");
         return;
       }
+      // Carnaval vem logo depois do aniversário na prioridade — raramente
+      // (só em anos de Páscoa bem cedo) a janela de Carnaval pode tocar a
+      // borda inicial da janela de Valentine (10-14 de fevereiro); nesse
+      // caso raro o Carnaval vence, por ser a janela calculada (mais
+      // específica daquele ano) em vez de uma data fixa de calendário.
+      if (isCarnivalWindow(now)) {
+        mascot.classList.add("pm-costume-carnival");
+        return;
+      }
       var month = now.getMonth() + 1;
       var day = now.getDate();
       if (month === 10 && day >= 25) {
         mascot.classList.add("pm-costume-halloween");
       } else if (month === 2 && day >= 10 && day <= 14) {
         mascot.classList.add("pm-costume-valentine");
-      } else if ((month === 12 && day >= 15) || (month === 1 && day <= 5)) {
+      } else if (month === 12 && day >= 1 && day <= 25) {
+        // Janela estreita e específica do Natal (1-25/dez) tem prioridade
+        // sobre a janela genérica de inverno, que cobre só o que sobra
+        // (26/dez a 5/jan) — ver tabela no README.
+        mascot.classList.add("pm-costume-christmas");
+      } else if ((month === 12 && day >= 26) || (month === 1 && day <= 5)) {
         mascot.classList.add("pm-costume-winter");
       }
     }
@@ -3609,8 +3697,54 @@
       mascot.className = "pm-mascot pm-hidden pm-species-" + species;
       mascot.setAttribute("aria-hidden", "true");
       mascot.style.setProperty("--pm-size", size + "px");
+      // ---- #carnaval/#natal/#tesouro: acessórios extras além de
+      // ".pm-costume" (hat genérico já existente) — a máscara de Carnaval
+      // e o laço+sino de Natal são SVG inline em pixel art (não divs com
+      // CSS gradient/clip-path como o chapéu, porque uma máscara com
+      // buracos de olho e um sino com badalo pedem mais detalhe que um
+      // clip-path simples dá de forma legível); ".pm-treasure" segue o
+      // mesmo padrão div+pseudo-elemento do chapéu (ver CSS), só que como
+      // acessório independente da fantasia sazonal. ----
       mascot.innerHTML =
-        '<div class="pm-bubble"></div><div class="pm-costume"><i class="pm-costume-trim"></i></div>' + speciesDef.svg;
+        '<div class="pm-bubble"></div>' +
+        '<div class="pm-costume"><i class="pm-costume-trim"></i></div>' +
+        '<div class="pm-treasure"><i class="pm-treasure-trim"></i></div>' +
+        '<svg class="pm-carnival-mask" viewBox="0 0 98 42">' +
+        '<rect class="pm-mask-gold" x="14" y="0" width="14" height="14"/>' +
+        '<rect class="pm-mask-gold" x="70" y="0" width="14" height="14"/>' +
+        '<rect class="pm-mask-purple" x="0" y="14" width="14" height="14"/>' +
+        '<rect class="pm-mask-purple" x="14" y="14" width="14" height="14"/>' +
+        '<rect class="pm-mask-gold" x="42" y="14" width="14" height="14"/>' +
+        '<rect class="pm-mask-purple" x="70" y="14" width="14" height="14"/>' +
+        '<rect class="pm-mask-purple" x="84" y="14" width="14" height="14"/>' +
+        '<rect class="pm-mask-purple" x="14" y="28" width="14" height="14"/>' +
+        '<rect class="pm-mask-purple" x="28" y="28" width="14" height="14"/>' +
+        '<rect class="pm-mask-gold" x="42" y="28" width="14" height="14"/>' +
+        '<rect class="pm-mask-purple" x="56" y="28" width="14" height="14"/>' +
+        '<rect class="pm-mask-purple" x="70" y="28" width="14" height="14"/>' +
+        "</svg>" +
+        '<svg class="pm-christmas-bow" viewBox="0 0 40 30">' +
+        '<rect class="pm-bow-red" x="15" y="0" width="10" height="5"/>' +
+        '<rect class="pm-bow-red" x="10" y="5" width="20" height="5"/>' +
+        '<rect class="pm-bow-red" x="5" y="10" width="10" height="5"/>' +
+        '<rect class="pm-bow-red" x="25" y="10" width="10" height="5"/>' +
+        '<rect class="pm-bow-red" x="5" y="15" width="10" height="5"/>' +
+        '<rect class="pm-bow-red" x="25" y="15" width="10" height="5"/>' +
+        '<rect class="pm-bow-red" x="10" y="20" width="20" height="5"/>' +
+        '<rect class="pm-bow-red" x="15" y="25" width="10" height="5"/>' +
+        '<rect class="pm-bow-knot" x="15" y="10" width="10" height="10"/>' +
+        "</svg>" +
+        '<svg class="pm-christmas-bell" viewBox="0 0 30 40">' +
+        '<rect class="pm-bell-gold" x="10" y="0" width="10" height="5"/>' +
+        '<rect class="pm-bell-gold" x="10" y="5" width="10" height="5"/>' +
+        '<rect class="pm-bell-gold" x="5" y="10" width="20" height="5"/>' +
+        '<rect class="pm-bell-gold" x="0" y="15" width="30" height="5"/>' +
+        '<rect class="pm-bell-gold" x="0" y="20" width="30" height="5"/>' +
+        '<rect class="pm-bell-gold" x="0" y="25" width="30" height="5"/>' +
+        '<rect class="pm-bell-gold" x="5" y="30" width="20" height="5"/>' +
+        '<rect class="pm-bell-clapper" x="12" y="35" width="6" height="5"/>' +
+        "</svg>" +
+        speciesDef.svg;
       mascot.style.setProperty("--pm-color", color);
       // Tom secundário (pernas/sapato), derivado da cor principal — só pra
       // não ficar tudo de uma cor lisa só. Se "color" não for um hex (ex.
@@ -3826,6 +3960,13 @@
         "pm-costume-winter",
         "pm-costume-halloween",
         "pm-costume-valentine",
+        "pm-costume-carnival",
+        "pm-costume-christmas",
+        // #tesouro: acessório temporário "achado" ao pousar num elemento
+        // marcado com data-pm-treasure (ver checkTreasure()) — é estado
+        // independente da máquina de estados principal, igual a
+        // humor/fantasia acima, por isso precisa estar aqui também.
+        "pm-treasure-found",
         "pm-dancing",
         "pm-theme-dark",
         "pm-night-owl",
@@ -4138,6 +4279,7 @@
           ambientFx.scheduleMirrorMoment();
           ambientFx.schedulePeriodCheck();
           ambientFx.scheduleLeaf();
+          if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
         }
         ambientFx.scheduleBlink();
         if (species === "robot") ambientFx.scheduleGlitch();
@@ -4473,6 +4615,38 @@
       function checkLandingReaction() {
         if (standingEl && (standingEl.disabled || standingEl.getAttribute("aria-disabled") === "true")) {
           playStumble(true);
+        }
+        checkTreasure();
+      }
+      // #tesouro: página marca um elemento com `data-pm-treasure` (ver
+      // README) — se ele pousar exatamente ali durante a locomoção normal
+      // (reaproveita a mesma `standingEl` que já guarda onde ele está
+      // pisando agora, atualizada por pickJumpTarget/pickNearestTarget/
+      // moveTo/etc.), "acha" um acessório visual temporário (coroa) por
+      // TREASURE_DURATION ms, com uma fala comemorando. Pousar de novo no
+      // mesmo elemento (ou em outro marcado) enquanto o acessório ainda
+      // está ativo só estende o tempo, sem repetir a fala/reação.
+      var treasureTimer = null;
+      var TREASURE_DURATION = 13000; // 13s — dentro da janela de 10-15s pedida
+      function checkTreasure() {
+        if (!standingEl || typeof standingEl.hasAttribute !== "function" || !standingEl.hasAttribute("data-pm-treasure")) {
+          return;
+        }
+        var wasActive = mascot.classList.contains("pm-treasure-found");
+        mascot.classList.add("pm-treasure-found");
+        clearTimeout(treasureTimer);
+        treasureTimer = setTimeout(function () {
+          mascot.classList.remove("pm-treasure-found");
+        }, TREASURE_DURATION);
+        if (!wasActive) {
+          mascot.classList.add("pm-waving");
+          setMouth("happy");
+          bubble.queue(t("treasureFound"), 2000);
+          emit("treasure", {});
+          setTimeout(function () {
+            mascot.classList.remove("pm-waving");
+            if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+          }, 900);
         }
       }
       function walkStep(ts) {
@@ -5512,6 +5686,7 @@
         applyAmbientAccessories: applyAmbientAccessories,
         getLastPeriodBucket: getLastPeriodBucket,
         setLastPeriodBucket: setLastPeriodBucket,
+        spawnConfetti: spawnConfetti,
       });
 
       // ---- de vez em quando, ele vai até a ponta de onde está, se
@@ -5821,6 +5996,7 @@
         clearTimeout(edgePeekTimer);
         ambientFx.stopPeriodCheck();
         ambientFx.stopLeaf();
+        ambientFx.stopCarnivalConfetti();
       }
       function resumeAmbientTimersIfNeeded() {
         if (dormant || state !== STATE.WALKING) return;
@@ -5830,6 +6006,7 @@
         ambientFx.scheduleMirrorMoment();
         ambientFx.schedulePeriodCheck();
         ambientFx.scheduleLeaf();
+        if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
       }
       function onVisibilityChange() {
         if (document.hidden) {
@@ -6120,6 +6297,7 @@
             }
           }
           clearTimeout(patrolTimer);
+          clearTimeout(treasureTimer);
           bubble.destroy();
           clearTimeout(homesickTimer);
           clearTimeout(edgePeekTimer);

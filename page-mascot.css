@@ -591,6 +591,186 @@
   transform: translateX(-50%) rotate(45deg);
 }
 
+/* ---- Carnaval (máscara + confete — ver #decisão-carnaval/natal em
+   appearance.js): diferente das 4 fantasias acima, que são só
+   div+clip-path, a máscara é um <svg> inline de pixel art de verdade
+   (grade de <rect>, mesma técnica das espécies em src/species/*.js),
+   porque uma máscara com buracos de olho pede mais detalhe do que um
+   clip-path simples dá de forma legível. Sem fantasia-chapéu própria
+   (.pm-costume fica escondido) — só a máscara sobre o rosto + confete
+   periódico (ver scheduleCarnivalConfetti em ambient-fx.js). ---- */
+.pm-carnival-mask {
+  position: absolute;
+  pointer-events: none;
+  display: none;
+  top: 31%;
+  left: 50%;
+  width: 60%;
+  height: 20%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+/* Mesma ideia do -21.6% do .pm-costume pras espécies sem letterboxing
+   (feetRatio:1) — aqui o alvo é a faixa dos olhos, não o topo da
+   cabeça, por isso o ajuste é bem menor. */
+.pm-mascot:not(.pm-species-classic) .pm-carnival-mask {
+  top: 22%;
+  height: 26%;
+}
+.pm-mascot.pm-species-baby-dino .pm-carnival-mask { left: 68.75%; }
+.pm-mascot.pm-species-baby-dino.pm-facing-left .pm-carnival-mask { left: 31.25%; }
+.pm-mascot.pm-costume-carnival .pm-carnival-mask { display: block; }
+.pm-mask-gold { fill: #ffd54a; }
+.pm-mask-purple { fill: #7c83fd; }
+
+/* ---- Natal (laço + sininho — distinto do "winter" genérico, ver
+   #decisão-carnaval/natal em appearance.js): dois <svg> inline
+   separados (mesma técnica de grade de <rect> da máscara acima),
+   montados no mesmo "slot" de cabeça que .pm-costume usa (mesmos
+   offsets por espécie), um por cima do outro — o laço fica na posição
+   de chapéu, o sino pendurado logo abaixo, balançando ao andar. ---- */
+.pm-christmas-bow,
+.pm-christmas-bell {
+  position: absolute;
+  pointer-events: none;
+  display: none;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.pm-christmas-bow {
+  top: -8%;
+  width: 36%;
+  height: 20%;
+}
+.pm-christmas-bell {
+  top: 10%;
+  width: 14%;
+  height: 16%;
+  transform-origin: 50% 0%;
+}
+.pm-mascot:not(.pm-species-classic) .pm-christmas-bow { top: -20%; }
+.pm-mascot:not(.pm-species-classic) .pm-christmas-bell { top: -2%; }
+.pm-mascot.pm-species-baby-dino .pm-christmas-bow,
+.pm-mascot.pm-species-baby-dino .pm-christmas-bell {
+  left: 68.75%;
+}
+.pm-mascot.pm-species-baby-dino.pm-facing-left .pm-christmas-bow,
+.pm-mascot.pm-species-baby-dino.pm-facing-left .pm-christmas-bell {
+  left: 31.25%;
+}
+.pm-mascot.pm-costume-christmas .pm-christmas-bow,
+.pm-mascot.pm-costume-christmas .pm-christmas-bell {
+  display: block;
+}
+.pm-bow-red { fill: #e74c3c; }
+.pm-bow-knot { fill: #ffd54a; }
+.pm-bell-gold { fill: #ffd54a; }
+.pm-bell-clapper { fill: #b8860b; }
+@keyframes pm-bell-jingle {
+  0%, 100% { transform: translateX(-50%) rotate(0deg); }
+  50% { transform: translateX(-50%) rotate(10deg); }
+}
+.pm-mascot.pm-costume-christmas.pm-walking .pm-christmas-bell {
+  animation: pm-bell-jingle 0.5s ease-in-out infinite;
+}
+
+/* ---- #4: desenho do MESMO chapéu variando por espécie (não só
+   reposicionamento) — ver README. circle (bolinha): o cone reto de pé
+   do chapéu de festa comum destoa da silhueta redonda; vira uma faixa
+   curva "deitada" sobre o topo, acompanhando a curvatura do corpo em
+   vez de furar pra cima. ---- */
+.pm-mascot.pm-species-circle.pm-costume-party .pm-costume {
+  top: -10%;
+  height: 16%;
+}
+.pm-mascot.pm-species-circle.pm-costume-party .pm-costume::before {
+  clip-path: none;
+  border-radius: 50% 50% 10% 10% / 100% 100% 30% 30%;
+}
+.pm-mascot.pm-species-circle.pm-costume-party .pm-costume::after {
+  top: -6%;
+  width: 18%;
+  height: 18%;
+}
+
+/* ---- #4: ghost — um gorro "preso" rígido destoa de uma criatura sem
+   cabeça fixa que flutua o tempo todo; vira uma versão mais solta (bordas
+   arredondadas/escorridas em vez do cone pontudo) que flutua com um
+   balanço próprio, independente do resto do corpo. ---- */
+.pm-mascot.pm-species-ghost.pm-costume-winter .pm-costume {
+  opacity: 0.88;
+  animation: pm-ghost-hat-float 2.6s ease-in-out infinite;
+}
+.pm-mascot.pm-species-ghost.pm-costume-winter .pm-costume::before {
+  clip-path: none;
+  border-radius: 50% 50% 35% 65% / 55% 55% 45% 45%;
+}
+@keyframes pm-ghost-hat-float {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-6%); }
+}
+
+/* ---- #tesouro: acessório temporário "achado" ao pousar num elemento
+   marcado com data-pm-treasure (ver checkTreasure() em mascot.js e o
+   README) — mesma técnica de camadas do .pm-costume (corpo principal +
+   ::before/::after + .pm-treasure-trim), só que independente da
+   fantasia sazonal (por isso z-index mais alto, fica por cima se as
+   duas coincidirem). ---- */
+.pm-treasure,
+.pm-treasure-trim {
+  position: absolute;
+  pointer-events: none;
+  display: none;
+}
+.pm-treasure {
+  top: -8%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 46%;
+  height: 24%;
+  z-index: 2;
+}
+.pm-mascot:not(.pm-species-classic) .pm-treasure { top: -24%; }
+.pm-mascot.pm-species-baby-dino .pm-treasure { left: 68.75%; }
+.pm-mascot.pm-species-baby-dino.pm-facing-left .pm-treasure { left: 31.25%; }
+.pm-mascot.pm-treasure-found .pm-treasure {
+  display: block;
+  animation: pm-treasure-glow 1.1s ease-in-out infinite;
+}
+.pm-mascot.pm-treasure-found .pm-treasure::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffd54a;
+  clip-path: polygon(0% 100%, 0% 45%, 20% 70%, 35% 15%, 50% 55%, 65% 15%, 80% 70%, 100% 45%, 100% 100%);
+}
+.pm-mascot.pm-treasure-found .pm-treasure-trim {
+  display: block;
+  bottom: -8%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60%;
+  height: 14%;
+  background: #e0a800;
+  border-radius: 2px;
+}
+.pm-mascot.pm-treasure-found .pm-treasure::after {
+  content: "";
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  width: 16%;
+  height: 16%;
+  transform: translateX(-50%);
+  background: #e0426b;
+  border-radius: 50%;
+}
+@keyframes pm-treasure-glow {
+  0%, 100% { filter: drop-shadow(0 0 2px #ffd54a); }
+  50% { filter: drop-shadow(0 0 6px #ffe98a); }
+}
+
 /* Sobrancelhas de raiva, só aparecem sendo arrastado (ver .pm-dragging
    abaixo) — escondidas em repouso pra não poluir a carinha neutra. */
 .pm-eyebrows { opacity: 0; transition: opacity 0.12s ease; }

@@ -176,8 +176,54 @@ export function createMascot(triggers, opts) {
     mascot.className = "pm-mascot pm-hidden pm-species-" + species;
     mascot.setAttribute("aria-hidden", "true");
     mascot.style.setProperty("--pm-size", size + "px");
+    // ---- #carnaval/#natal/#tesouro: acessórios extras além de
+    // ".pm-costume" (hat genérico já existente) — a máscara de Carnaval
+    // e o laço+sino de Natal são SVG inline em pixel art (não divs com
+    // CSS gradient/clip-path como o chapéu, porque uma máscara com
+    // buracos de olho e um sino com badalo pedem mais detalhe que um
+    // clip-path simples dá de forma legível); ".pm-treasure" segue o
+    // mesmo padrão div+pseudo-elemento do chapéu (ver CSS), só que como
+    // acessório independente da fantasia sazonal. ----
     mascot.innerHTML =
-      '<div class="pm-bubble"></div><div class="pm-costume"><i class="pm-costume-trim"></i></div>' + speciesDef.svg;
+      '<div class="pm-bubble"></div>' +
+      '<div class="pm-costume"><i class="pm-costume-trim"></i></div>' +
+      '<div class="pm-treasure"><i class="pm-treasure-trim"></i></div>' +
+      '<svg class="pm-carnival-mask" viewBox="0 0 98 42">' +
+      '<rect class="pm-mask-gold" x="14" y="0" width="14" height="14"/>' +
+      '<rect class="pm-mask-gold" x="70" y="0" width="14" height="14"/>' +
+      '<rect class="pm-mask-purple" x="0" y="14" width="14" height="14"/>' +
+      '<rect class="pm-mask-purple" x="14" y="14" width="14" height="14"/>' +
+      '<rect class="pm-mask-gold" x="42" y="14" width="14" height="14"/>' +
+      '<rect class="pm-mask-purple" x="70" y="14" width="14" height="14"/>' +
+      '<rect class="pm-mask-purple" x="84" y="14" width="14" height="14"/>' +
+      '<rect class="pm-mask-purple" x="14" y="28" width="14" height="14"/>' +
+      '<rect class="pm-mask-purple" x="28" y="28" width="14" height="14"/>' +
+      '<rect class="pm-mask-gold" x="42" y="28" width="14" height="14"/>' +
+      '<rect class="pm-mask-purple" x="56" y="28" width="14" height="14"/>' +
+      '<rect class="pm-mask-purple" x="70" y="28" width="14" height="14"/>' +
+      "</svg>" +
+      '<svg class="pm-christmas-bow" viewBox="0 0 40 30">' +
+      '<rect class="pm-bow-red" x="15" y="0" width="10" height="5"/>' +
+      '<rect class="pm-bow-red" x="10" y="5" width="20" height="5"/>' +
+      '<rect class="pm-bow-red" x="5" y="10" width="10" height="5"/>' +
+      '<rect class="pm-bow-red" x="25" y="10" width="10" height="5"/>' +
+      '<rect class="pm-bow-red" x="5" y="15" width="10" height="5"/>' +
+      '<rect class="pm-bow-red" x="25" y="15" width="10" height="5"/>' +
+      '<rect class="pm-bow-red" x="10" y="20" width="20" height="5"/>' +
+      '<rect class="pm-bow-red" x="15" y="25" width="10" height="5"/>' +
+      '<rect class="pm-bow-knot" x="15" y="10" width="10" height="10"/>' +
+      "</svg>" +
+      '<svg class="pm-christmas-bell" viewBox="0 0 30 40">' +
+      '<rect class="pm-bell-gold" x="10" y="0" width="10" height="5"/>' +
+      '<rect class="pm-bell-gold" x="10" y="5" width="10" height="5"/>' +
+      '<rect class="pm-bell-gold" x="5" y="10" width="20" height="5"/>' +
+      '<rect class="pm-bell-gold" x="0" y="15" width="30" height="5"/>' +
+      '<rect class="pm-bell-gold" x="0" y="20" width="30" height="5"/>' +
+      '<rect class="pm-bell-gold" x="0" y="25" width="30" height="5"/>' +
+      '<rect class="pm-bell-gold" x="5" y="30" width="20" height="5"/>' +
+      '<rect class="pm-bell-clapper" x="12" y="35" width="6" height="5"/>' +
+      "</svg>" +
+      speciesDef.svg;
     mascot.style.setProperty("--pm-color", color);
     // Tom secundário (pernas/sapato), derivado da cor principal — só pra
     // não ficar tudo de uma cor lisa só. Se "color" não for um hex (ex.
@@ -393,6 +439,13 @@ export function createMascot(triggers, opts) {
       "pm-costume-winter",
       "pm-costume-halloween",
       "pm-costume-valentine",
+      "pm-costume-carnival",
+      "pm-costume-christmas",
+      // #tesouro: acessório temporário "achado" ao pousar num elemento
+      // marcado com data-pm-treasure (ver checkTreasure()) — é estado
+      // independente da máquina de estados principal, igual a
+      // humor/fantasia acima, por isso precisa estar aqui também.
+      "pm-treasure-found",
       "pm-dancing",
       "pm-theme-dark",
       "pm-night-owl",
@@ -705,6 +758,7 @@ export function createMascot(triggers, opts) {
         ambientFx.scheduleMirrorMoment();
         ambientFx.schedulePeriodCheck();
         ambientFx.scheduleLeaf();
+        if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
       }
       ambientFx.scheduleBlink();
       if (species === "robot") ambientFx.scheduleGlitch();
@@ -1040,6 +1094,38 @@ export function createMascot(triggers, opts) {
     function checkLandingReaction() {
       if (standingEl && (standingEl.disabled || standingEl.getAttribute("aria-disabled") === "true")) {
         playStumble(true);
+      }
+      checkTreasure();
+    }
+    // #tesouro: página marca um elemento com `data-pm-treasure` (ver
+    // README) — se ele pousar exatamente ali durante a locomoção normal
+    // (reaproveita a mesma `standingEl` que já guarda onde ele está
+    // pisando agora, atualizada por pickJumpTarget/pickNearestTarget/
+    // moveTo/etc.), "acha" um acessório visual temporário (coroa) por
+    // TREASURE_DURATION ms, com uma fala comemorando. Pousar de novo no
+    // mesmo elemento (ou em outro marcado) enquanto o acessório ainda
+    // está ativo só estende o tempo, sem repetir a fala/reação.
+    var treasureTimer = null;
+    var TREASURE_DURATION = 13000; // 13s — dentro da janela de 10-15s pedida
+    function checkTreasure() {
+      if (!standingEl || typeof standingEl.hasAttribute !== "function" || !standingEl.hasAttribute("data-pm-treasure")) {
+        return;
+      }
+      var wasActive = mascot.classList.contains("pm-treasure-found");
+      mascot.classList.add("pm-treasure-found");
+      clearTimeout(treasureTimer);
+      treasureTimer = setTimeout(function () {
+        mascot.classList.remove("pm-treasure-found");
+      }, TREASURE_DURATION);
+      if (!wasActive) {
+        mascot.classList.add("pm-waving");
+        setMouth("happy");
+        bubble.queue(t("treasureFound"), 2000);
+        emit("treasure", {});
+        setTimeout(function () {
+          mascot.classList.remove("pm-waving");
+          if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+        }, 900);
       }
     }
     function walkStep(ts) {
@@ -2079,6 +2165,7 @@ export function createMascot(triggers, opts) {
       applyAmbientAccessories: applyAmbientAccessories,
       getLastPeriodBucket: getLastPeriodBucket,
       setLastPeriodBucket: setLastPeriodBucket,
+      spawnConfetti: spawnConfetti,
     });
 
     // ---- de vez em quando, ele vai até a ponta de onde está, se
@@ -2388,6 +2475,7 @@ export function createMascot(triggers, opts) {
       clearTimeout(edgePeekTimer);
       ambientFx.stopPeriodCheck();
       ambientFx.stopLeaf();
+      ambientFx.stopCarnivalConfetti();
     }
     function resumeAmbientTimersIfNeeded() {
       if (dormant || state !== STATE.WALKING) return;
@@ -2397,6 +2485,7 @@ export function createMascot(triggers, opts) {
       ambientFx.scheduleMirrorMoment();
       ambientFx.schedulePeriodCheck();
       ambientFx.scheduleLeaf();
+      if (mascot.classList.contains("pm-costume-carnival")) ambientFx.scheduleCarnivalConfetti();
     }
     function onVisibilityChange() {
       if (document.hidden) {
@@ -2687,6 +2776,7 @@ export function createMascot(triggers, opts) {
           }
         }
         clearTimeout(patrolTimer);
+        clearTimeout(treasureTimer);
         bubble.destroy();
         clearTimeout(homesickTimer);
         clearTimeout(edgePeekTimer);

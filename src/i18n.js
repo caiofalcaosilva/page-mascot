@@ -63,6 +63,7 @@ export var I18N = {
     networkError: "Ixi, uma requisição falhou.",
     elementGone: "Ué, cadê?",
     caught: "Peguei!",
+    treasureFound: "Olha o que eu achei! ✨",
     greetCrowd: "Eaew, galera toda aqui!",
     thrown: [
       "Ei! Isso doeu, sabia?",
@@ -154,6 +155,7 @@ export var I18N = {
     networkError: "Uh oh, a request failed.",
     elementGone: "Huh, where'd it go?",
     caught: "Got it!",
+    treasureFound: "Look what I found! ✨",
     greetCrowd: "Whoa, everyone's here!",
     thrown: [
       "Hey! That hurt, you know?",
@@ -243,6 +245,7 @@ export var I18N = {
     networkError: "Uy, una solicitud falló.",
     elementGone: "¿Eh, dónde quedó?",
     caught: "¡Lo atrapé!",
+    treasureFound: "¡Mira lo que encontré! ✨",
     greetCrowd: "¡Uy, todo el mundo está aquí!",
     thrown: [
       "¡Oye! Eso dolió, ¿sabes?",
