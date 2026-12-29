@@ -1097,6 +1097,79 @@
   }
 
 
+  // ---- loop requestAnimationFrame nativo único, compartilhado por
+  // todas as instâncias do mascote na página. Antes, cada instância
+  // chamava requestAnimationFrame/cancelAnimationFrame nativas por
+  // conta própria pra tocar sua própria locomoção (walkStep, jumpStep,
+  // throwStep, magnetScatterStep etc.) — numa página com várias
+  // instâncias (até maxInstances) isso virava uma pilha de chamadas
+  // nativas concorrentes, uma por bichinho. Este módulo é um singleton
+  // (estado de módulo, de propósito — compartilhado entre todas as
+  // instâncias criadas na página, nunca injetado por instância) que
+  // expõe scheduleFrame/cancelFrame com a mesma semântica de
+  // requestAnimationFrame/cancelAnimationFrame nativas (uma única
+  // chamada por registro; quem quiser continuar no frame seguinte
+  // chama scheduleFrame de novo, exatamente como o código já fazia na
+  // mão), mas por baixo mantém só um laço requestAnimationFrame nativo
+  // rodando por vez pra página inteira. ----
+
+  // Callbacks aguardando o próximo frame real, indexados pelo token
+  // devolvido por scheduleFrame. "currentBatch" só existe enquanto
+  // nativeTick está no meio de disparar os callbacks do frame atual —
+  // serve pra cancelFrame conseguir remover dali também um callback
+  // que ainda não teve sua vez nesse mesmo frame (igual
+  // cancelAnimationFrame nativa cancelaria).
+  var pending = new Map();
+  var currentBatch = null;
+  var nextToken = 1;
+  var loopRunning = false;
+
+  function nativeTick(ts) {
+    // Tira uma cópia da lista atual e limpa o registro antes de
+    // invocar — senão um callback que se reagenda pra "continuar" (o
+    // padrão de todo mundo que chama scheduleFrame de novo de dentro de
+    // si mesmo) entraria no mesmo Map que ainda estamos percorrendo e
+    // acabaria disparando duas vezes no mesmo frame.
+    currentBatch = pending;
+    pending = new Map();
+    currentBatch.forEach(function (callback) {
+      callback(ts);
+    });
+    currentBatch = null;
+    // Só reagenda a próxima rAF nativa se sobrou alguém registrado —
+    // nunca deixa um loop nativo girando à toa sem nenhum callback
+    // pendente.
+    if (pending.size > 0) {
+      requestAnimationFrame(nativeTick);
+    } else {
+      loopRunning = false;
+    }
+  }
+
+  function scheduleFrame(callback) {
+    var token = nextToken++;
+    pending.set(token, callback);
+    // Só chama a rAF nativa de verdade se ainda não houver um loop
+    // nativo rodando — evita empilhar várias chamadas nativas quando
+    // várias instâncias pedem um frame no mesmo tick de JS.
+    if (!loopRunning) {
+      loopRunning = true;
+      requestAnimationFrame(nativeTick);
+    }
+    return token;
+  }
+
+  function cancelFrame(token) {
+    if (token === null || token === undefined) return;
+    pending.delete(token);
+    // Se cancelFrame for chamado de dentro de outro callback do mesmo
+    // frame (antes do alvo ter rodado), remove também do lote em
+    // andamento — Map.forEach não visita uma entrada removida antes de
+    // chegar nela, então isso cancela de fato, igual a nativa faria.
+    if (currentBatch) currentBatch.delete(token);
+  }
+
+
   // ---- áudio: tudo sintetizado na hora (osciladores 8-bit), sem nenhum
   // arquivo de música/som de terceiros. Só inicializa no primeiro clique
   // (gesto do usuário), por causa da autoplay policy dos navegadores.
@@ -1900,6 +1973,7 @@
   // precisa do que vem injetado via deps, nunca lê state/edge/rafId
   // diretamente — sempre por getter, já que outras partes do sistema
   // (locomoção, soneca, etc.) também escrevem nesses valores. ----
+
   function createInputHandling(deps) {
     var mascot = deps.mascot;
     var STATE = deps.STATE;
@@ -2040,7 +2114,7 @@
     }
 
     function triggerPhotoMode() {
-      cancelAnimationFrame(getRafId());
+      cancelFrame(getRafId());
       clearPatrolTimer();
       if (species === "square") squareClearVisual();
       if (species === "baby-dino") babyDinoClearTail();
@@ -2091,7 +2165,7 @@
         }
         lastClickAt = nowTs;
       }
-      cancelAnimationFrame(getRafId());
+      cancelFrame(getRafId());
       clearPatrolTimer();
       if (species === "square") squareClearVisual();
       if (species === "baby-dino") babyDinoClearTail();
@@ -2220,7 +2294,7 @@
           touchMouseActivity();
           if (isResting()) wakeFromResting();
         }
-        cancelAnimationFrame(getRafId());
+        cancelFrame(getRafId());
         clearPatrolTimer();
         if (species === "square") squareClearVisual();
         if (species === "baby-dino") babyDinoClearTail();
@@ -2287,6 +2361,7 @@
   // coordenadas do mouse continuam em mascot.js (lidas por locomoção,
   // reações de scroll/formulário etc.), e chegam aqui via getter/setter
   // injetados, como em input.js. ----
+
   function createIdleBehaviors(deps) {
     var mascot = deps.mascot;
     var mascotSvg = deps.mascotSvg;
@@ -2538,7 +2613,7 @@
     function enterRestingNow() {
       if (isResting() || getState() !== STATE.WALKING) return;
       setResting(true);
-      cancelAnimationFrame(getRafId());
+      cancelFrame(getRafId());
       clearPatrolTimer();
       if (species === "square") squareClearVisual();
       if (species === "baby-dino") babyDinoClearTail();
@@ -2723,7 +2798,7 @@
     function onScroll() {
       if (scrollCheckScheduled) return;
       scrollCheckScheduled = true;
-      requestAnimationFrame(function () {
+      scheduleFrame(function () {
         scrollCheckScheduled = false;
         handleScrollCheck();
       });
@@ -2749,7 +2824,7 @@
     function onScrollBottomCheck() {
       if (bottomCheckScheduled) return;
       bottomCheckScheduled = true;
-      requestAnimationFrame(function () {
+      scheduleFrame(function () {
         bottomCheckScheduled = false;
         if (bottomCommented || getState() !== STATE.WALKING || isResting()) return;
         var doc = document.documentElement;
@@ -2768,7 +2843,7 @@
     function onWindowResize() {
       if (resizeScheduled) return;
       resizeScheduled = true;
-      requestAnimationFrame(function () {
+      scheduleFrame(function () {
         resizeScheduled = false;
         handleScrollCheck();
       });
@@ -3232,6 +3307,7 @@
   // nunca mexer no loop de locomoção. Por isso fica fora daqui
   // dance()/fleeFromCursor(), que cancelam/reiniciam o rAF e por isso
   // continuam em mascot.js. ----
+
   function createEffects(deps) {
     var mascot = deps.mascot;
     var STATE = deps.STATE;
@@ -3359,7 +3435,7 @@
       // quadro seguinte — sem esse adiamento de 1 frame, a transição de
       // opacidade nunca dispara (o navegador aplicaria os dois estados
       // no mesmo paint).
-      requestAnimationFrame(function () {
+      scheduleFrame(function () {
         el.classList.add("pm-trail-fade");
       });
       setTimeout(function () {
@@ -5291,8 +5367,8 @@
       // ---- andar pela borda atual (linear, velocidade constante) ----
       function startLoop() {
         lastFrame = null;
-        cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(walkStep);
+        cancelFrame(rafId);
+        rafId = scheduleFrame(walkStep);
       }
       // #20: "lendo" — olhos varrem de um lado a outro por um tempo, bem
       // mais longo que a pausa normal de patrulha.
@@ -5440,7 +5516,7 @@
         advanceGroundMove(dx, dist, dt);
         applyPos();
         updateDebug();
-        rafId = requestAnimationFrame(walkStep);
+        rafId = scheduleFrame(walkStep);
       }
 
       // ---- pular de uma borda pra outra (arco de verdade, não reta) ----
@@ -5450,7 +5526,7 @@
       // "float" — mesma viagem, arco bem mais baixo, sem o salto brusco.
       var jumpSmooth = false;
       function startJumpTo(dest, onArrive, smooth) {
-        cancelAnimationFrame(rafId);
+        cancelFrame(rafId);
         clearTimeout(patrolTimer);
         // Se uma espécie com transform próprio (ex: square mid-tombo) for
         // interrompida bem no meio de um trecho, sem isso o pulo inteiro
@@ -5470,8 +5546,8 @@
         state = STATE.JUMPING;
         setClasses("pm-out pm-jumping");
         if (!jumpSmooth) audio.sfxJump();
-        cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(jumpStep);
+        cancelFrame(rafId);
+        rafId = scheduleFrame(jumpStep);
       }
       function jumpStep(ts) {
         if (state !== STATE.JUMPING) return;
@@ -5512,7 +5588,7 @@
           checkLandingReaction();
           return;
         }
-        rafId = requestAnimationFrame(jumpStep);
+        rafId = scheduleFrame(jumpStep);
       }
       // #atração-magnética: sempre que pousa perto o bastante de outra
       // instância (por ter ido atrás dela de propósito, ou só por acaso),
@@ -5544,7 +5620,7 @@
       // ele plana suavemente até a borda visível mais próxima.
       var fallSmooth = false;
       function startFallTo(dest, smooth) {
-        cancelAnimationFrame(rafId);
+        cancelFrame(rafId);
         clearTimeout(patrolTimer);
         if (species === "square") squareClearVisual();
         if (species === "baby-dino") babyDinoClearTail();
@@ -5557,7 +5633,7 @@
         jumpStart = performance.now();
         state = STATE.FALLING;
         setClasses("pm-out pm-falling");
-        rafId = requestAnimationFrame(fallStep);
+        rafId = scheduleFrame(fallStep);
       }
       function fallStep(ts) {
         if (state !== STATE.FALLING) return;
@@ -5576,7 +5652,7 @@
           checkLandingReaction();
           return;
         }
-        rafId = requestAnimationFrame(fallStep);
+        rafId = scheduleFrame(fallStep);
       }
 
       // ---- #física-de-arremesso: ao soltar o arrasto rápido demais, em
@@ -5744,7 +5820,7 @@
       // usado tanto ao terminar de remontar de verdade quanto ao
       // interromper o espalhar na marra (#cancelThrow, pegar no meio).
       function resetMagnetPieces() {
-        cancelAnimationFrame(magnetScatterRafId);
+        cancelFrame(magnetScatterRafId);
         clearTimeout(magnetTrembleTimer);
         if (magnetPieces) {
           magnetPieces.forEach(function (p) {
@@ -5865,7 +5941,7 @@
           };
         });
         magnetScatterLastTs = performance.now();
-        magnetScatterRafId = requestAnimationFrame(magnetScatterStep);
+        magnetScatterRafId = scheduleFrame(magnetScatterStep);
       }
 
       // O corpo fica congelado (pos.x/pos.y) no ponto do impacto
@@ -5972,10 +6048,10 @@
         if (allSettled) {
           magnetSettledAt = performance.now();
           magnetTrembleUntil = magnetSettledAt + MAGNET_SETTLE_PAUSE + MAGNET_TREMBLE_HOLD;
-          magnetScatterRafId = requestAnimationFrame(magnetScatterTrembleStep);
+          magnetScatterRafId = scheduleFrame(magnetScatterTrembleStep);
           return;
         }
-        magnetScatterRafId = requestAnimationFrame(magnetScatterStep);
+        magnetScatterRafId = scheduleFrame(magnetScatterStep);
       }
 
       // Depois de cair, fica parado de verdade por um tempo (sem
@@ -5987,7 +6063,7 @@
         clampMagnetBodyToViewport();
         var tNow = performance.now();
         if (tNow < magnetSettledAt + MAGNET_SETTLE_PAUSE) {
-          magnetScatterRafId = requestAnimationFrame(magnetScatterTrembleStep);
+          magnetScatterRafId = scheduleFrame(magnetScatterTrembleStep);
           return;
         }
         // ---- #tremor-proporcional-ao-size: a amplitude em si (jx/jy)
@@ -6020,7 +6096,7 @@
             "deg)";
         });
         if (tNow < magnetTrembleUntil) {
-          magnetScatterRafId = requestAnimationFrame(magnetScatterTrembleStep);
+          magnetScatterRafId = scheduleFrame(magnetScatterTrembleStep);
           return;
         }
         startMagnetReassemble();
@@ -6076,7 +6152,7 @@
       // transição pendentes antes do arrasto normal assumir o
       // controle. ----
       function cancelThrow() {
-        cancelAnimationFrame(rafId);
+        cancelFrame(rafId);
         clearTimeout(patrolTimer);
         throwRecovering = false;
         throwOnGround = false;
@@ -6088,7 +6164,7 @@
       }
 
       function startThrow(vx, vy) {
-        cancelAnimationFrame(rafId);
+        cancelFrame(rafId);
         clearTimeout(patrolTimer);
         if (species === "square") squareClearVisual();
         if (species === "baby-dino") babyDinoClearTail();
@@ -6123,7 +6199,7 @@
         // THROW_MIN_SPEED em input.js — não um arrasto solto suave) ----
         stats.throws++;
         checkAchievements();
-        rafId = requestAnimationFrame(throwIsGhost ? throwStepGhost : throwStep);
+        rafId = scheduleFrame(throwIsGhost ? throwStepGhost : throwStep);
       }
       // Ghost: sem gravidade, só desacelera no ar por resistência até
       // parar — ricocheteia nas 4 bordas da área visível (igual ele já
@@ -6186,7 +6262,7 @@
           playThrowImpactReaction(false);
           return;
         }
-        rafId = requestAnimationFrame(throwStepGhost);
+        rafId = scheduleFrame(throwStepGhost);
       }
       // Voo físico: gravidade de verdade, ricocheteando nas paredes
       // esquerda/direita/teto da área visível (perdendo energia a cada
@@ -6307,7 +6383,7 @@
             return;
           }
         }
-        rafId = requestAnimationFrame(throwStep);
+        rafId = scheduleFrame(throwStep);
       }
       // Arrasto no chão: a velocidade horizontal que sobrou do impacto
       // vai freando por atrito até parar — "se arrasta um pouco de
@@ -6317,7 +6393,7 @@
         throwVX = vx;
         throwOnGround = true;
         throwLastTs = performance.now();
-        rafId = requestAnimationFrame(throwSlideStep);
+        rafId = scheduleFrame(throwSlideStep);
       }
       function throwSlideStep(ts) {
         if (state !== STATE.THROWN) return;
@@ -6346,7 +6422,7 @@
           if (!magnetScattering) playThrowImpactReaction(throwWillFaint);
           return;
         }
-        rafId = requestAnimationFrame(throwSlideStep);
+        rafId = scheduleFrame(throwSlideStep);
       }
       function playThrowImpactReaction(severe) {
         // O voo físico (throwStep/throwSlideStep) já terminou, mas o
@@ -6506,7 +6582,7 @@
       }
       function startEdgePeek() {
         clearTimeout(patrolTimer);
-        cancelAnimationFrame(rafId);
+        cancelFrame(rafId);
         var toMin = Math.abs(pos.x - edge.minX);
         var toMax = Math.abs(pos.x - edge.maxX);
         var edgeX = toMin > toMax ? edge.minX : edge.maxX;
@@ -6536,7 +6612,7 @@
         advanceGroundMove(dx, dist, dt);
         applyPos();
         updateDebug();
-        rafId = requestAnimationFrame(function (nextTs) {
+        rafId = scheduleFrame(function (nextTs) {
           edgePeekWalkStep(nextTs, edgeX, ts);
         });
       }
@@ -6593,7 +6669,7 @@
         });
       }
       function startPipeDescend() {
-        cancelAnimationFrame(rafId);
+        cancelFrame(rafId);
         jumpFrom.x = pos.x;
         jumpFrom.y = pos.y;
         var r = rectPage(activeAnchor().wrapper);
@@ -6606,7 +6682,7 @@
         // não só na metade do caminho.
         setClasses("pm-pipe");
         audio.sfxPipe();
-        rafId = requestAnimationFrame(pipeStep);
+        rafId = scheduleFrame(pipeStep);
       }
       function pipeStep(ts) {
         if (state !== STATE.RETURNING) return;
@@ -6618,7 +6694,7 @@
           finishReturn();
           return;
         }
-        rafId = requestAnimationFrame(pipeStep);
+        rafId = scheduleFrame(pipeStep);
       }
 
       // ---- voltar pra dentro da âncora: sugado, girando, some por trás ----
@@ -6630,7 +6706,7 @@
         // terminar fazia state=WALKING, reaparecendo o mascote depois
         // da página já ter mandado escondê-lo.
         cancelThrow();
-        cancelAnimationFrame(rafId);
+        cancelFrame(rafId);
         clearTimeout(patrolTimer);
         if (species === "square") squareClearVisual();
         if (species === "baby-dino") babyDinoClearTail();
@@ -6651,7 +6727,7 @@
         audio.sfxSuck(returnDuration / 1000);
         state = STATE.RETURNING;
         setClasses("pm-out pm-returning");
-        rafId = requestAnimationFrame(returnStep);
+        rafId = scheduleFrame(returnStep);
       }
       function returnStep(ts) {
         if (state !== STATE.RETURNING) return;
@@ -6671,7 +6747,7 @@
           finishReturn();
           return;
         }
-        rafId = requestAnimationFrame(returnStep);
+        rafId = scheduleFrame(returnStep);
       }
       function finishReturn() {
         ambientFx.stopArmWave();
@@ -6782,28 +6858,28 @@
       function resumeLoopIfNeeded() {
         if (state === STATE.WALKING && !resting) {
           lastFrame = null;
-          rafId = requestAnimationFrame(walkStep);
+          rafId = scheduleFrame(walkStep);
         } else if (state === STATE.JUMPING) {
           jumpStart = performance.now();
-          rafId = requestAnimationFrame(jumpStep);
+          rafId = scheduleFrame(jumpStep);
         } else if (state === STATE.FALLING) {
           jumpStart = performance.now();
-          rafId = requestAnimationFrame(fallStep);
+          rafId = scheduleFrame(fallStep);
         } else if (state === STATE.THROWN) {
           // Se já estiver só tonto/desmaiado esperando acordar
           // (throwRecovering), não há voo pra retomar: é um setTimeout
           // comum, que continua contando sozinho mesmo em segundo plano.
           if (!throwRecovering) {
             throwLastTs = performance.now();
-            rafId = requestAnimationFrame(throwIsGhost ? throwStepGhost : throwOnGround ? throwSlideStep : throwStep);
+            rafId = scheduleFrame(throwIsGhost ? throwStepGhost : throwOnGround ? throwSlideStep : throwStep);
           }
         } else if (state === STATE.RETURNING) {
           if (mascot.classList.contains("pm-pipe")) {
             jumpStart = performance.now();
-            rafId = requestAnimationFrame(pipeStep);
+            rafId = scheduleFrame(pipeStep);
           } else {
             returnStart = performance.now();
-            rafId = requestAnimationFrame(returnStep);
+            rafId = scheduleFrame(returnStep);
           }
         }
       }
@@ -6834,7 +6910,7 @@
       }
       function onVisibilityChange() {
         if (document.hidden) {
-          cancelAnimationFrame(rafId);
+          cancelFrame(rafId);
           pauseAmbientTimers();
         } else {
           resumeLoopIfNeeded();
@@ -6847,7 +6923,7 @@
       // fato andando por aí; parado/escondido, ignora o convite ----
       function dance() {
         if (state !== STATE.WALKING || resting) return;
-        cancelAnimationFrame(rafId);
+        cancelFrame(rafId);
         clearTimeout(patrolTimer);
         if (species === "square") squareClearVisual();
         if (species === "baby-dino") babyDinoClearTail();
@@ -7201,7 +7277,7 @@
           // continuaria escrevendo por cima da posição nova no quadro
           // seguinte, e o mascote "voltaria" sozinho pra trajetória antiga.
           cancelThrow();
-          cancelAnimationFrame(rafId);
+          cancelFrame(rafId);
           clearTimeout(patrolTimer);
           if (species === "square") squareClearVisual();
           if (species === "baby-dino") babyDinoClearTail();
@@ -7250,7 +7326,7 @@
           // magnetTrembleTimer), separados de rafId — sem isso, ele
           // continuaria rodando sobre um elemento já desanexado.
           resetMagnetPieces();
-          cancelAnimationFrame(rafId);
+          cancelFrame(rafId);
           document.removeEventListener("mousemove", onDragMove);
           document.removeEventListener("mouseup", onDragEnd);
           document.removeEventListener("touchmove", onTouchMove);

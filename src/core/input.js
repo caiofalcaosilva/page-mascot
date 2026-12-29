@@ -4,6 +4,8 @@
 // precisa do que vem injetado via deps, nunca lê state/edge/rafId
 // diretamente — sempre por getter, já que outras partes do sistema
 // (locomoção, soneca, etc.) também escrevem nesses valores. ----
+import { cancelFrame } from "./scheduler.js";
+
 export function createInputHandling(deps) {
   var mascot = deps.mascot;
   var STATE = deps.STATE;
@@ -144,7 +146,7 @@ export function createInputHandling(deps) {
   }
 
   function triggerPhotoMode() {
-    cancelAnimationFrame(getRafId());
+    cancelFrame(getRafId());
     clearPatrolTimer();
     if (species === "square") squareClearVisual();
     if (species === "baby-dino") babyDinoClearTail();
@@ -195,7 +197,7 @@ export function createInputHandling(deps) {
       }
       lastClickAt = nowTs;
     }
-    cancelAnimationFrame(getRafId());
+    cancelFrame(getRafId());
     clearPatrolTimer();
     if (species === "square") squareClearVisual();
     if (species === "baby-dino") babyDinoClearTail();
@@ -324,7 +326,7 @@ export function createInputHandling(deps) {
         touchMouseActivity();
         if (isResting()) wakeFromResting();
       }
-      cancelAnimationFrame(getRafId());
+      cancelFrame(getRafId());
       clearPatrolTimer();
       if (species === "square") squareClearVisual();
       if (species === "baby-dino") babyDinoClearTail();
