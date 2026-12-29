@@ -91,6 +91,7 @@ momento.
 | `attentionAlert` | `boolean` | `true` | Enquanto a aba está em segundo plano, pisca o título/favicon da página quando ele tem algo a "dizer" (ex: ao decidir voltar sozinho). |
 | `maxInstances` | `number` | `24` | Instâncias além desse total continuam clicáveis, mas saem da deambulação "de enfeite" (aceno, espelho, folha, etc.), pra páginas com muitos gatilhos não acumularem timers demais. |
 | `species` | `"classic" \| "square"` | `"classic"` | Qual criatura mostrar. Cada uma tem sua própria arte e física de locomoção (ver "Espécies" abaixo); as demais opções (cor, fantasia, humor, fala, som...) continuam valendo pra todas. |
+| `reducedFlash` | `boolean` | `false` | Desliga só os efeitos "estroboscópicos" (troca rápida de opacidade/cor — ex.: o glitch do `robot`, o pisca-pisca de título/favicon do `attentionAlert`), sem desligar o resto do movimento normal (andar, pular etc.), diferente de `prefers-reduced-motion`, que desliga o recurso inteiro. |
 
 ## Espécies
 
@@ -210,6 +211,17 @@ Lista: `pagemascot:emerge`, `pagemascot:hide`, `pagemascot:poke` (`detail.annoye
 - Respeita `prefers-reduced-motion: reduce` (desativa o recurso inteiro) e
   pausa sozinho — inclusive os timers de deambulação, não só a animação —
   quando a aba sai de foco.
+- **Acessibilidade**: respeita `prefers-contrast: more` (borda do balão de
+  fala mais grossa/escura, fundo em preto-e-branco puro, e um contorno bem
+  definido ao redor do corpo todo, pra se destacar melhor do fundo da
+  página); o elemento raiz ganha um `aria-label` dinâmico pra leitor de
+  tela, que muda conforme o que ele está fazendo (ex. "Mascote andando",
+  "Mascote dormindo", "Mascote falando: ...", "Mascote sendo arrastado pelo
+  usuário"), nos mesmos 3 idiomas dos textos padrão; e a opção
+  `reducedFlash` desliga só os efeitos de pisca-pisca rápido (glitch do
+  `robot`, pisca-pisca de atenção da aba), sem desligar o resto do
+  movimento, pra quem é sensível a luz piscando mas não precisa do
+  `prefers-reduced-motion` completo.
 - **Tropeços e near-miss**: de vez em quando tropeça sozinho (charme), e dá
   um sobressalto rápido se o cursor passar perto sem chegar a assustá-lo de
   verdade (isso é o `shy`, separado).

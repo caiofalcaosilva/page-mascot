@@ -82,6 +82,15 @@ export var I18N = {
       "Peças no lugar certo de novo.",
       "Isso quase me desmagnetizou!",
     ],
+    // ---- #acessibilidade: aria-label dinâmico do elemento raiz, pra
+    // leitores de tela — ver updateAria() em core/mascot.js. ----
+    ariaEmerging: "Mascote aparecendo",
+    ariaWalking: "Mascote andando",
+    ariaDragging: "Mascote sendo arrastado pelo usuário",
+    ariaReturning: "Mascote voltando para casa",
+    ariaSleeping: "Mascote dormindo",
+    ariaThrown: "Mascote se recuperando de um solavanco",
+    ariaTalkingPrefix: "Mascote falando: ",
   },
   en: {
     goodbye: "See ya!",
@@ -163,6 +172,13 @@ export var I18N = {
       "Pieces back where they belong.",
       "That almost demagnetized me!",
     ],
+    ariaEmerging: "Mascot appearing",
+    ariaWalking: "Mascot walking around",
+    ariaDragging: "Mascot being dragged by the user",
+    ariaReturning: "Mascot heading back home",
+    ariaSleeping: "Mascot sleeping",
+    ariaThrown: "Mascot recovering from a tumble",
+    ariaTalkingPrefix: "Mascot saying: ",
   },
   es: {
     goodbye: "¡Hasta luego!",
@@ -244,5 +260,12 @@ export var I18N = {
       "Piezas de vuelta en su sitio.",
       "¡Eso casi me desmagnetiza!",
     ],
+    ariaEmerging: "Mascota apareciendo",
+    ariaWalking: "Mascota caminando",
+    ariaDragging: "Mascota siendo arrastrada por el usuario",
+    ariaReturning: "Mascota volviendo a casa",
+    ariaSleeping: "Mascota durmiendo",
+    ariaThrown: "Mascota recuperándose de un golpe",
+    ariaTalkingPrefix: "Mascota diciendo: ",
   },
 };

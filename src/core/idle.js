@@ -19,6 +19,12 @@ export function createIdleBehaviors(deps) {
   var setEyesTransition = deps.setEyesTransition;
   var isResting = deps.isResting;
   var setResting = deps.setResting;
+  // ---- #acessibilidade: dormir/acordar não passa por setClasses()
+  // (só mexe em classList direto, ver enterRestingNow/wakeFromResting
+  // abaixo), então precisa atualizar o aria-label por fora — mesma
+  // função usada em todo o resto do arquivo principal (ver updateAria
+  // em mascot.js), não um rastreamento de estado próprio. ----
+  var updateAria = deps.updateAria;
   var getMirrorActive = deps.getMirrorActive;
   var setMouseXY = deps.setMouseXY;
   var touchMouseActivity = deps.touchMouseActivity;
@@ -252,6 +258,7 @@ export function createIdleBehaviors(deps) {
     setEyesTransition("none");
     setEyesTransform("scaleY(0.12)");
     startZzz();
+    if (updateAria) updateAria();
     emit("sleep", {});
   }
   function wakeFromResting() {
@@ -260,6 +267,7 @@ export function createIdleBehaviors(deps) {
     stopZzz();
     mascot.classList.remove("pm-resting");
     setEyesTransform("");
+    if (updateAria) updateAria();
     if (getState() === STATE.WALKING) {
       startPatrolSegment();
       mascot.classList.add("pm-walking");

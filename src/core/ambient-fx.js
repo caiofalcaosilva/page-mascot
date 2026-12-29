@@ -28,6 +28,12 @@ export function createAmbientFx(deps) {
   var applyAmbientAccessories = deps.applyAmbientAccessories;
   var getLastPeriodBucket = deps.getLastPeriodBucket;
   var setLastPeriodBucket = deps.setLastPeriodBucket;
+  // ---- #acessibilidade: opção cirúrgica (distinta de
+  // prefers-reduced-motion, que já desliga o recurso inteiro) — só
+  // suprime o "glitch" abaixo (troca rápida de opacidade/filtro), o
+  // resto da deambulação de enfeite (aceno, espelho, piscar etc.)
+  // continua normal mesmo com ela ligada. ----
+  var reducedFlash = deps.reducedFlash;
 
   var armWaveTimer = null;
   var mirrorTimer = null;
@@ -84,7 +90,7 @@ export function createAmbientFx(deps) {
   function scheduleGlitch() {
     clearTimeout(glitchTimer);
     glitchTimer = setTimeout(function () {
-      if (getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting() && Math.random() < 0.5) {
+      if (!reducedFlash && getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting() && Math.random() < 0.5) {
         mascot.classList.add("pm-glitching");
         setTimeout(function () {
           mascot.classList.remove("pm-glitching");

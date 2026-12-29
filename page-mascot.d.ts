@@ -56,6 +56,8 @@ export interface PageMascotOptions {
   maxInstances?: number;
   /** Qual criatura mostrar — cada uma com sua própria arte e física de locomoção. Padrão: "classic". */
   species?: PageMascotSpecies;
+  /** Desliga só os efeitos "estroboscópicos" (troca rápida de opacidade/cor, ex.: glitch do robot, pisca-pisca de atenção da aba), diferente de prefers-reduced-motion, que desliga o recurso inteiro. Padrão: false. */
+  reducedFlash?: boolean;
 }
 
 export interface PageMascotStats {

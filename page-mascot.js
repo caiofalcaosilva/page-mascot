@@ -107,6 +107,15 @@
         "Peças no lugar certo de novo.",
         "Isso quase me desmagnetizou!",
       ],
+      // ---- #acessibilidade: aria-label dinâmico do elemento raiz, pra
+      // leitores de tela — ver updateAria() em core/mascot.js. ----
+      ariaEmerging: "Mascote aparecendo",
+      ariaWalking: "Mascote andando",
+      ariaDragging: "Mascote sendo arrastado pelo usuário",
+      ariaReturning: "Mascote voltando para casa",
+      ariaSleeping: "Mascote dormindo",
+      ariaThrown: "Mascote se recuperando de um solavanco",
+      ariaTalkingPrefix: "Mascote falando: ",
     },
     en: {
       goodbye: "See ya!",
@@ -188,6 +197,13 @@
         "Pieces back where they belong.",
         "That almost demagnetized me!",
       ],
+      ariaEmerging: "Mascot appearing",
+      ariaWalking: "Mascot walking around",
+      ariaDragging: "Mascot being dragged by the user",
+      ariaReturning: "Mascot heading back home",
+      ariaSleeping: "Mascot sleeping",
+      ariaThrown: "Mascot recovering from a tumble",
+      ariaTalkingPrefix: "Mascot saying: ",
     },
     es: {
       goodbye: "¡Hasta luego!",
@@ -269,6 +285,13 @@
         "Piezas de vuelta en su sitio.",
         "¡Eso casi me desmagnetiza!",
       ],
+      ariaEmerging: "Mascota apareciendo",
+      ariaWalking: "Mascota caminando",
+      ariaDragging: "Mascota siendo arrastrada por el usuario",
+      ariaReturning: "Mascota volviendo a casa",
+      ariaSleeping: "Mascota durmiendo",
+      ariaThrown: "Mascota recuperándose de un golpe",
+      ariaTalkingPrefix: "Mascota diciendo: ",
     },
   };
 
@@ -1175,6 +1198,13 @@
     var bubbleEl = deps.bubbleEl;
     var sfxBubble = deps.sfxBubble;
     var attentionAlert = deps.attentionAlert;
+    // ---- #acessibilidade: avisa mascot.js quando o balão aparece/some,
+    // pra manter o aria-label do elemento raiz ("Mascote falando: ...")
+    // em dia sem duplicar nenhum estado aqui — bubble.js continua sem
+    // saber nada de aria/texto de outros idiomas, só repassa o texto
+    // que já mostra. ----
+    var onShow = deps.onShow;
+    var onHide = deps.onHide;
 
     var bubbleTimer = null;
     var bubbleQueueTimer = null;
@@ -1185,10 +1215,12 @@
       bubbleEl.textContent = text;
       bubbleEl.classList.add("pm-visible");
       sfxBubble();
+      if (onShow) onShow(text);
       clearTimeout(bubbleTimer);
       if (autoHideMs) {
         bubbleTimer = setTimeout(function () {
           bubbleEl.classList.remove("pm-visible");
+          if (onHide) onHide();
         }, autoHideMs);
       }
       // ---- #34: toda vez que ele tem algo a "dizer" com a aba em
@@ -1198,6 +1230,7 @@
     function hide() {
       clearTimeout(bubbleTimer);
       bubbleEl.classList.remove("pm-visible");
+      if (onHide) onHide();
     }
     function processQueue() {
       if (bubbleBusy || !bubbleQueue.length) return;
@@ -1926,6 +1959,12 @@
     var setEyesTransition = deps.setEyesTransition;
     var isResting = deps.isResting;
     var setResting = deps.setResting;
+    // ---- #acessibilidade: dormir/acordar não passa por setClasses()
+    // (só mexe em classList direto, ver enterRestingNow/wakeFromResting
+    // abaixo), então precisa atualizar o aria-label por fora — mesma
+    // função usada em todo o resto do arquivo principal (ver updateAria
+    // em mascot.js), não um rastreamento de estado próprio. ----
+    var updateAria = deps.updateAria;
     var getMirrorActive = deps.getMirrorActive;
     var setMouseXY = deps.setMouseXY;
     var touchMouseActivity = deps.touchMouseActivity;
@@ -2159,6 +2198,7 @@
       setEyesTransition("none");
       setEyesTransform("scaleY(0.12)");
       startZzz();
+      if (updateAria) updateAria();
       emit("sleep", {});
     }
     function wakeFromResting() {
@@ -2167,6 +2207,7 @@
       stopZzz();
       mascot.classList.remove("pm-resting");
       setEyesTransform("");
+      if (updateAria) updateAria();
       if (getState() === STATE.WALKING) {
         startPatrolSegment();
         mascot.classList.add("pm-walking");
@@ -2387,6 +2428,12 @@
     var applyAmbientAccessories = deps.applyAmbientAccessories;
     var getLastPeriodBucket = deps.getLastPeriodBucket;
     var setLastPeriodBucket = deps.setLastPeriodBucket;
+    // ---- #acessibilidade: opção cirúrgica (distinta de
+    // prefers-reduced-motion, que já desliga o recurso inteiro) — só
+    // suprime o "glitch" abaixo (troca rápida de opacidade/filtro), o
+    // resto da deambulação de enfeite (aceno, espelho, piscar etc.)
+    // continua normal mesmo com ela ligada. ----
+    var reducedFlash = deps.reducedFlash;
 
     var armWaveTimer = null;
     var mirrorTimer = null;
@@ -2443,7 +2490,7 @@
     function scheduleGlitch() {
       clearTimeout(glitchTimer);
       glitchTimer = setTimeout(function () {
-        if (getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting() && Math.random() < 0.5) {
+        if (!reducedFlash && getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting() && Math.random() < 0.5) {
           mascot.classList.add("pm-glitching");
           setTimeout(function () {
             mascot.classList.remove("pm-glitching");
@@ -2940,6 +2987,13 @@
       var scrollMode = opts.scrollMode === "float" ? "float" : "snap";
       var attentionAlert = opts.attentionAlert !== false;
       var maxInstances = opts.maxInstances || 24;
+      // ---- #acessibilidade: diferente de prefers-reduced-motion (que já
+      // desliga o recurso inteiro, ver topo desta função), esta opção é
+      // cirúrgica — desliga só os efeitos "estroboscópicos" (troca rápida
+      // de opacidade/cor, tipo o glitch do robot e o pisca-pisca de
+      // atenção da aba), mantendo o resto do movimento normal (andar,
+      // pular etc.) intacto. ----
+      var reducedFlash = !!opts.reducedFlash;
 
       // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
       var anchors = triggers.map(function (el) {
@@ -3207,6 +3261,33 @@
           return mascot.classList.contains(c);
         });
         mascot.className = "pm-mascot" + (extra ? " " + extra : "") + (sticky.length ? " " + sticky.join(" ") : "");
+        updateAria();
+      }
+
+      // ---- #acessibilidade: aria-label dinâmico pro elemento raiz,
+      // descrevendo pra leitores de tela o que ele está fazendo agora.
+      // Chamada por setClasses() (acima) — o mesmo ponto único por onde
+      // passa toda transição de estado visual já existente no arquivo —
+      // em vez de um sistema de rastreamento de estado próprio e
+      // paralelo. Escondido/espiando não tem o que anunciar (ele nem
+      // está "disponível" de verdade pra quem usa leitor de tela), por
+      // isso some da árvore de acessibilidade (aria-hidden) nesses dois
+      // estados, igual já fazia desde a criação do elemento. ----
+      function updateAria() {
+        if (state === STATE.HIDDEN || state === STATE.PEEKING) {
+          mascot.setAttribute("aria-hidden", "true");
+          mascot.removeAttribute("aria-label");
+          return;
+        }
+        mascot.removeAttribute("aria-hidden");
+        var label;
+        if (resting) label = t("ariaSleeping");
+        else if (state === STATE.DRAGGING) label = t("ariaDragging");
+        else if (state === STATE.LAUNCHING) label = t("ariaEmerging");
+        else if (state === STATE.RETURNING) label = t("ariaReturning");
+        else if (state === STATE.THROWN) label = t("ariaThrown");
+        else label = t("ariaWalking"); // WALKING, JUMPING, FALLING
+        mascot.setAttribute("aria-label", label);
       }
 
       // ---- #18: eventos customizados, pra quem quiser plugar analytics
@@ -3302,7 +3383,26 @@
       var bubble = createBubbleQueue({
         bubbleEl: bubbleEl,
         sfxBubble: audio.sfxBubble,
-        attentionAlert: attentionAlert,
+        // reducedFlash também cobre o pisca-pisca de título/favicon da
+        // aba (ver requestAttention em features/attention.js): não é tão
+        // "estroboscópico" quanto o glitch do robot (só acontece com a
+        // aba em segundo plano), mas ainda é uma troca rápida e repetida
+        // de ícone/título que pode incomodar ao voltar pra aba — por
+        // isso a opção cirúrgica desliga os dois, sem precisar que quem
+        // já desligou só attentionAlert (por outro motivo) mude nada.
+        attentionAlert: attentionAlert && !reducedFlash,
+        // ---- #acessibilidade: toda vez que ele tem algo a "dizer", o
+        // aria-label do elemento raiz passa a anunciar o texto do balão
+        // pra leitor de tela; ao esconder o balão (fim do autoHide ou
+        // hide() explícito), volta a refletir o estado de movimento
+        // atual (ver updateAria em mascot.js). ----
+        onShow: function (text) {
+          mascot.removeAttribute("aria-hidden");
+          mascot.setAttribute("aria-label", t("ariaTalkingPrefix") + text);
+        },
+        onHide: function () {
+          updateAria();
+        },
       });
 
       // ---- #11/#2: expressões (boca) e "saco cheio" de cutucada:
@@ -3684,6 +3784,7 @@
         setEyesTransition: setEyesTransition,
         isResting: isResting,
         setResting: setResting,
+        updateAria: updateAria,
         getMirrorActive: getMirrorActive,
         setMouseXY: setMouseXY,
         touchMouseActivity: touchMouseActivity,
@@ -4690,6 +4791,7 @@
             if (!throwRecovering) return;
             throwRecovering = false;
             state = STATE.WALKING;
+            updateAria();
             mascot.classList.remove("pm-fainted");
             // O giro em que ele desmaiou (rolou até parar, ver
             // throwSlideStep) fica em mascotSvg.style.transform — sem
@@ -4711,6 +4813,7 @@
             if (!throwRecovering) return;
             throwRecovering = false;
             state = STATE.WALKING;
+            updateAria();
             mascot.classList.remove("pm-dizzy");
             // Mesmo cuidado do desmaio: garante que nenhum giro residual
             // sobreviva à tontura, não importa a espécie.
@@ -4784,6 +4887,7 @@
         getSize: function () {
           return size;
         },
+        reducedFlash: reducedFlash,
         applyAmbientAccessories: applyAmbientAccessories,
         getLastPeriodBucket: getLastPeriodBucket,
         setLastPeriodBucket: setLastPeriodBucket,
