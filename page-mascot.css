@@ -200,17 +200,19 @@
   80%  { opacity: 1; transform: scaleY(1); }
   100% { opacity: 0; transform: scaleY(1.1); }
 }
-/* fish-in-bubble: o anel escuro da bolha usa --pm-color-2 (a mesma
-   variação mais escura que robot/pernas já usam pro contorno/sombra),
-   não uma cor fixa — assim a água (.pm-px, --pm-color) e o anel
-   continuam os dois recoloríveis, só com um leve contraste entre eles,
-   como um brilho/sombra de verdade numa bolha. */
-.pm-bubble-outline { fill: var(--pm-color-2); }
-/* fish-in-bubble: o peixinho lá dentro usa cor fixa (--pm-eye-color,
-   mesma técnica do .pm-ghost-outline), pra manter identidade própria
-   independente da cor da água — senão ficaria invisível sempre que
-   --pm-color e --pm-eye-color coincidissem. */
-.pm-fish-px { fill: var(--pm-eye-color); }
+/* fish-in-bubble: a BOLHA (água + anel) é sempre azul, fixa — nunca
+   controlada por --pm-color — só o PEIXE lá dentro é que usa a cor
+   escolhida no seletor (.pm-fish-px, var(--pm-color), igual o corpo
+   de qualquer outra espécie). Antes era o contrário (água
+   recolorível, peixe com cor fixa própria): essas duas regras
+   sobrescrevem as genéricas .pm-px/.pm-bubble-outline só pra essa
+   espécie, com maior especificidade de seletor, sem precisar de
+   !important. */
+.pm-mascot.pm-species-fish-in-bubble .pm-px { fill: #2f8fd6; }
+.pm-mascot.pm-species-fish-in-bubble .pm-bubble-outline { fill: #1f6fad; }
+/* o peixe usa a cor escolhida no seletor, igual o corpo de qualquer
+   outra espécie. */
+.pm-fish-px { fill: var(--pm-color); }
 /* fish-in-bubble: nada com vida própria lá dentro, sempre, mesmo
    parado — igual a saia do ghost acima (ondula sozinha sempre) — vai
    de um lado a outro, bem devagar, dentro do espaço livre da bolha. */

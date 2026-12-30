@@ -61,8 +61,18 @@ var FISH_BUBBLE_SVG =
   '<rect class="pm-px" x="250" y="125" width="25" height="25"/>' +
   '<rect class="pm-px" x="350" y="125" width="25" height="25"/>' +
   '<rect class="pm-px" x="25" y="150" width="25" height="25"/>' +
+  // #peixe-sem-buraco: a coluna 4 (x=100), linhas 6-7 (y=150-200) não
+  // tinha NENHUM rect — nem água nem peixe — só o próprio ".pm-eye"
+  // (que mora dentro do grupo ".pm-fish", junto com o corpo) cobria
+  // esse espaço. Como ".pm-fish" balança de um lado a outro sozinho
+  // (ver pm-fish-swim no CSS), o olho se afastava dali e expunha um
+  // buraco de verdade (fundo transparente da página, não água) bem no
+  // formato do soquete do olho — agora a água cobre o espaço inteiro
+  // por baixo, sempre, não importa pra onde o peixe nade.
+  '<rect class="pm-px" x="100" y="150" width="25" height="25"/>' +
   '<rect class="pm-px" x="350" y="150" width="25" height="25"/>' +
   '<rect class="pm-px" x="25" y="175" width="25" height="25"/>' +
+  '<rect class="pm-px" x="100" y="175" width="25" height="25"/>' +
   '<rect class="pm-px" x="325" y="175" width="50" height="25"/>' +
   '<rect class="pm-px" x="25" y="200" width="25" height="25"/>' +
   '<rect class="pm-px" x="350" y="200" width="25" height="25"/>' +
@@ -78,15 +88,54 @@ var FISH_BUBBLE_SVG =
   '<rect class="pm-px" x="200" y="300" width="150" height="25"/>' +
   '<rect class="pm-px" x="75" y="325" width="250" height="25"/>' +
   '<rect class="pm-px" x="125" y="350" width="150" height="25"/>' +
+  // #peixe-sem-buraco-2: a água acima só preenchia as células que o
+  // PNG original deixava livres (onde não tinha peixe desenhado) —
+  // embaixo de todo o resto do CORPO/CAUDA do peixe (não só o olho,
+  // ver o outro #peixe-sem-buraco logo acima) nunca existiu rect de
+  // água nenhum, só o ".pm-fish-px" do peixe mesmo. Isso era
+  // invisível com o peixe parado (o peixe cobre o próprio buraco),
+  // mas ".pm-fish" balança de um lado a outro sozinho (pm-fish-swim) —
+  // ao se afastar, expunha uma "cópia vazia" de boa parte da própria
+  // silhueta (fundo transparente da página em vez de água). Os rects
+  // abaixo preenchem o resto do interior da bolha com água de
+  // verdade, por baixo do peixe inteiro, pra sempre ter algo sólido lá
+  // não importa pra onde ele nade.
+  '<rect class="pm-px" x="175" y="50" width="25" height="25"/>' +
+  '<rect class="pm-px" x="150" y="75" width="50" height="25"/>' +
+  '<rect class="pm-px" x="100" y="100" width="125" height="25"/>' +
+  '<rect class="pm-px" x="300" y="100" width="25" height="25"/>' +
+  '<rect class="pm-px" x="75" y="125" width="175" height="25"/>' +
+  '<rect class="pm-px" x="275" y="125" width="75" height="25"/>' +
+  '<rect class="pm-px" x="50" y="150" width="50" height="25"/>' +
+  '<rect class="pm-px" x="125" y="150" width="225" height="25"/>' +
+  '<rect class="pm-px" x="50" y="175" width="50" height="25"/>' +
+  '<rect class="pm-px" x="125" y="175" width="200" height="25"/>' +
+  '<rect class="pm-px" x="50" y="200" width="300" height="25"/>' +
+  '<rect class="pm-px" x="75" y="225" width="175" height="25"/>' +
+  '<rect class="pm-px" x="275" y="225" width="75" height="25"/>' +
+  '<rect class="pm-px" x="100" y="250" width="125" height="25"/>' +
+  '<rect class="pm-px" x="300" y="250" width="25" height="25"/>' +
+  '<rect class="pm-px" x="150" y="275" width="25" height="25"/>' +
+  '<rect class="pm-px" x="150" y="300" width="50" height="25"/>' +
   '<g class="pm-fish">' +
   '<g class="pm-fish-body">' +
   '<rect class="pm-fish-px" x="175" y="50" width="25" height="25"/>' +
   '<rect class="pm-fish-px" x="150" y="75" width="50" height="25"/>' +
   '<rect class="pm-fish-px" x="100" y="100" width="125" height="25"/>' +
   '<rect class="pm-fish-px" x="75" y="125" width="175" height="25"/>' +
-  '<rect class="pm-fish-px" x="50" y="150" width="50" height="25"/>' +
+  // #olho-nao-e-mais-buraco: antes faltava o pedaço x=100-125 aqui
+  // (col4) de propósito — virava o "soquete" onde só o .pm-eye (que
+  // se move sozinho seguindo o mouse, ver onEyeTrackMouseMove em
+  // idle.js) aparecia. Como o olho se move e esse buraco ficava
+  // sempre fixo no mesmo lugar, o olho "andava" mas o buraco não o
+  // acompanhava — descolava completamente assim que o olho saísse
+  // dali. Preenchendo o corpo por completo aqui (sem buraco nenhum),
+  // o olho (agora de cor própria, diferente da do corpo) simplesmente
+  // pinta por cima de onde quer que esteja, sem precisar de nenhum
+  // soquete fixo.
+  '<rect class="pm-fish-px" x="50" y="150" width="75" height="25"/>' +
   '<rect class="pm-fish-px" x="125" y="150" width="125" height="25"/>' +
-  '<rect class="pm-fish-px" x="50" y="175" width="50" height="25"/>' +
+  '<rect class="pm-fish-px" x="50" y="175" width="75" height="25"/>' +
   '<rect class="pm-fish-px" x="125" y="175" width="125" height="25"/>' +
   '<rect class="pm-fish-px" x="50" y="200" width="200" height="25"/>' +
   '<rect class="pm-fish-px" x="75" y="225" width="175" height="25"/>' +
