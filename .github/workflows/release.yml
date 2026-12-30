@@ -1,0 +1,41 @@
+name: Release
+
+# Dispara ao enviar uma tag de versão (ex.: v1.2.0): roda os testes,
+# gera o page-mascot.min.js (ver scripts/minify.js) e publica uma
+# Release no GitHub com todos os arquivos de distribuição anexados,
+# prontos pra serem chamados via URL por qualquer site:
+#   https://github.com/<owner>/<repo>/releases/download/<tag>/page-mascot.min.js
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm install
+      - run: npm test
+      - run: npm run build:all
+
+      - name: Publica a Release com os arquivos de distribuição
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            page-mascot.js \
+            page-mascot.min.js \
+            page-mascot.esm.js \
+            page-mascot.css \
+            page-mascot.d.ts \
+            --title "${{ github.ref_name }}" \
+            --generate-notes

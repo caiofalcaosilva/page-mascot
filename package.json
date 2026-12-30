@@ -9,6 +9,8 @@
   "style": "page-mascot.css",
   "scripts": {
     "build": "node build.js",
+    "build:min": "node scripts/minify.js",
+    "build:all": "npm run build && npm run build:min",
     "test": "node --test test/*.test.js"
   },
   "files": [
@@ -33,5 +35,8 @@
   "sideEffects": [
     "page-mascot.js",
     "page-mascot.esm.js"
-  ]
+  ],
+  "devDependencies": {
+    "terser": "^5.51.4"
+  }
 }

@@ -18,6 +18,16 @@ carregue os dois na página:
 <script src="page-mascot.js" defer></script>
 ```
 
+Ou, sem copiar nada pro seu projeto, carregue direto de uma Release do
+GitHub (arquivo minificado, único, gerado automaticamente a cada versão —
+troque `vX.Y.Z` pela versão desejada, veja as disponíveis em
+[Releases](https://github.com/caiofalcaosilva/page-mascot/releases)):
+
+```html
+<link rel="stylesheet" href="https://github.com/caiofalcaosilva/page-mascot/releases/download/vX.Y.Z/page-mascot.css">
+<script src="https://github.com/caiofalcaosilva/page-mascot/releases/download/vX.Y.Z/page-mascot.min.js" defer></script>
+```
+
 Tipos TypeScript (`page-mascot.d.ts`) e hooks prontos para **React** e **Vue 3**
 (`integrations/react.jsx`, `integrations/vue.js`) estão incluídos no pacote.
 
@@ -483,6 +493,25 @@ que roda `node build.js` numa cópia isolada e confere que o
 (e que passa em `node --check`). Não cobre o DOM real de verdade (ex.
 `PageMascot.init()` criando/destruindo um mascote na página) — isso
 continua validado manualmente via `demo/index.html`, como sempre.
+
+## Build e releases
+
+```
+npm run build       # gera page-mascot.js a partir de src/
+npm run build:min   # minifica page-mascot.js em page-mascot.min.js (terser)
+npm run build:all   # os dois acima
+```
+
+`terser` é dependência só de build (`devDependencies`) — o arquivo gerado
+continua sem nenhuma dependência em runtime, igual o não-minificado.
+`page-mascot.min.js` não fica commitado no repositório (está no
+`.gitignore`): ele só existe como anexo de cada
+[Release](https://github.com/caiofalcaosilva/page-mascot/releases),
+gerado automaticamente por `.github/workflows/release.yml` sempre que uma
+tag `vX.Y.Z` é enviada ao GitHub (`git tag vX.Y.Z && git push --tags`) — o
+workflow roda os testes, builda e publica a Release com
+`page-mascot.js`/`.min.js`/`.esm.js`/`.css`/`.d.ts` anexados, prontos pra
+serem usados via URL (ver "Instalação" acima).
 
 ## Licença
 
