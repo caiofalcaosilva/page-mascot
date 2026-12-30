@@ -1,6 +1,6 @@
 {
   "name": "page-mascot",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Um bichinho pixelado, instalável em qualquer site, que mora atrás de um elemento da sua página e sai pra passear quando clicado.",
   "main": "page-mascot.js",
   "module": "page-mascot.esm.js",
@@ -15,6 +15,7 @@
   },
   "files": [
     "page-mascot.js",
+    "page-mascot.min.js",
     "page-mascot.esm.js",
     "page-mascot.css",
     "page-mascot.d.ts",

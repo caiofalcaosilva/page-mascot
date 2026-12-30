@@ -13,8 +13,8 @@ Zero dependências, sem build step, sem nenhum asset de imagem ou áudio externo
 Cole isto em qualquer página — sem baixar nenhum arquivo:
 
 ```html
-<link rel="stylesheet" href="https://github.com/caiofalcaosilva/page-mascot/releases/latest/download/page-mascot.css">
-<script src="https://github.com/caiofalcaosilva/page-mascot/releases/latest/download/page-mascot.min.js" defer></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/caiofalcaosilva/page-mascot@latest/page-mascot.css">
+<script src="https://cdn.jsdelivr.net/gh/caiofalcaosilva/page-mascot@latest/page-mascot.min.js" defer></script>
 
 <div class="mascot-ghost-fff000-96"></div>
 ```
@@ -35,26 +35,26 @@ abaixo.
 
 ## Instalação
 
-A forma mais simples é carregar direto de uma Release do GitHub, sem baixar
-nada (como no exemplo acima) — o link `releases/latest/download/` sempre
-aponta pra versão mais nova, sem precisar trocar nada manualmente:
+A forma mais simples é carregar direto do GitHub via jsDelivr, sem baixar
+nada (como no exemplo acima) — o `@latest` sempre aponta pra versão mais
+nova, sem precisar trocar nada manualmente:
 
 ```html
-<link rel="stylesheet" href="https://github.com/caiofalcaosilva/page-mascot/releases/latest/download/page-mascot.css">
-<script src="https://github.com/caiofalcaosilva/page-mascot/releases/latest/download/page-mascot.min.js" defer></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/caiofalcaosilva/page-mascot@latest/page-mascot.css">
+<script src="https://cdn.jsdelivr.net/gh/caiofalcaosilva/page-mascot@latest/page-mascot.min.js" defer></script>
 ```
 
-Pra travar numa versão específica em vez da mais recente, troque `latest` por
-uma tag (ex.: `v1.1.0` — veja as disponíveis em
+Pra travar numa versão específica em vez da mais recente, troque `@latest`
+por uma tag (ex.: `@v1.2.1` — veja as disponíveis em
 [Releases](https://github.com/caiofalcaosilva/page-mascot/releases)):
 
 ```html
-<script src="https://github.com/caiofalcaosilva/page-mascot/releases/download/v1.1.0/page-mascot.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/caiofalcaosilva/page-mascot@v1.2.1/page-mascot.min.js" defer></script>
 ```
 
-Ou, pra manter os arquivos no seu próprio projeto em vez de depender do
-GitHub, copie `page-mascot.css` e `page-mascot.js` (ou baixe o
-`page-mascot.min.js` de uma Release) e carregue os dois localmente:
+Ou, pra manter os arquivos no seu próprio projeto em vez de depender de um
+CDN, copie `page-mascot.css` e `page-mascot.js` (ou `page-mascot.min.js`,
+ambos já vêm prontos no repositório) e carregue os dois localmente:
 
 ```html
 <link rel="stylesheet" href="page-mascot.css">
@@ -368,14 +368,19 @@ npm run build:all   # os dois acima
 
 `terser` é dependência só de build (`devDependencies`) — o arquivo gerado
 continua sem nenhuma dependência em runtime, igual o não-minificado.
-`page-mascot.min.js` não fica commitado no repositório (está no
-`.gitignore`): ele só existe como anexo de cada
-[Release](https://github.com/caiofalcaosilva/page-mascot/releases),
-gerado automaticamente por `.github/workflows/release.yml` sempre que uma
-tag `vX.Y.Z` é enviada ao GitHub (`git tag vX.Y.Z && git push --tags`) — o
-workflow roda os testes, builda e publica a Release com
-`page-mascot.js`/`.min.js`/`.esm.js`/`.css`/`.d.ts` anexados, prontos pra
-serem usados via URL (ver "Instalação" acima).
+`page-mascot.min.js` fica commitado no repositório (junto do `.js`
+não-minificado), pra poder ser servido via jsDelivr direto do código do
+GitHub (ver "Instalação" acima) com o `Content-Type` correto — assets
+anexados a uma Release do GitHub são sempre servidos como
+`application/octet-stream`, o que impede navegadores de aplicá-los via
+`<link>`/`<script>`.
+
+Ao publicar uma nova versão: suba o número em `package.json`, rode
+`npm run build:all` e commite os arquivos gerados junto da mudança. Depois,
+`git tag vX.Y.Z && git push --tags` dispara `.github/workflows/release.yml`,
+que roda os testes, builda de novo e publica uma Release no GitHub com
+`page-mascot.js`/`.min.js`/`.esm.js`/`.css`/`.d.ts` anexados — útil pra quem
+prefere baixar os arquivos manualmente em vez de usar o CDN.
 
 ## Licença
 
