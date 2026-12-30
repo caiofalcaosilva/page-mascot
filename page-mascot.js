@@ -1567,7 +1567,20 @@
     var cs = getComputedStyle(el);
     var wrapperEl = document.createElement(/^(inline|none)/.test(cs.display) ? "span" : "div");
     wrapperEl.className = "pm-anchor";
-    wrapperEl.style.display = /^(block|flex|grid|table|list-item)/.test(cs.display) ? "block" : "inline-block";
+    // "block" preserva a linha própria de um elemento-âncora que já era
+    // block (não passa a flutuar ao lado de texto vizinho) — mas sem
+    // largura própria, um <div> novo com display:block se estica pra
+    // 100% do contêiner-pai (não do elemento-âncora), e o bichinho
+    // escondido (posicionado via left:50% relativo a este wrapper)
+    // acaba no meio dessa faixa larga demais em vez de atrás da âncora
+    // de verdade. fit-content faz o wrapper se ajustar ao tamanho real
+    // do que está dentro dele, preservando o acerto de block.
+    if (/^(block|flex|grid|table|list-item)/.test(cs.display)) {
+      wrapperEl.style.display = "block";
+      wrapperEl.style.width = "fit-content";
+    } else {
+      wrapperEl.style.display = "inline-block";
+    }
     el.parentNode.insertBefore(wrapperEl, el);
     wrapperEl.appendChild(el);
     return wrapperEl;
