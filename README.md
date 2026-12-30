@@ -8,47 +8,94 @@ chamado de volta.
 Zero dependências, sem build step, sem nenhum asset de imagem ou áudio externo
 (o som é sintetizado na hora via Web Audio API). Funciona com mouse e toque.
 
+## Começo rápido
+
+Cole isto em qualquer página — sem baixar nenhum arquivo:
+
+```html
+<link rel="stylesheet" href="https://github.com/caiofalcaosilva/page-mascot/releases/latest/download/page-mascot.css">
+<script src="https://github.com/caiofalcaosilva/page-mascot/releases/latest/download/page-mascot.min.js" defer></script>
+
+<div class="mascot-ghost-fff000-96"></div>
+```
+
+Pronto: um fantasma (`ghost`) amarelo (`fff000`) de 96px já aparece atrás
+dessa `<div>`, espiando e saindo pra passear quando clicado. O formato da
+classe é `mascot-<espécie>-<corHex6>-<tamanho>` — troque qualquer parte (veja
+a lista de espécies [mais abaixo](#espécies)); todas são opcionais e
+independentes, então `mascot-robot`, `mascot-slime-ff00ff` e
+`mascot-cacto-120` também funcionam sozinhos. A cor sempre tem 6 dígitos hex
+(nunca a forma curta `f00`) — é assim que a biblioteca sabe diferenciar "isso
+é cor" de "isso é tamanho" nessa posição.
+
+Quer mais de um por classe (como no exemplo, que já é o jeito mais simples),
+ou prefere controlar por JavaScript, ou instalar os arquivos no seu próprio
+projeto em vez de carregar direto do GitHub? Veja as opções completas
+abaixo.
+
 ## Instalação
 
-Copie `page-mascot.css` e `page-mascot.js` para dentro do seu projeto e
-carregue os dois na página:
+A forma mais simples é carregar direto de uma Release do GitHub, sem baixar
+nada (como no exemplo acima) — o link `releases/latest/download/` sempre
+aponta pra versão mais nova, sem precisar trocar nada manualmente:
+
+```html
+<link rel="stylesheet" href="https://github.com/caiofalcaosilva/page-mascot/releases/latest/download/page-mascot.css">
+<script src="https://github.com/caiofalcaosilva/page-mascot/releases/latest/download/page-mascot.min.js" defer></script>
+```
+
+Pra travar numa versão específica em vez da mais recente, troque `latest` por
+uma tag (ex.: `v1.1.0` — veja as disponíveis em
+[Releases](https://github.com/caiofalcaosilva/page-mascot/releases)):
+
+```html
+<script src="https://github.com/caiofalcaosilva/page-mascot/releases/download/v1.1.0/page-mascot.min.js" defer></script>
+```
+
+Ou, pra manter os arquivos no seu próprio projeto em vez de depender do
+GitHub, copie `page-mascot.css` e `page-mascot.js` (ou baixe o
+`page-mascot.min.js` de uma Release) e carregue os dois localmente:
 
 ```html
 <link rel="stylesheet" href="page-mascot.css">
 <script src="page-mascot.js" defer></script>
 ```
 
-Ou, sem copiar nada pro seu projeto, carregue direto de uma Release do
-GitHub (arquivo minificado, único, gerado automaticamente a cada versão —
-troque `vX.Y.Z` pela versão desejada, veja as disponíveis em
-[Releases](https://github.com/caiofalcaosilva/page-mascot/releases)):
-
-```html
-<link rel="stylesheet" href="https://github.com/caiofalcaosilva/page-mascot/releases/download/vX.Y.Z/page-mascot.css">
-<script src="https://github.com/caiofalcaosilva/page-mascot/releases/download/vX.Y.Z/page-mascot.min.js" defer></script>
-```
-
-Tipos TypeScript (`page-mascot.d.ts`) e hooks prontos para **React** e **Vue 3**
-(`integrations/react.jsx`, `integrations/vue.js`) estão incluídos no pacote.
+Tipos TypeScript (`page-mascot.d.ts`) também são anexados a cada Release.
+Hooks prontos para **React** e **Vue 3** (`integrations/react.jsx`,
+`integrations/vue.js`) estão no repositório — clone ou copie esses dois
+arquivos pro seu projeto (eles não são anexados à Release, só o resto).
 
 ## Uso
 
-Marque o elemento que vai controlar o bichinho (clicar nele faz o bichinho
-sair; clicar de novo o chama de volta):
+Depois de carregado (seção acima), marque o elemento que vai controlar o
+bichinho (clicar nele faz o bichinho sair; clicar de novo o chama de volta).
+Três jeitos, do mais simples ao mais flexível:
 
-### Sem escrever JS
+### 1. Uma classe só (visto no "Começo rápido")
+
+```html
+<div class="mascot-ghost-fff000-96"></div>
+```
+
+Funciona mesmo com outras classes no elemento
+(`class="col-4 mascot-slime-ff00ff-120 rounded"`) e com os nomes de espécie
+que já têm hífen (`mascot-baby-dino-96`, `mascot-fish-in-bubble`).
+
+### 2. Atributo `data-page-mascot`, com mais opções em JSON
 
 ```html
 <div id="meu-avatar" data-page-mascot></div>
 ```
 
-Com opções (um JSON dentro do próprio atributo):
-
 ```html
-<div id="meu-avatar" data-page-mascot='{"color":"#4287f5"}'></div>
+<div id="meu-avatar" data-page-mascot='{"color":"#4287f5","species":"robot"}'></div>
 ```
 
-### Com JavaScript
+Use esse jeito quando quiser configurar uma opção que a classe não cobre (ver
+a tabela completa em "Opções" abaixo) sem escrever nenhum JavaScript.
+
+### 3. Com JavaScript
 
 ```js
 var mascot = PageMascot.init({
@@ -93,12 +140,12 @@ momento.
 | `scrollMode` | `"snap" \| "float"` | `"snap"` | Como ele se reacomoda quando o scroll o tira da tela: `"snap"` cai/pula (padrão); `"float"` plana suavemente, sem queda nem giro. |
 | `attentionAlert` | `boolean` | `true` | Enquanto a aba está em segundo plano, pisca o título/favicon da página quando ele tem algo a "dizer" (ex: ao decidir voltar sozinho). |
 | `maxInstances` | `number` | `24` | Instâncias além desse total continuam clicáveis, mas saem da deambulação "de enfeite" (aceno, espelho, folha, etc.), pra páginas com muitos gatilhos não acumularem timers demais. |
-| `species` | `"classic" \| "square"` | `"classic"` | Qual criatura mostrar. Cada uma tem sua própria arte e física de locomoção (ver "Espécies" abaixo); as demais opções (cor, fantasia, humor, fala, som...) continuam valendo pra todas. |
+| `species` | `"classic" \| "square" \| "circle" \| "ghost" \| "magnetic" \| "robot" \| "baby-dino" \| "slime" \| "cacto" \| "ufo" \| "fish-in-bubble"` | `"classic"` | Qual criatura mostrar. Cada uma tem sua própria arte e física de locomoção (ver "Espécies" abaixo); as demais opções (cor, fantasia, humor, fala, som...) continuam valendo pra todas. |
 | `onBeforeDestroy` | `() => void` | — | Chamado ANTES de `destroy()` começar a limpar qualquer coisa (antes do primeiro timer/rAF cancelado ou elemento removido). Útil pra quem integra salvar algum estado (ex: `getPosition()`) antes da instância sumir. |
 | `reducedFlash` | `boolean` | `false` | Desliga só os efeitos "estroboscópicos" (troca rápida de opacidade/cor — ex.: o glitch do `robot`, o pisca-pisca de título/favicon do `attentionAlert`), sem desligar o resto do movimento normal (andar, pular etc.), diferente de `prefers-reduced-motion`, que desliga o recurso inteiro. |
 | `tour` | `Array<{selector: string, message: string}>` | `[]` | Paradas do "tour guiado" (ver `mascot.startTour()` na API). Cada item é um seletor CSS normal da página + a frase a dizer naquela parada; um seletor que não bate com nada é simplesmente pulado. |
 | `dragGuide` | `boolean` | `false` | Desliga/liga uma linha de mira pontilhada do ponto onde o arrasto começou até a posição atual do cursor, enquanto ele está sendo arrastado. Some ao soltar. Desligada por padrão. |
-| `name` | `string` | — | Nome configurável desta instância. Se definido, digitar esse nome (case-insensitive) em qualquer lugar da página faz ele acenar (ver "Easter egg do nome" abaixo). Sem valor, essa easter egg fica desligada. |
+| `name` | `string` | — | Nome configurável desta instância. Se definido, digitar esse nome (case-insensitive) em qualquer lugar da página faz ele acenar (ver "Easter eggs" em "Como funciona" abaixo). Sem valor, essa easter egg fica desligada. |
 | `throwIntensity` | `number` | `1` | Multiplicador da física de arremesso (arrastar e soltar rápido — ver seção abaixo): escala tanto a gravidade do voo quanto a velocidade mínima de soltura necessária pra ativá-lo. Menor que `1` deixa mais lento/fácil de ativar; maior que `1` deixa mais abrupto/exige um flick mais decidido. Clampado entre `0.25` e `3`; valor inválido é ignorado (cai no padrão). |
 
 ## Espécies
@@ -171,251 +218,68 @@ terminar de remontar as peças).
 
 ## Como funciona
 
-- **Espiada**: de tempos em tempos (menos frequente em visitas repetidas), se
-  estiver escondido, sobe pela borda de cima do gatilho, olha de um lado pro
-  outro, e volta a se esconder.
-- **Sair**: ao clicar no gatilho, uma explosão de partículas o lança pra fora e
-  ele pousa na borda de um elemento próximo.
-- **Andar e pular**: anda em linha reta pela borda de um elemento, em passos
-  discretos (estilo sprite de jogo antigo); ao trocar de elemento, pula num
-  arco — nunca atravessa o vão andando.
-- **Scroll**: se o scroll o deixa fora da tela, ele cai girando (se ficou
-  acima) ou pula (se ficou abaixo) até a área visível mais próxima — ou, com
-  `scrollMode: "float"`, plana suavemente até lá, sem queda nem giro.
-- **Olhos**: seguem o cursor (mouse ou toque) enquanto solto; parado, olha
-  sozinho pra onde quiser.
-- **Expressões**: a boca muda (feliz/triste/surpreso) conforme o que está
-  acontecendo.
-- **Clicar nele**: pulinho + balão de fala com uma frase aleatória. Cutucado
-  demais rápido demais, ele fica de saco cheio por um tempo (sobrancelhas de
-  raiva, boca triste).
-- **Arrastar** (mouse ou toque): segue o cursor, mostra sobrancelhas de raiva e
-  um balão pedindo pra soltar; ao soltar, pula pro elemento mais próximo de
-  onde caiu — a não ser que a soltura tenha sido rápida o bastante pra ativar
-  a **física de arremesso**: nesse caso ele é jogado de verdade na direção do
-  movimento (gravidade real, deixando um **rastro** visual sutil e decrescente
-  atrás de si enquanto voa), ricocheteando nas paredes/teto da área visível
-  (perdendo energia a cada batida, com um som de impacto cujo volume já
-  reflete a força real da colisão e cujo **timbre varia por espécie** — seco
-  e quadrado em `square`/`robot`, "boing" elástico em `circle`, etéreo e grave
-  em `ghost`, zap sci-fi em `ufo`, "glub" aquático em `fish-in-bubble`) até
-  cair no chão e se arrastar um pouco,
-  parando tonto (💫, balão, volta a andar sozinho pouco depois) ou, se a
-  pancada foi forte o bastante, desmaiado (apaga por mais tempo antes de
-  acordar). A pose de tontura/desmaio também tem uma variação própria pra
-  `square` (achata num squash-and-stretch, sem "lado" certo pra tombar),
-  `circle` (rola descontrolado de lado, depois fica deitada/achatada) e
-  `ghost` (nunca tomba de verdade — afunda balançando e fica ainda mais
-  translúcida); as demais espécies usam a pose genérica (giro simples do
-  tronco). O "peso" do voo também varia um pouco por espécie — `robot`
-  (metálico) cai mais rápido e ricocheteia menos (perde mais energia por
-  batida) que a média, `cacto` (tronco denso) cai um pouco mais rápido
-  também, mas nada tão extremo quanto o robô, enquanto
-  `square`/`circle`/`baby-dino`/`slime` (mais leves) caem um pouco mais
-  devagar — e combina (multiplicando) com a opção `throwIntensity`, que
-  ajusta a intensidade geral dessa física pra toda a instância. `ghost`,
-  `ufo` e `fish-in-bubble` ficam de fora desse "peso" por completo: flutuam
-  livres, então na física de arremesso só desaceleram no ar por resistência
-  até parar, ricocheteando nas bordas da área visível sem nunca tocar o chão
-  nem desmaiar de verdade — no máximo ficam tontas/assustadas. A espécie `magnetic`
-  tem sua própria física nesse cenário: se bater forte o bastante numa
-  parede em pleno arremesso, se desmonta em pedaços (evento
-  `pagemascot:scatter`), cada um caindo e quicando por conta própria até
-  assentar, tremer de leve (com uma amplitude proporcional ao `size`
-  configurado, pra continuar visível tanto numa instância pequena quanto
-  numa grande) e só então se remontar sozinho (`pagemascot:reassembled`).
-- **Sustos**: de vez em quando, se algo fora dele for clicado na página, ele
-  se assusta.
-- **Arisco** (opção `shy`): se o cursor ficar perto demais por tempo demais,
-  ele foge pro poleiro mais distante que achar, reclamando no balão.
-- **Dorme**: depois de muito tempo sem nenhuma interação, fecha os olhos e
-  pausa; acorda ao primeiro movimento do mouse ou clique.
-- **Espelho**: ocasionalmente, por alguns segundos, o corpo todo acompanha
-  sutilmente o mouse.
-- **Medo de altura**: de vez em quando, ele anda até a ponta de onde está
-  parado, se inclina pra frente e olha lá embaixo, depois volta ao normal e
-  comenta a altura num balão de fala.
-- **Volta voluntária**: de vez em quando, se o gatilho estiver visível, ele
-  decide sozinho voltar — pula até lá, acena, mostra uma mensagem de
-  despedida e desce (estilo cano do Mário) por trás do gatilho.
-- **Saudações contextuais**: às vezes, ao sair, cumprimenta conforme a hora do
-  dia, ou comenta se ficou muito tempo fora.
-- **Fantasia sazonal**: no modo `"auto"`, veste uma fantasia de acordo com a
-  data (prioridade de cima pra baixo, a primeira que bater vence):
+- **Ciclo básico**: espia de tempos em tempos atrás do gatilho (menos em
+  visitas repetidas); ao clicar, sai e anda pelas bordas dos elementos
+  marcados (`landingSelectors`/`data-pm-landing`), pulando em arco entre
+  eles — nunca atravessa o vão andando. Clicar de novo o chama de volta. Se
+  o scroll o deixa fora da tela, ele mesmo volta sozinho (cai/pula, ou
+  plana suavemente com `scrollMode: "float"`). De vez em quando decide
+  voltar sozinho também, sem precisar de clique.
+- **Reações**: olhos seguem o cursor; expressão muda (feliz/triste/surpreso)
+  conforme o que acontece; pulinho + balão ao ser cutucado (cutucar rápido
+  demais o deixa de "saco cheio" por um tempo); clicar e **segurar** é
+  carinho, não cutucada; duplo clique rápido vira "modo foto"; cutucar logo
+  depois dele comemorar vira um high five.
+- **Arrastar e arremessar**: arrasta com o cursor/dedo; soltar rápido o
+  bastante ativa uma **física de arremesso** de verdade (gravidade, rastro
+  visual, ricochete nas bordas da tela com som de impacto, timbre diferente
+  por espécie) até cair tonto ou desmaiado — ajustável pela opção
+  `throwIntensity`. Cada espécie reage de um jeito: `ghost`/`ufo`/
+  `fish-in-bubble` flutuam e nunca tocam o chão; `magnetic` pode se
+  desmontar em peças e remontar sozinho (eventos `pagemascot:scatter`/
+  `pagemascot:reassembled`, ver "Eventos" acima).
+- **Fantasia sazonal** (`costume: "auto"`): troca de visual sozinho
+  conforme a data (prioridade de cima pra baixo):
 
   | Fantasia | Quando (modo `"auto"`) |
   |---|---|
   | `party` (chapéu de festa) | na data de `birthday`, se configurado |
-  | `carnival` (máscara + confete) | sexta-feira de Carnaval até quarta-feira de cinzas (a janela muda todo ano — ver abaixo) |
+  | `carnival` (máscara + confete) | sexta-feira de Carnaval até quarta-feira de cinzas (janela calculada todo ano) |
   | `halloween` (chapéu de bruxa) | 25 a 31 de outubro |
   | `valentine` (coração) | 10 a 14 de fevereiro |
   | `christmas` (laço + sininho) | 1 a 25 de dezembro |
   | `winter` (gorro de papai noel) | 26 de dezembro a 5 de janeiro |
 
   Qualquer uma pode ser forçada o ano todo passando `costume` diretamente
-  (`"party"`, `"carnival"`, `"halloween"`, `"valentine"`, `"christmas"`,
-  `"winter"` ou `"none"` pra desligar).
-
-  Duas decisões de design por trás dessa tabela:
-  - **Carnaval é uma fantasia própria, não um sub-modo de `party`**: o
-    desenho (máscara sobre o rosto + confete caindo) é visualmente bem
-    diferente do cone+pompom de aniversário, então mereceu seu próprio
-    valor de `costume` e sua própria classe CSS, em vez de uma variação
-    escondida dentro de `"party"`. Como o Carnaval não cai numa data fixa
-    (depende da Páscoa daquele ano), a janela é calculada a cada ano via
-    **Computus** (algoritmo de Meeus/Jones/Butcher, em
-    `src/core/appearance.js`): Terça-feira de Carnaval é sempre 47 dias
-    antes da Páscoa, e a janela usada aqui vai da sexta-feira de Carnaval
-    (4 dias antes dessa terça) até a quarta-feira de cinzas (1 dia
-    depois) — 6 dias corridos, recalculados todo ano.
-  - **Natal é uma fantasia própria, distinta do `winter` genérico**: o
-    gorro de papai noel de `winter` continua cobrindo o resto do
-    inverno/fim de ano, mas 1-25 de dezembro agora veste `christmas`
-    (laço vermelho + sininho pendurado) em vez do gorro — uma janela mais
-    estreita e com prioridade mais alta, só nesses dias; o `winter`
-    genérico volta a valer de 26 de dezembro a 5 de janeiro.
-
-  **Chapéu com desenho por espécie, não só posição**: pra espécies com
-  silhueta bem diferente do humanoide `classic`, o MESMO chapéu de um
-  evento também muda de forma (não só de lugar) — `circle` (bolinha) usa
-  uma faixa curva "deitada" em vez do cone reto de pé (que destoaria de
-  uma silhueta redonda) no `party`; `ghost` usa uma versão mais solta e
-  arredondada do gorro de `winter`, flutuando com um balanço próprio em
-  vez de ficar preso rígido numa cabeça que ele nem tem de verdade.
-- **Múltiplas instâncias**: bichinhos de âncoras diferentes na mesma página se
-  notam quando ficam perto um do outro e trocam um cumprimento.
-- **Clicar no gatilho de novo**: ele larga o que estiver fazendo, é "sugado"
-  de volta girando, e desaparece por trás do gatilho.
-- **Áudio**: música e efeitos (incluindo passinhos ao andar) são sintetizados
-  na hora, sem nenhum arquivo de terceiros; o mudo persiste entre visitas.
-- **Chama atenção com a aba em segundo plano** (opção `attentionAlert`,
-  ligada por padrão): se ele tem algo a "dizer" (por exemplo ao decidir
-  voltar sozinho) e a aba não está em foco, pisca o título e o favicon da
-  página até alguém voltar a vê-la.
-- **Easter egg**: digite o Konami Code (↑ ↑ ↓ ↓ ← → ← → B A) em qualquer
-  lugar da página — todo bichinho que estiver andando por aí para tudo e
-  dança.
-- Respeita `prefers-reduced-motion: reduce` (desativa o recurso inteiro) e
-  pausa sozinho — inclusive os timers de deambulação, não só a animação —
-  quando a aba sai de foco.
-- **Acessibilidade**: respeita `prefers-contrast: more` (borda do balão de
-  fala mais grossa/escura, fundo em preto-e-branco puro, e um contorno bem
-  definido ao redor do corpo todo, pra se destacar melhor do fundo da
-  página); o elemento raiz ganha um `aria-label` dinâmico pra leitor de
-  tela, que muda conforme o que ele está fazendo (ex. "Mascote andando",
-  "Mascote dormindo", "Mascote falando: ...", "Mascote sendo arrastado pelo
-  usuário"), nos mesmos 3 idiomas dos textos padrão; e a opção
-  `reducedFlash` desliga só os efeitos de pisca-pisca rápido (glitch do
-  `robot`, pisca-pisca de atenção da aba), sem desligar o resto do
-  movimento, pra quem é sensível a luz piscando mas não precisa do
-  `prefers-reduced-motion` completo.
-- **Tropeços e near-miss**: de vez em quando tropeça sozinho (charme), e dá
-  um sobressalto rápido se o cursor passar perto sem chegar a assustá-lo de
-  verdade (isso é o `shy`, separado).
-- **Pisca os olhos** periodicamente, boceja um instante antes de dormir, e
-  ronca baixinho (com uma bolha de sonho ocasional) enquanto descansa.
-- **Lugar favorito**: evita repetir o último elemento visitado e, de vez em
-  quando, prefere de propósito o elemento que mais visitou até agora.
-- Anda mais devagar/pesado quanto maior o `size` configurado.
-- **"Lendo"**: se parar perto de um elemento com bastante texto, às vezes a
-  pausa normal vira uma "leitura" mais longa, com os olhos varrendo de um
-  lado a outro.
-- **Elemento desabilitado**: se pousar em algo com `disabled`/`aria-disabled`,
-  reconhece que ali não dá pra interagir (tropeça, confuso).
-- **Robustez a mudanças no DOM**: se o conteúdo do próprio gatilho mudar,
-  reage com curiosidade; se o elemento onde está pisando for removido, se
-  espanta e escolhe outro; se o próprio gatilho for removido da página, ele
-  não fica órfão — se desmonta sozinho.
-- **Foco do teclado**: navegando com Tab, ele acompanha o elemento focado.
-- **Formulários**: comemora perto de um `submit`, fica preocupado quando a
-  validação nativa reprova um campo (`invalid`).
-- **Erros da página em debug**: com `debug: true`, um erro de
-  JavaScript na página o deixa preocupado por um instante; uma
-  requisição de rede que falha (`fetch()` com status de erro ou
-  rejeitando, ou um `XMLHttpRequest` terminando em erro/timeout/status
-  de erro) tem a mesma reação, com uma frase específica no balão
-  ("Ixi, uma requisição falhou."). A interceptação de `fetch`/`XHR` é
-  transparente (nunca altera nem suprime a chamada original) e só é
-  instalada quando alguma instância usa `debug: true` — fora disso,
-  nada muda no comportamento de rede da página.
-- **Tour guiado** (`mascot.startTour()`, com a opção `tour`): visita em
-  sequência os elementos configurados, falando a mensagem de cada
-  parada antes de seguir pra próxima; um seletor que não existe na
-  página é pulado sem travar o tour.
-- **Conquistas**: desbloqueia e persiste em `localStorage` (mesmo
-  prefixo de `storageKey`) pequenas conquistas pela forma como é usado
-  — ver lista completa logo abaixo. Ao desbloquear uma pela primeira
-  vez, mostra um popup dourado discreto (acima do balão de fala) com o
-  nome da conquista.
-- **Sincronização entre abas** (`BroadcastChannel`, quando o navegador
-  suporta): se a mesma página estiver aberta em mais de uma aba com o
-  mesmo `storageKey`, desbloquear uma conquista numa aba marca como
-  desbloqueada nas outras também (sem repetir o popup se ambas
-  alcançarem a conquista quase ao mesmo tempo). Sem suporte a
-  `BroadcastChannel` (navegadores antigos), a sincronização
-  simplesmente não acontece — nada quebra.
-- **Hora do dia**: se a sessão atravessar de manhã pra tarde (etc.) ele
-  comenta de novo, além da saudação do momento em que saiu; perto do fim de
-  uma página comprida, comenta que "quase chegou" (uma vez por visita).
-- **Primeira visita**: se nunca tiver sido visto antes nesta página (ou
-  `storageKey`), uma saudação de apresentação mais longa, em vez da saudação
-  padrão.
-- **Aniversário** (opção `birthday`): além do chapéu de festa, uma saudação
-  especial só desse dia.
-- **Arrasta-e-solta de arquivo**: sai do caminho se perceber um `dragover`
-  rolando perto dele.
-- **Folha caidinha**: de vez em quando uma folha cai por perto — se ele
-  continuar parado bem embaixo quando ela chega ao chão, ele a "pega".
-- **Tesouro escondido**: marque qualquer elemento da página com o atributo
-  `data-pm-treasure` — se ele pousar ali durante a locomoção normal
-  (reaproveita a mesma detecção de "em que elemento estou pisando agora"
-  usada pelo resto da deambulação), "acha" um acessório visual temporário
-  (uma coroinha) por cerca de 13 segundos, com uma fala comemorando o
-  achado. Pousar de novo no mesmo elemento (ou em outro marcado) antes do
-  tempo acabar só estende a duração, sem repetir a fala.
-- **Tema e hora do sistema**: os olhos mudam de cor conforme
-  `prefers-color-scheme` (claro/escuro) e viram "olhos de coruja" de
-  madrugada — independente da fantasia sazonal, que é por data.
-- **Clicar e segurar** (em vez de clicar rápido) é carinho, não cutucada —
-  reação diferente da cutucada normal.
-- **"Toca aqui"**: clicar nele logo depois de ele comemorar algo
-  (`react("happy")` ou a dança) vira um high five em vez da cutucada normal.
-- **Modo foto**: clicar nele duas vezes rápido congela a pose com um flash,
-  em vez do pulinho de cutucada.
-- **Confete** na dança do Konami Code e em `react("happy")`.
-- **Em grupo**: com vários bichinhos por perto, a saudação entre eles muda
-  (mais animada com 3+ ao mesmo tempo), um às vezes vai atrás de quem acabou
-  de cumprimentar, e na dança do Konami Code um deles "chama" primeiro — os
-  outros entram logo depois — além de tentarem não se sobrepor exatamente no
-  mesmo ponto da borda.
-- **Tom secundário**: as pernas usam um tom derivado automaticamente da cor
-  principal (`color`), em vez de tudo de uma cor só.
-- **Balão com escolha**: além de só texto, o balão de fala pode mostrar duas
-  opções (ex. "sim"/"não") e chamar um retorno conforme a escolhida — hoje
-  usado pelo sistema de afeto (ver "Afeto" abaixo), com o mesmo estilo visual
-  do balão normal (cantos retos, mesmas cores).
-- **Reage a texto selecionado**: se você seleciona um trecho razoável de
-  texto na página (15+ caracteres, pra não disparar num clique acidental),
-  ele comenta algo genérico e bem-humorado sobre "ler" — nunca sobre o que
-  foi selecionado de verdade; só o COMPRIMENTO da seleção é olhado, o texto
-  em si nunca é lido/guardado/mostrado em lugar nenhum. Só reage quando a
-  seleção "se acomoda" (pára de mudar por meio segundo), não a cada pixel
-  arrastado durante uma seleção longa.
-- **Reage a copiar**: um `Ctrl+C`/"Copiar" na página rende um comentário
-  curto e genérico — mesmo cuidado do item acima: o conteúdo copiado nunca é
-  lido nem aparece em nenhuma fala/log/evento, só o evento `copy` em si é
-  observado.
-- **Easter egg do nome** (opção `name`): se configurado, digitar esse nome
-  em qualquer lugar da página (case-insensitive) faz ele acenar — mesma
-  ideia arquitetural do Konami Code (buffer dos últimos caracteres digitados
-  comparado contra o alvo), só que por instância, já que cada mascote pode
-  ter um nome diferente.
-- **Pega-pega decorativo**: com mais de uma instância na mesma página,
-  quando duas (de qualquer espécie) passam muito perto uma da outra
-  enquanto as duas estão mesmo andando (não só "disponíveis pra andar"),
-  trocam uma rápida reação de susto/riso e seguem o caminho normal — sem
-  mudar trajetória nem velocidade de nenhuma das duas, só um momento
-  decorativo de instante.
+  (ou `"none"` pra desligar). O mesmo chapéu também muda de forma conforme
+  a silhueta da espécie, não só de lugar.
+- **Som**: música e efeitos (incluindo passos) sintetizados na hora, sem
+  nenhum arquivo externo, com trilha e timbre próprios por espécie; o mudo
+  persiste entre visitas.
+- **Acessibilidade**: respeita `prefers-reduced-motion` (desativa o recurso
+  inteiro) e `prefers-contrast` (visual de alto contraste); `aria-label`
+  dinâmico pro leitor de tela; a opção `reducedFlash` desliga só os efeitos
+  de pisca-pisca (glitch do `robot`, alerta de aba) sem desligar o resto do
+  movimento.
+- **Múltiplas instâncias**: bichinhos se cumprimentam quando ficam perto um
+  do outro; `magnetic` pode ser atraído por outra instância.
+- **Tour guiado, conquistas e afeto**: `mascot.startTour()` visita os
+  pontos configurados em `tour`, falando uma frase em cada parada;
+  desbloqueia conquistas e acumula "afeto" pela forma como é usado (ver
+  seções abaixo), sincronizado entre abas abertas da mesma página.
+- **Easter eggs**: o Konami Code (↑ ↑ ↓ ↓ ← → ← → B A) faz todo bichinho da
+  página parar e dançar; a opção `name` faz ele acenar quando alguém digita
+  esse nome em qualquer lugar da página.
+- **Reage ao resto da página**: comemora um `submit`, preocupa-se com erro
+  de validação (`invalid`) ou de rede/JS (em `debug: true`); marque um
+  elemento com `data-pm-treasure` pra ele "achar um tesouro" ao pousar ali;
+  comenta genericamente ao notar texto selecionado ou copiado (sem nunca
+  ler o conteúdo de verdade); acompanha o foco do teclado (Tab); se o
+  próprio gatilho for removido do DOM, se desmonta sozinho em vez de ficar
+  órfão.
+- E dezenas de outras variações de personalidade (cochilos, tropeços, medo
+  de altura, lugar favorito, saudação por hora do dia, reconhecer um
+  elemento desabilitado, etc.) que aparecem naturalmente com o uso.
 
 ## Conquistas
 

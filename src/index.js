@@ -1,5 +1,6 @@
 import { createMascot } from "./core/mascot.js";
 import { resolveEl } from "./utils/dom.js";
+import { SPECIES } from "./species/index.js";
 import "./features/konami.js";
 
 var PageMascot = {
@@ -56,5 +57,43 @@ function autoInit() {
     PageMascot.init(options);
   }
 }
-if (document.readyState !== "loading") autoInit();
-else document.addEventListener("DOMContentLoaded", autoInit);
+// Auto-init declarativo (2): uma única classe, sem atributo nem JSON,
+// no formato mascot-<espécie>[-<corHex6>][-<tamanho>] — por exemplo
+// "mascot-ghost-fff000-96" (espécie "ghost", cor #fff000, 96px). Cada
+// parte depois da espécie é opcional e independente (dá pra usar só
+// "mascot-ghost", ou "mascot-ghost-fff000", ou "mascot-ghost-96").
+// A cor precisa ter sempre 6 dígitos hex (nunca a forma curta de 3) —
+// é assim que o regex diferencia "é cor" de "é tamanho" nessa posição,
+// já que tamanho só tem dígitos.
+var CLASS_SPECIES_RE = (function () {
+  // Nomes mais longos primeiro: evita que, por exemplo, uma espécie
+  // "ufo" escondesse um prefixo igual de outro nome mais específico
+  // (não é o caso hoje, mas não custa blindar).
+  var names = Object.keys(SPECIES).sort(function (a, b) {
+    return b.length - a.length;
+  });
+  return new RegExp("^mascot-(" + names.join("|") + ")(?:-([0-9a-fA-F]{6}))?(?:-(\\d{1,4}))?$");
+})();
+function autoInitClassNames() {
+  var nodes = document.querySelectorAll('[class*="mascot-"]');
+  for (var i = 0; i < nodes.length; i++) {
+    var el = nodes[i];
+    var classes = el.classList;
+    for (var j = 0; j < classes.length; j++) {
+      var m = classes[j].match(CLASS_SPECIES_RE);
+      if (!m) continue;
+      var options = { trigger: el, species: m[1] };
+      if (m[2]) options.color = "#" + m[2];
+      if (m[3]) options.size = parseInt(m[3], 10);
+      PageMascot.init(options);
+      break;
+    }
+  }
+}
+
+function autoInitAll() {
+  autoInit();
+  autoInitClassNames();
+}
+if (document.readyState !== "loading") autoInitAll();
+else document.addEventListener("DOMContentLoaded", autoInitAll);
