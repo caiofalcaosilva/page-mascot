@@ -4464,12 +4464,32 @@
     var isOwnElement = deps.isOwnElement;
     var touchMouseActivity = deps.touchMouseActivity;
 
+    // ---- #sem-esticar-a-pagina: --pm-dx/--pm-dy viram um transform CSS
+    // (ver pm-particle-burst/pm-confetti-fall no CSS), e um transform sem
+    // limite CONTA pro scrollWidth/scrollHeight do documento mesmo sem
+    // nenhum overflow:visible explícito — perto de uma borda (ex.: o
+    // próprio mascote ricocheteando bem na parede direita do arremesso),
+    // a explosão de partículas empurrava a página pra ficar mais larga
+    // que a viewport por ~600ms (no mobile isso aparece como a página
+    // "esticando"/dando zoom out sozinha em vez de só mostrar o baque).
+    // Encurta o alcance na mesma direção em vez de cancelar o efeito —
+    // longe de qualquer borda, nunca entra em ação. ----
+    function clampTravel(originPx, deltaPx, axis, finalMultiplier) {
+      var mult = finalMultiplier || 1;
+      var min = (axis === "x" ? window.scrollX : window.scrollY) + 4;
+      var max = min + (axis === "x" ? window.innerWidth : window.innerHeight) - 8;
+      var finalPx = originPx + deltaPx * mult;
+      if (finalPx > max) return (max - originPx) / mult;
+      if (finalPx < min) return (min - originPx) / mult;
+      return deltaPx;
+    }
+
     function spawnParticles(x, y) {
       for (var i = 0; i < 10; i++) {
         var angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.9;
         var dist = 18 + Math.random() * 46;
-        var dx = Math.cos(angle) * dist;
-        var dy = Math.sin(angle) * dist;
+        var dx = clampTravel(x, Math.cos(angle) * dist, "x");
+        var dy = clampTravel(y, Math.sin(angle) * dist, "y");
         var p = document.createElement("div");
         p.className = "pm-particle";
         p.style.left = x + "px";
@@ -4498,7 +4518,10 @@
         p.style.left = cx + "px";
         p.style.top = cy + "px";
         p.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
-        p.style.setProperty("--pm-dx", (Math.random() * 2 - 1) * 70 + "px");
+        // #sem-esticar-a-pagina: o keyframe final soma --pm-dx * 1.4 (ver
+        // pm-confetti-fall no CSS) — o clamp precisa prever esse alcance
+        // real, não só o valor bruto aqui.
+        p.style.setProperty("--pm-dx", clampTravel(cx, (Math.random() * 2 - 1) * 70, "x", 1.4) + "px");
         p.style.setProperty("--pm-dy", -40 - Math.random() * 60 + "px");
         p.style.setProperty("--pm-rot", Math.random() * 720 - 360 + "deg");
         document.body.appendChild(p);
