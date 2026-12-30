@@ -18,13 +18,6 @@ carregue os dois na página:
 <script src="page-mascot.js" defer></script>
 ```
 
-Ou, com um bundler, via ES module:
-
-```js
-import "page-mascot/page-mascot.css";
-import PageMascot from "page-mascot/page-mascot.esm.js";
-```
-
 Tipos TypeScript (`page-mascot.d.ts`) e hooks prontos para **React** e **Vue 3**
 (`integrations/react.jsx`, `integrations/vue.js`) estão incluídos no pacote.
 
