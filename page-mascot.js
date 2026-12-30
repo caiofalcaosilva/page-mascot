@@ -5789,17 +5789,23 @@
       var returnFrom = { x: 0, y: 0 };
       var returnStart = 0;
       var returnDuration = 850;
-      // ---- #26-retomada-sem-solavanco: pulo/queda/retorno calculam seu
-      // progresso (tt) só a partir de (agora - início)/duração — ao
-      // pausar (aba em segundo plano ou fora da área visível) e retomar
-      // depois, resumeLoopIfNeeded() reiniciava esse "início" pra agora
-      // mesmo, fazendo tt voltar pra 0 e a animação levar um solavanco
-      // visível de volta pro começo (mais notório no giro contínuo do
-      // circle durante o pulo). Guarda o progresso exato no instante da
-      // pausa pra, na retomada, recuar o timestamp de início o
-      // suficiente pra tt continuar de onde estava, em vez de do zero.
-      var pausedJumpFrac = null;
-      var pausedReturnFrac = null;
+      // ---- #26-sem-prisão-fora-da-tela: pulo/queda/retorno/arremesso
+      // são exatamente as animações que levam o mascote de volta pra
+      // uma posição visível (ver handleScrollCheck em page-events.js,
+      // que decide pular/cair quando o scroll deixa o mascote fora da
+      // tela) — pausar o quadro em andamento no meio de uma dessas (aba
+      // em segundo plano, ou o próprio mascote cruzando a borda da área
+      // visível ENQUANTO ainda está voando pra algum lugar) o deixava
+      // congelado a meio caminho, sem nenhum rAF rodando. Sem o
+      // IntersectionObserver notar de novo uma mudança de interseção
+      // bem naquele ponto exato (o que podia nunca acontecer, se o
+      // usuário continuasse rolando pra longe dali), ele ficava preso
+      // ali pra sempre. Por isso pauseAllActivity() abaixo NUNCA cancela
+      // o quadro dessas quatro animações — elas sempre terminam de
+      // verdade, não importa a visibilidade da aba/viewport nesse meio
+      // tempo — e jumpFlightKeptAlive avisa resumeLoopIfNeeded() que não
+      // há nada pra retomar nesse caso (o loop nunca parou).
+      var jumpFlightKeptAlive = false;
 
       // ---- #física-de-arremesso: velocidade de verdade ao soltar o
       // arrasto (ver startThrow/throwStep mais abaixo) ----
@@ -8096,14 +8102,23 @@
 
       // ---- #22: pausa quando a aba sai de foco, retoma de onde parou ----
       function resumeLoopIfNeeded() {
+        // Pulo/queda/retorno/arremesso em voo nunca foram realmente
+        // cancelados (ver pauseAllActivity/jumpFlightKeptAlive) — o
+        // próprio loop nunca parou, então não há nada pra reagendar
+        // aqui; fazer isso mesmo assim criaria um SEGUNDO loop rodando
+        // por cima do original (dobraria a velocidade do pulo/giro).
+        if (jumpFlightKeptAlive) {
+          jumpFlightKeptAlive = false;
+          return;
+        }
         if (state === STATE.WALKING && !resting) {
           lastFrame = null;
           rafId = scheduleFrame(walkStep);
         } else if (state === STATE.JUMPING) {
-          jumpStart = performance.now() - (pausedJumpFrac == null ? 0 : pausedJumpFrac * jumpDuration);
+          jumpStart = performance.now();
           rafId = scheduleFrame(jumpStep);
         } else if (state === STATE.FALLING) {
-          jumpStart = performance.now() - (pausedJumpFrac == null ? 0 : pausedJumpFrac * jumpDuration);
+          jumpStart = performance.now();
           rafId = scheduleFrame(fallStep);
         } else if (state === STATE.THROWN) {
           // Se já estiver só tonto/desmaiado esperando acordar
@@ -8115,10 +8130,10 @@
           }
         } else if (state === STATE.RETURNING) {
           if (mascot.classList.contains("pm-pipe")) {
-            jumpStart = performance.now() - (pausedJumpFrac == null ? 0 : pausedJumpFrac * jumpDuration);
+            jumpStart = performance.now();
             rafId = scheduleFrame(pipeStep);
           } else {
-            returnStart = performance.now() - (pausedReturnFrac == null ? 0 : pausedReturnFrac * returnDuration);
+            returnStart = performance.now();
             rafId = scheduleFrame(returnStep);
           }
         }
@@ -8176,26 +8191,22 @@
       // mascot.js (footstep/greet/tag) — nenhum deles checava
       // visibilidade antes. ----
       function pauseAllActivity() {
-        // ---- #26-retomada-sem-solavanco: ver declaração de
-        // pausedJumpFrac/pausedReturnFrac acima — guarda o progresso
-        // exato ANTES de cancelar o rAF, só pras três animações que
-        // dependem de um timestamp de início (pulo/queda compartilham
-        // jumpStart/jumpDuration; o retorno sem pm-pipe usa
-        // returnStart/returnDuration à parte). As demais (andar, voo do
-        // arremesso) não precisam disso: ou recomeçam limpas do zero
-        // (walkStep) ou já guardam sua própria posição/velocidade
-        // (throwVX/throwVY), sem depender de "quanto tempo se passou".
-        if (state === STATE.JUMPING || state === STATE.FALLING || (state === STATE.RETURNING && mascot.classList.contains("pm-pipe"))) {
-          pausedJumpFrac = clamp((performance.now() - jumpStart) / jumpDuration, 0, 1);
-        } else {
-          pausedJumpFrac = null;
-        }
-        if (state === STATE.RETURNING && !mascot.classList.contains("pm-pipe")) {
-          pausedReturnFrac = clamp((performance.now() - returnStart) / returnDuration, 0, 1);
-        } else {
-          pausedReturnFrac = null;
-        }
-        cancelFrame(rafId);
+        // ---- #26-sem-prisão-fora-da-tela: ver declaração de
+        // jumpFlightKeptAlive acima — pulo/queda/retorno (pipe ou não)
+        // e arremesso ainda em voo (não só tonto/desmaiado esperando
+        // acordar) NUNCA são cancelados aqui, pra nunca travar o
+        // mascote fora da área visível a meio caminho de voltar. Só
+        // andar normal (walkStep) é cancelado de verdade — ele recomeça
+        // limpo do zero ao retomar, sem risco nenhum, já que
+        // handleScrollCheck (page-events.js) cuida de converter "parado
+        // fora da tela andando" num pulo/queda assim que notar.
+        var inFlight =
+          state === STATE.JUMPING ||
+          state === STATE.FALLING ||
+          state === STATE.RETURNING ||
+          (state === STATE.THROWN && !throwRecovering);
+        jumpFlightKeptAlive = inFlight;
+        if (!inFlight) cancelFrame(rafId);
         pauseAmbientTimers();
         idle.pause();
         mood.pause();
