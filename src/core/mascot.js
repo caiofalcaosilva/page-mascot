@@ -446,6 +446,17 @@ export function createMascot(triggers, opts) {
     var returnFrom = { x: 0, y: 0 };
     var returnStart = 0;
     var returnDuration = 850;
+    // ---- #26-retomada-sem-solavanco: pulo/queda/retorno calculam seu
+    // progresso (tt) só a partir de (agora - início)/duração — ao
+    // pausar (aba em segundo plano ou fora da área visível) e retomar
+    // depois, resumeLoopIfNeeded() reiniciava esse "início" pra agora
+    // mesmo, fazendo tt voltar pra 0 e a animação levar um solavanco
+    // visível de volta pro começo (mais notório no giro contínuo do
+    // circle durante o pulo). Guarda o progresso exato no instante da
+    // pausa pra, na retomada, recuar o timestamp de início o
+    // suficiente pra tt continuar de onde estava, em vez de do zero.
+    var pausedJumpFrac = null;
+    var pausedReturnFrac = null;
 
     // ---- #física-de-arremesso: velocidade de verdade ao soltar o
     // arrasto (ver startThrow/throwStep mais abaixo) ----
@@ -2746,10 +2757,10 @@ export function createMascot(triggers, opts) {
         lastFrame = null;
         rafId = scheduleFrame(walkStep);
       } else if (state === STATE.JUMPING) {
-        jumpStart = performance.now();
+        jumpStart = performance.now() - (pausedJumpFrac == null ? 0 : pausedJumpFrac * jumpDuration);
         rafId = scheduleFrame(jumpStep);
       } else if (state === STATE.FALLING) {
-        jumpStart = performance.now();
+        jumpStart = performance.now() - (pausedJumpFrac == null ? 0 : pausedJumpFrac * jumpDuration);
         rafId = scheduleFrame(fallStep);
       } else if (state === STATE.THROWN) {
         // Se já estiver só tonto/desmaiado esperando acordar
@@ -2761,10 +2772,10 @@ export function createMascot(triggers, opts) {
         }
       } else if (state === STATE.RETURNING) {
         if (mascot.classList.contains("pm-pipe")) {
-          jumpStart = performance.now();
+          jumpStart = performance.now() - (pausedJumpFrac == null ? 0 : pausedJumpFrac * jumpDuration);
           rafId = scheduleFrame(pipeStep);
         } else {
-          returnStart = performance.now();
+          returnStart = performance.now() - (pausedReturnFrac == null ? 0 : pausedReturnFrac * returnDuration);
           rafId = scheduleFrame(returnStep);
         }
       }
@@ -2822,6 +2833,25 @@ export function createMascot(triggers, opts) {
     // mascot.js (footstep/greet/tag) — nenhum deles checava
     // visibilidade antes. ----
     function pauseAllActivity() {
+      // ---- #26-retomada-sem-solavanco: ver declaração de
+      // pausedJumpFrac/pausedReturnFrac acima — guarda o progresso
+      // exato ANTES de cancelar o rAF, só pras três animações que
+      // dependem de um timestamp de início (pulo/queda compartilham
+      // jumpStart/jumpDuration; o retorno sem pm-pipe usa
+      // returnStart/returnDuration à parte). As demais (andar, voo do
+      // arremesso) não precisam disso: ou recomeçam limpas do zero
+      // (walkStep) ou já guardam sua própria posição/velocidade
+      // (throwVX/throwVY), sem depender de "quanto tempo se passou".
+      if (state === STATE.JUMPING || state === STATE.FALLING || (state === STATE.RETURNING && mascot.classList.contains("pm-pipe"))) {
+        pausedJumpFrac = clamp((performance.now() - jumpStart) / jumpDuration, 0, 1);
+      } else {
+        pausedJumpFrac = null;
+      }
+      if (state === STATE.RETURNING && !mascot.classList.contains("pm-pipe")) {
+        pausedReturnFrac = clamp((performance.now() - returnStart) / returnDuration, 0, 1);
+      } else {
+        pausedReturnFrac = null;
+      }
       cancelFrame(rafId);
       pauseAmbientTimers();
       idle.pause();
