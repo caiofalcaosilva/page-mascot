@@ -2997,7 +2997,43 @@
       }, 1500);
     }
 
+    // ---- #sem-menu-de-contexto: sem essa guarda, um clique direito no
+    // mascote abria o menu nativo do navegador por cima da interação —
+    // bloqueando-o aqui, o botão direito vira um atalho só dele (ver
+    // #carinho-no-clique-direito abaixo) em vez de ficar inútil.
+    mascot.addEventListener("contextmenu", function (e) {
+      e.preventDefault();
+    });
+
+    // ---- reação de carinho em si, compartilhada entre segurar o
+    // clique esquerdo sem mover (pressTimer abaixo) e o clique direito
+    // instantâneo (#carinho-no-clique-direito) ----
+    function playPetReaction() {
+      setMouth("happy");
+      bubble.queue(randomFrom(dict.petted), 1600);
+      audio.tone(500, 0.08, "sine", 0.08, 0);
+      // ---- #afeto: carinho conta como interação positiva ----
+      if (affectionAdd) affectionAdd(2);
+    }
+
     mascot.addEventListener("mousedown", function (e) {
+      // ---- #carinho-no-clique-direito: botão direito não tinha
+      // nenhuma ação própria — vira um atalho pro carinho instantâneo,
+      // sem precisar segurar como no clique esquerdo. Mesma reação de
+      // depois de qualquer interação que solta o bichinho (volta a
+      // andar rumo ao alvo mais próximo), sem passar pelo fluxo de
+      // arrasto (não faz sentido arrastar com o botão direito).
+      if (e.button === 2) {
+        if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) return;
+        e.preventDefault();
+        touchMouseActivity();
+        if (isResting()) wakeFromResting();
+        playPetReaction();
+        resetPatrolCount();
+        startJumpTo(pickNearestTarget());
+        return;
+      }
+      if (e.button !== 0) return;
       // ---- #física-de-arremesso: ele nunca deveria ficar "intangível"
       // enquanto está voando, arrastando no chão ou tonto/desmaiado —
       // dá pra pegá-lo a qualquer momento do arremesso, cancelando a
@@ -3031,12 +3067,7 @@
       pressTimer = setTimeout(function () {
         if (!moved) {
           pettingNow = true;
-          setMouth("happy");
-          bubble.queue(randomFrom(dict.petted), 1600);
-          audio.tone(500, 0.08, "sine", 0.08, 0);
-          // ---- #afeto: carinho (clicar e segurar) conta como interação
-          // positiva ----
-          if (affectionAdd) affectionAdd(2);
+          playPetReaction();
         }
       }, 450);
     });
