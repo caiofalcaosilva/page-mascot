@@ -438,15 +438,19 @@
   0%, 50%  { transform: translateY(-4px); }
   51%, 100% { transform: translateY(0); }
 }
-/* "falha" elétrica momentânea, só visual (ver scheduleGlitch no JS). */
+/* "falha" elétrica momentânea, só visual (ver scheduleGlitch no JS).
+   Cada etapa já inclui scaleX(var(--pm-flip)) — sem isso, a própria
+   animação (que sempre vence uma regra não-animada da mesma
+   propriedade) apagava o espelhamento de pm-facing-left enquanto
+   durasse, "desvirando" o robot por 0.22s. */
 .pm-mascot.pm-glitching .pm-svg { animation: pm-glitch 0.22s steps(1, end) 2; }
 @keyframes pm-glitch {
-  0%   { transform: translate(0, 0); filter: none; opacity: 1; }
-  20%  { transform: translate(-3px, 1px); filter: hue-rotate(40deg); }
-  40%  { transform: translate(3px, -1px); }
-  60%  { transform: translate(-2px, 0); opacity: 0.7; }
-  80%  { transform: translate(2px, 1px); }
-  100% { transform: translate(0, 0); filter: none; opacity: 1; }
+  0%   { transform: scaleX(var(--pm-flip)) translate(0, 0); filter: none; opacity: 1; }
+  20%  { transform: scaleX(var(--pm-flip)) translate(-3px, 1px); filter: hue-rotate(40deg); }
+  40%  { transform: scaleX(var(--pm-flip)) translate(3px, -1px); }
+  60%  { transform: scaleX(var(--pm-flip)) translate(-2px, 0); opacity: 0.7; }
+  80%  { transform: scaleX(var(--pm-flip)) translate(2px, 1px); }
+  100% { transform: scaleX(var(--pm-flip)) translate(0, 0); filter: none; opacity: 1; }
 }
 /* robot: luzinha de "status" no peito — invisível até ficar parado por
    muito tempo (ver scheduleRobotLed em ambient-fx.js), quando passa a
@@ -488,11 +492,6 @@
   0%, 100% { transform: rotate(0deg); }
   50%      { transform: rotate(-18deg); }
 }
-/* chilro: maxilar escancara bem mais, como um rugido de verdade. */
-.pm-mascot.pm-species-baby-dino.pm-roaring .pm-dino-jaw {
-  animation: none;
-  transform: rotate(-34deg) !important;
-}
 /* humor (feliz/triste/surpreso): nas outras espécies isso aparece
    escalando .pm-mouth; o baby-dino não tem esse elemento (o maxilar
    faz esse papel), e a mastigada contínua (acima) venceria uma regra
@@ -510,6 +509,15 @@
 .pm-mascot.pm-species-baby-dino.pm-mood-surprised .pm-dino-jaw {
   animation: none;
   transform: rotate(-30deg) !important;
+}
+/* chilro: maxilar escancara bem mais, como um rugido de verdade.
+   Declarada DEPOIS das 3 regras de humor acima (mesma especificidade,
+   mesmo !important) de propósito — o rugido deve sempre escancarar o
+   maxilar mesmo com um humor ativo ao mesmo tempo, nunca o contrário;
+   com !important empatado, quem vem por último no arquivo vence. */
+.pm-mascot.pm-species-baby-dino.pm-roaring .pm-dino-jaw {
+  animation: none;
+  transform: rotate(-34deg) !important;
 }
 .pm-species-baby-dino .pm-tail { transform-box: fill-box; transform-origin: 100% 100%; }
 .pm-mascot.pm-species-baby-dino:not(.pm-walking) .pm-tail {
@@ -674,6 +682,25 @@
 .pm-mascot.pm-species-ghost.pm-fainted .pm-svg { opacity: 0.35; }
 .pm-mascot.pm-species-ghost.pm-fainted .pm-torso { transform: translateY(10px); }
 
+/* ufo/fish-in-bubble: flutuam livre igual o ghost e também nunca
+   desmaiam de verdade (ver playThrowImpactReaction(false) sempre
+   chamado por throwStepFloat) — mas o wobble genérico (rotate em volta
+   de um "pé" que nenhum dos dois tem) não combina com um disco
+   voador/bolha sem apoio no chão; aqui a tontura vira um bambolear
+   flutuante (sobe/desce + inclina), sem desmaio fixo nenhum (mesmo
+   motivo do ghost acima: eles continuam boiando no ar, não "caem"). */
+.pm-mascot.pm-species-ufo.pm-dizzy .pm-torso,
+.pm-mascot.pm-species-fish-in-bubble.pm-dizzy .pm-torso {
+  animation: pm-dizzy-wobble-float 1.1s ease-in-out;
+}
+@keyframes pm-dizzy-wobble-float {
+  0%   { transform: translateY(0) rotate(0deg); }
+  20%  { transform: translateY(10px) rotate(-14deg); }
+  45%  { transform: translateY(-6px) rotate(12deg); }
+  70%  { transform: translateY(6px) rotate(-7deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
 /* #17: "modo foto" — congela a pose igual o #4 (dorme) já fazia. */
 .pm-mascot.pm-posing .pm-leg-left,
 .pm-mascot.pm-posing .pm-leg-right,
@@ -739,6 +766,23 @@
 .pm-mascot.pm-mood-sad .pm-mouth { transform: scale(0.7, 1.5) translateY(5px); }
 .pm-mascot.pm-mood-surprised .pm-mouth { transform: scale(0.75, 1.9); }
 
+/* #11: as sobrancelhas também reagem a react("happy"/"sad"/"surprised")
+   — antes só reagiam a .pm-dragging/.pm-annoyed, deixando o humor real
+   sem nenhuma expressão de sobrancelha. Cada humor tem sua própria
+   pose, sem reusar o ângulo de "bravo" do arrasto/saco-cheio:
+   feliz = relaxada/levantada reta; triste = cantos internos pra cima
+   (preocupada, ângulo invertido do "bravo"); surpresa = bem mais
+   levantada que a feliz, também reta. */
+.pm-mascot.pm-mood-happy .pm-eyebrows { opacity: 1; }
+.pm-mascot.pm-mood-happy .pm-eyebrow-left,
+.pm-mascot.pm-mood-happy .pm-eyebrow-right { transform: translateY(-3px); }
+.pm-mascot.pm-mood-sad .pm-eyebrows { opacity: 1; }
+.pm-mascot.pm-mood-sad .pm-eyebrow-left { transform: rotate(-16deg); }
+.pm-mascot.pm-mood-sad .pm-eyebrow-right { transform: rotate(16deg); }
+.pm-mascot.pm-mood-surprised .pm-eyebrows { opacity: 1; }
+.pm-mascot.pm-mood-surprised .pm-eyebrow-left,
+.pm-mascot.pm-mood-surprised .pm-eyebrow-right { transform: translateY(-7px); }
+
 /* #2: "de saco cheio" depois de cutucado demais rápido demais — reusa
    as sobrancelhas de raiva do arrasto. */
 .pm-mascot.pm-annoyed .pm-eyebrows { opacity: 1; }
@@ -748,9 +792,9 @@
 /* #5: susto rápido quando algo fora dele é clicado. */
 .pm-mascot.pm-startled .pm-svg { animation: pm-startle 0.26s ease-out; }
 @keyframes pm-startle {
-  0%   { transform: translateY(0); }
-  40%  { transform: translateY(-7px); }
-  100% { transform: translateY(0); }
+  0%   { transform: scaleX(var(--pm-flip)) translateY(0); }
+  40%  { transform: scaleX(var(--pm-flip)) translateY(-7px); }
+  100% { transform: scaleX(var(--pm-flip)) translateY(0); }
 }
 
 /* #4: dorme depois de muito tempo sem interação — pausa a animação de
@@ -803,6 +847,15 @@
    mora dentro de ".pm-mascot", que é o que o scaleX(-1) vira. */
 .pm-mascot.pm-species-baby-dino .pm-costume {
   left: 68.75%;
+}
+/* ufo: o -21.6% genérico acima assume que a cabeça já começa em y=0 do
+   viewBox (feetRatio:1), o que vale pra square/circle/robot/etc. — mas
+   o domo do ufo só começa em y=75 de um viewBox 400×400 (18.75% mais
+   abaixo), então aplicar o mesmo -21.6% deixava o chapéu flutuando bem
+   acima do domo, sem nenhum contato visual. Soma de volta esses
+   18.75% pra ele assentar igual nas outras espécies (-21.6% + 18.75%). */
+.pm-mascot.pm-species-ufo .pm-costume {
+  top: -2.85%;
 }
 /* .pm-costume é uma div fora do <svg> (ver comentário acima), então não
    herda o scaleX(-1) que ".pm-facing-left" aplica só no ".pm-svg" — vira
@@ -1193,7 +1246,14 @@
   35%, 70% { transform: translateY(14px); }
 }
 
-.pm-mascot.pm-facing-left .pm-svg { transform: scaleX(-1); }
+/* --pm-flip existe só pra o glitch do robot (ver pm-glitch abaixo)
+   conseguir embutir o espelhamento na própria animação — uma animação
+   de transform sempre vence uma regra não-animada da mesma
+   propriedade, então sem isso o glitch "desvirava" o robot por
+   0.22s sempre que disparava virado pra esquerda. */
+.pm-mascot { --pm-flip: 1; }
+.pm-mascot.pm-facing-left { --pm-flip: -1; }
+.pm-mascot.pm-facing-left .pm-svg { transform: scaleX(var(--pm-flip)); }
 
 .pm-mascot.pm-hidden { transform: translateY(100%); }
 .pm-mascot.pm-peeking { animation: pm-peek 2.6s ease-in-out; }

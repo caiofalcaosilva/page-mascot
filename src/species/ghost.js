@@ -34,7 +34,17 @@ var GHOST_SVG =
   '<rect class="pm-eye" x="280" y="160" width="40" height="120"/>' +
   "</g>" +
   '<rect class="pm-mouth" x="235" y="250" width="50" height="18"/>' +
-  "</g>" +
+  // ---- #cabeça-saia-conectadas: a saia mora DENTRO de .pm-torso (não
+  // mais irmã dele) de propósito — .pm-torso é "o corpo todo" pra
+  // qualquer efeito de inclinação (arrasto, tontura/desmaio, ver
+  // convenção no topo de mascot.js/input.js); como irmã, um
+  // rotate/translateY/scale aplicado só ao torso deixava a cabeça se
+  // mexer sozinha, com a saia parada fazendo só o próprio balanço
+  // (pm-ghost-skirt-wave). Aninhada, o transform do torso carrega a
+  // saia junto, e o balanço próprio dela continua compondo por cima,
+  // sem precisar duplicar nada em cada efeito novo. A ordem de pintura
+  // não muda (a saia continua sendo o último filho, por cima do resto
+  // do corpo). ----
   '<g class="pm-ghost-skirt">' +
   '<rect class="pm-ghost-outline" x="40" y="280" width="360" height="160"/>' +
   '<rect class="pm-ghost-outline" x="80" y="440" width="40" height="40"/>' +
@@ -46,6 +56,7 @@ var GHOST_SVG =
   '<rect class="pm-px" x="160" y="400" width="40" height="40"/>' +
   '<rect class="pm-px" x="240" y="400" width="40" height="40"/>' +
   '<rect class="pm-px" x="320" y="400" width="40" height="40"/>' +
+  "</g>" +
   "</g>" +
   "</svg>";
 

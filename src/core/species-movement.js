@@ -220,6 +220,12 @@ export function createSpeciesMovement(deps) {
       pos.x += dir * SPEED * 0.85 * dt;
       var hopT = (squareElapsed % 0.36) / 0.36;
       pos.y = edgeY - Math.abs(Math.sin(hopT * Math.PI)) * size * 0.22;
+      // "bounce" e "slide" nunca giram (squareRotationDeg fica em 0
+      // aqui), mas o flip de direção (pm-facing-left) ainda pode mudar
+      // no meio do trecho — sem reescrever isso a cada quadro feito a
+      // "pause" do tumble acima, o cubo ficava "emperrado" virado pro
+      // lado antigo até o próximo segmento recomeçar.
+      mascotSvg.style.transform = squareFacingTransform(squareRotationDeg);
     } else {
       // "slide": squash-and-stretch ancorado na base (ver
       // transform-origin de .pm-torso no CSS) — sem rotação nem salto.
@@ -228,6 +234,7 @@ export function createSpeciesMovement(deps) {
       var cycleT = (squareElapsed % 0.5) / 0.5;
       var squash = Math.sin(cycleT * Math.PI * 2);
       speciesTorso.style.transform = "scale(" + (1 + squash * 0.18) + "," + (1 - squash * 0.18) + ")";
+      mascotSvg.style.transform = squareFacingTransform(squareRotationDeg);
     }
   }
   // Trava a direção durante o tombo do square (ver walkStep/

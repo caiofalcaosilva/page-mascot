@@ -183,7 +183,7 @@ export function createMascot(triggers, opts) {
     });
     function activeAnchor() {
       for (var i = 0; i < anchors.length; i++) {
-        if (elVisible(anchors[i].wrapper)) return anchors[i];
+        if (elVisible(anchors[i].triggerEl)) return anchors[i];
       }
       return anchors[0];
     }
@@ -644,8 +644,15 @@ export function createMascot(triggers, opts) {
       };
     }
 
+    // ---- #fixed-trigger: usa o rect do próprio triggerEl, não do
+    // ".pm-anchor" que o envolve — pra um gatilho com position:fixed,
+    // o wrapper (sem position própria) some do fluxo normal e fica
+    // preso onde foi inserido no DOM, enquanto o triggerEl em si
+    // continua refletindo a posição visual real na tela. Pro caso
+    // comum (gatilho sem position especial) os dois rects são
+    // idênticos, já que .pm-anchor não tem padding/borda própria. ----
     function homeSpot() {
-      var r = rectPage(activeAnchor().wrapper);
+      var r = rectPage(activeAnchor().triggerEl);
       return { x: r.left + r.width / 2 - size / 2, y: r.top - 8 };
     }
 
@@ -657,6 +664,38 @@ export function createMascot(triggers, opts) {
     function faceTowards(dx) {
       if (dx < -1) mascot.classList.add("pm-facing-left");
       else if (dx > 1) mascot.classList.remove("pm-facing-left");
+    }
+
+    // ---- #giro-sem-perder-direção: queda de recuperação por scroll e
+    // voo/pouso do arremesso giram o <svg> inteiro escrevendo só
+    // "rotate(...)" nele — como um transform inline sempre vence a
+    // classe .pm-facing-left (que só aplica scaleX(-1) via CSS), a
+    // direção visual sumia enquanto o giro estivesse ativo. circle já
+    // tem uma camada própria de giro (.pm-circle-spin, ver spinByDelta
+    // em species-movement.js) que não briga com o flip por estar num
+    // elemento FILHO de .pm-svg, não o próprio — pra ela o giro vai
+    // sempre ali (e nunca mais no .pm-svg, evitando também o "salto"
+    // de quando o giro acumulado do arremesso não resincronizava com
+    // o círculo ao acordar); as demais espécies, sem essa camada
+    // própria, incluem o flip na própria string do transform. ----
+    function svgSpinSet(deg) {
+      if (circleSpinEl) {
+        circleSpinEl.style.transform = "rotate(" + deg + "deg)";
+      } else {
+        mascotSvg.style.transform =
+          "scaleX(" + (mascot.classList.contains("pm-facing-left") ? -1 : 1) + ") rotate(" + deg + "deg)";
+      }
+    }
+    function svgSpinSetTransition(css) {
+      (circleSpinEl || mascotSvg).style.transition = css;
+    }
+    function svgSpinClear() {
+      mascotSvg.style.transition = "";
+      mascotSvg.style.transform = "";
+      if (circleSpinEl) {
+        circleSpinEl.style.transition = "";
+        circleSpinEl.style.transform = "";
+      }
     }
 
     // ---- balão de fala, com fila: isolado em bubble.js ----
@@ -758,7 +797,7 @@ export function createMascot(triggers, opts) {
     function emerge() {
       idle.cancelPeek();
       var anchor = activeAnchor();
-      var r = rectPage(anchor.wrapper);
+      var r = rectPage(anchor.triggerEl);
       // Acima da borda de cima da âncora (não em cima dela, nem na
       // linha da borda) — senão o pulo de saída e as partículas acabam
       // acontecendo "dentro" dela em vez de por cima.
@@ -1112,6 +1151,7 @@ export function createMascot(triggers, opts) {
     var robotBeginSegment = speciesMove.robotBeginSegment;
     var babyDinoClearTail = speciesMove.babyDinoClearTail;
     var slimeBeginSegment = speciesMove.slimeBeginSegment;
+    var slimeClearVisual = speciesMove.slimeClearVisual;
     var slimeSplatImpact = speciesMove.slimeSplatImpact;
     var bubbleSqueezeImpact = speciesMove.bubbleSqueezeImpact;
     var cactoBeginSegment = speciesMove.cactoBeginSegment;
@@ -1271,6 +1311,11 @@ export function createMascot(triggers, opts) {
         }
         if (species === "circle") circleSettleFlat();
         if (species === "baby-dino") babyDinoClearTail();
+        // Senão, chegar bem no meio de um "reach"/"pull" (ver
+        // slimeAdvance) podia travar o corpo esticado indefinidamente —
+        // a próxima locomoção só reseta a fase no início de um novo
+        // segmento (slimeBeginSegment), não ao simplesmente parar.
+        if (species === "slime") slimeClearVisual();
         // #20: se o lugar onde parou tem bastante texto, às vezes ele
         // para mais um pouco "lendo" em vez da pausa padrão.
         if (
@@ -1445,9 +1490,9 @@ export function createMascot(triggers, opts) {
       pos.x = lerp(jumpFrom.x, target.x, tt);
       pos.y = lerp(jumpFrom.y, target.y, fallSmooth ? tt : tt * tt);
       applyPos();
-      if (!fallSmooth) mascotSvg.style.transform = "rotate(" + tt * 720 + "deg)";
+      if (!fallSmooth) svgSpinSet(tt * 720);
       if (tt >= 1) {
-        mascotSvg.style.transform = "";
+        svgSpinClear();
         if (!fallSmooth) audio.sfxLand();
         state = STATE.WALKING;
         setClasses("pm-out pm-walking");
@@ -1937,13 +1982,37 @@ export function createMascot(triggers, opts) {
         // assim que o próprio peito for processado no forEach abaixo.
         var chestX = chest.x;
         var chestY = chest.y;
-        pos.x += chestX;
-        pos.y += chestY;
-        applyPos();
+        // ---- #remontagem-sem-piscar: move a âncora do corpo (pos.x/y)
+        // e o offset local de cada peça (p.x/y) são as DUAS metades da
+        // mesma mudança de referencial — se a âncora andar antes do
+        // offset local das peças ser recalculado no DOM (ou vice-versa
+        // só no estado JS sem refletir no style.transform ainda), a
+        // posição absoluta na tela conta esse deslocamento em DOBRO por
+        // um quadro, fazendo as peças "piscarem" longe da tela antes de
+        // corrigir sozinhas ao longo da transição. Por isso, antes de
+        // mexer em pos.x/y, cada peça já escreve no próprio
+        // style.transform o offset JÁ compensado (sem transição, sem
+        // animar) — a posição absoluta na tela não muda nada ainda,
+        // só a referência interna. Só depois de forçar o navegador a
+        // aplicar esse "snap" (reflow) é que a âncora do corpo se move
+        // de verdade e a transição suave pra translate(0,0) começa.
         magnetPieces.forEach(function (p) {
+          p.el.style.transition = "none";
+          p.el.style.transform =
+            "translate(" +
+            ((p.x - chestX) * magnetScatterSvgUnitsPerPx).toFixed(2) +
+            "px," +
+            ((p.y - chestY) * magnetScatterSvgUnitsPerPx).toFixed(2) +
+            "px) rotate(" +
+            p.rot.toFixed(2) +
+            "deg)";
           p.x -= chestX;
           p.y -= chestY;
         });
+        void mascot.offsetHeight; // força o reflow antes de ligar a transição abaixo
+        pos.x += chestX;
+        pos.y += chestY;
+        applyPos();
       }
       audio.tone(480, 0.04, "sine", 0.1, 0);
       audio.tone(520, 0.05, "sine", 0.09, 0.05);
@@ -1977,8 +2046,7 @@ export function createMascot(triggers, opts) {
       throwOnGround = false;
       throwIsFloating = false;
       throwWillFaint = false;
-      mascotSvg.style.transition = "";
-      mascotSvg.style.transform = "";
+      svgSpinClear();
       resetMagnetPieces();
     }
 
@@ -2005,7 +2073,7 @@ export function createMascot(triggers, opts) {
       setClasses("pm-out pm-thrown");
       // Garante giro instantâneo quadro a quadro (sem herdar a
       // transição suave que o pouso anterior deixou, ver throwStep).
-      mascotSvg.style.transition = "";
+      svgSpinSetTransition("");
       audio.tone(320, 0.05, "triangle", 0.12, 0);
       // #eventos: só chega aqui quando a velocidade de soltura já
       // passou do THROW_MIN_SPEED (ver input.js) — ou seja, a física de
@@ -2152,11 +2220,10 @@ export function createMascot(triggers, opts) {
           // de travar em 0deg num único quadro (um giro de verdade não
           // para instantaneamente ao tocar o chão, ele vai freando).
           var nearestUpright = Math.round(throwSpinDeg / 360) * 360;
-          mascotSvg.style.transition = "transform 0.18s ease-out";
-          mascotSvg.style.transform = "rotate(" + nearestUpright + "deg)";
+          svgSpinSetTransition("transform 0.18s ease-out");
+          svgSpinSet(nearestUpright);
           setTimeout(function () {
-            mascotSvg.style.transition = "";
-            mascotSvg.style.transform = "";
+            svgSpinClear();
           }, 190);
         }
         standingEl = null;
@@ -2170,7 +2237,7 @@ export function createMascot(triggers, opts) {
       pos.y = ny;
       applyPos();
       throwSpinDeg += throwVX * dt * THROW_SPIN_RATE;
-      mascotSvg.style.transform = "rotate(" + throwSpinDeg + "deg)";
+      svgSpinSet(throwSpinDeg);
       updateDebug();
       // ---- #rastro-de-voo: em pleno voo (chegou até aqui sem bater em
       // nada neste quadro) — um a cada THROW_TRAIL_EVERY_N_FRAMES
@@ -2231,7 +2298,7 @@ export function createMascot(triggers, opts) {
       // na posição em que realmente ficou, não de pé.
       if (throwWillFaint) {
         throwSpinDeg += throwVX * dt * THROW_SPIN_RATE;
-        mascotSvg.style.transform = "rotate(" + throwSpinDeg + "deg)";
+        svgSpinSet(throwSpinDeg);
       }
       if (Math.abs(throwVX) < THROW_SLIDE_STOP_SPEED) {
         throwOnGround = false;
@@ -2267,12 +2334,11 @@ export function createMascot(triggers, opts) {
           updateAria();
           mascot.classList.remove("pm-fainted");
           // O giro em que ele desmaiou (rolou até parar, ver
-          // throwSlideStep) fica em mascotSvg.style.transform — sem
-          // isso ele acordava e seguia andando pra sempre tombado de
-          // lado, porque só a espécie square limpa esse transform
-          // sozinha (squareClearVisual, dentro de startJumpTo).
-          mascotSvg.style.transition = "";
-          mascotSvg.style.transform = "";
+          // throwSlideStep) fica no giro inline do voo — sem isso ele
+          // acordava e seguia andando pra sempre tombado de lado,
+          // porque só a espécie square limpa esse transform sozinha
+          // (squareClearVisual, dentro de startJumpTo).
+          svgSpinClear();
           bubble.show(randomFrom(dict.fainted), 2200);
           setMouth("neutral");
           if (resting) return;
@@ -2290,8 +2356,7 @@ export function createMascot(triggers, opts) {
           mascot.classList.remove("pm-dizzy");
           // Mesmo cuidado do desmaio: garante que nenhum giro residual
           // sobreviva à tontura, não importa a espécie.
-          mascotSvg.style.transition = "";
-          mascotSvg.style.transform = "";
+          svgSpinClear();
           if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
           if (resting) return;
           startJumpTo(pickNearestTarget());
@@ -2454,7 +2519,7 @@ export function createMascot(triggers, opts) {
     // ---- de vez em quando, se quiser e a âncora estiver visível, ele
     // volta sozinho (igual o Mário entrando no cano) ----
     function isAnchorVisible() {
-      return elVisible(activeAnchor().wrapper);
+      return elVisible(activeAnchor().triggerEl);
     }
     function scheduleHomesickCheck() {
       clearTimeout(homesickTimer);
@@ -2476,7 +2541,7 @@ export function createMascot(triggers, opts) {
       }, minDelay + Math.random() * spanDelay);
     }
     function startPipeHome() {
-      var r = rectPage(activeAnchor().wrapper);
+      var r = rectPage(activeAnchor().triggerEl);
       var standSpot = { x: r.left + r.width / 2 - size / 2, y: r.top - FEET_OFFSET };
       startJumpTo(standSpot, function () {
         bubble.show(goodbyeMessage);
@@ -2491,7 +2556,7 @@ export function createMascot(triggers, opts) {
       cancelFrame(rafId);
       jumpFrom.x = pos.x;
       jumpFrom.y = pos.y;
-      var r = rectPage(activeAnchor().wrapper);
+      var r = rectPage(activeAnchor().triggerEl);
       target = { x: pos.x, y: r.top + r.height * 0.35 };
       jumpStart = performance.now();
       jumpDuration = 1300;
@@ -3119,6 +3184,7 @@ export function createMascot(triggers, opts) {
       react: function (emotion) {
         if (state === STATE.HIDDEN || state === STATE.PEEKING) return;
         if (emotion === "happy") {
+          if (isResting()) wakeFromResting();
           lastCelebrationAt = performance.now();
           setMouth("happy");
           mascot.classList.add("pm-waving");
@@ -3128,6 +3194,7 @@ export function createMascot(triggers, opts) {
             if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
           }, 1200);
         } else if (emotion === "sad") {
+          if (isResting()) wakeFromResting();
           setMouth("sad");
           setTimeout(function () {
             if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
