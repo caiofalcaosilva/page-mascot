@@ -2639,6 +2639,8 @@ export function createMascot(triggers, opts) {
       faceTowards: faceTowards,
       pos: pos,
       applyPos: applyPos,
+      size: size,
+      speciesTorso: speciesTorso,
       touchMouseActivity: function () {
         lastMouseMove = performance.now();
       },

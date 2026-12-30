@@ -1217,6 +1217,24 @@
 .pm-mascot.pm-dragging .pm-eyebrows { opacity: 1; }
 .pm-mascot.pm-dragging .pm-eyebrow-left { transform: rotate(22deg); }
 .pm-mascot.pm-dragging .pm-eyebrow-right { transform: rotate(-22deg); }
+/* ---- #arrasto-físico: sombra de "levantado do chão" enquanto
+   pendurado pelo cursor (o balanço/esticão em si é inline, calculado
+   quadro a quadro em cima da velocidade real do corpo — ver dragStep
+   em input.js) — e braços/pernas (onde a espécie tiver) bambeiam
+   soltos, em vez de ficar travado na última pose de quando foi pego. */
+.pm-mascot.pm-dragging .pm-svg { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35)); }
+.pm-mascot.pm-dragging .pm-arm-left { animation: pm-drag-dangle-left 0.8s ease-in-out infinite; }
+.pm-mascot.pm-dragging .pm-arm-right { animation: pm-drag-dangle-right 0.9s ease-in-out infinite; animation-delay: 0.15s; }
+.pm-mascot.pm-dragging .pm-leg-left { animation: pm-drag-dangle-left 0.7s ease-in-out infinite; animation-delay: 0.25s; }
+.pm-mascot.pm-dragging .pm-leg-right { animation: pm-drag-dangle-right 0.75s ease-in-out infinite; animation-delay: 0.05s; }
+@keyframes pm-drag-dangle-left {
+  0%, 100% { transform: rotate(-9deg); }
+  50%      { transform: rotate(7deg); }
+}
+@keyframes pm-drag-dangle-right {
+  0%, 100% { transform: rotate(9deg); }
+  50%      { transform: rotate(-7deg); }
+}
 
 /* Andar = pernas alternando pro lado, em passos discretos (steps, sem
    interpolação) pra lembrar sprite de jogo antigo, não um tween suave.
@@ -1435,5 +1453,13 @@
   }
   .pm-svg {
     filter: drop-shadow(1.5px 0 0 #000) drop-shadow(-1.5px 0 0 #000) drop-shadow(0 1.5px 0 #000) drop-shadow(0 -1.5px 0 #000);
+  }
+  /* soma a sombra de "levantado do chão" do arrasto (ver
+     .pm-dragging .pm-svg acima) ao contorno de contraste — sem isso,
+     o filter: do arrasto (mais específico) apagaria o contorno
+     inteiro enquanto a pessoa estivesse arrastando o bichinho. */
+  .pm-mascot.pm-dragging .pm-svg {
+    filter: drop-shadow(1.5px 0 0 #000) drop-shadow(-1.5px 0 0 #000) drop-shadow(0 1.5px 0 #000) drop-shadow(0 -1.5px 0 #000)
+      drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
   }
 }

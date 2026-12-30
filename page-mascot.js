@@ -2668,6 +2668,8 @@
     var faceTowards = deps.faceTowards;
     var pos = deps.pos;
     var applyPos = deps.applyPos;
+    var size = deps.size;
+    var speciesTorso = deps.speciesTorso;
     var touchMouseActivity = deps.touchMouseActivity;
     var resetPatrolCount = deps.resetPatrolCount;
     var startJumpTo = deps.startJumpTo;
@@ -2701,6 +2703,9 @@
     function randomFrom(arr) {
       return arr[Math.floor(Math.random() * arr.length)];
     }
+    function clamp(v, min, max) {
+      return v < min ? min : v > max ? max : v;
+    }
 
     var dragStart = null;
     var dragOffset = { x: 0, y: 0 };
@@ -2708,6 +2713,119 @@
     var pettingNow = false;
     var pressTimer = null;
     var lastClickAt = 0;
+
+    // ---- #arrasto-físico: o corpo não teleporta mais pra cima do cursor
+    // a cada mousemove — ele persegue um alvo (dragTarget, mesma conta de
+    // sempre: cursor + scroll - ponto onde foi pego) com atraso elástico
+    // (dragStep, seu próprio laço de rAF via scheduleFrame, independente
+    // do rAF principal de locomoção que já fica cancelado durante o
+    // arrasto). Isso sozinho já dá: sensação de peso (segue com uma
+    // "mola", não grudado), suaviza o jitter do touch (que não tinha
+    // tratamento nenhum antes) e serve de base pra tudo mais abaixo —
+    // balanço de pêndulo e squash/stretch são calculados em cima da
+    // velocidade real do CORPO pós-atraso (dragPrev*), não da velocidade
+    // crua do cursor. Espécies que flutuam livre (ghost/ufo/
+    // fish-in-bubble) seguem mais devagar/molenga — não tem perna
+    // nenhuma plantando no chão, então "peso" nelas é mais "boiar"
+    // mesmo. ----
+    var dragFloaty = species === "ghost" || species === "ufo" || species === "fish-in-bubble";
+    var DRAG_FOLLOW_RATE = dragFloaty ? 5 : 10; // 1/constante-de-tempo em segundos — maior = alcança o cursor mais rápido
+    var DRAG_MAX_TILT_DEG = dragFloaty ? 9 : 16;
+    var DRAG_TILT_K = 0.016; // grau de inclinação por px/s de velocidade horizontal do corpo
+    var DRAG_FACE_MIN_SPEED = 25; // px/s — abaixo disso não vira de lado (sem isso, tremedeira perto de v=0 fica piscando de lado)
+    var DRAG_SPEED_NORM = 1500; // px/s pra chegar no esticão máximo
+    var DRAG_MAX_STRETCH = dragFloaty ? 0.08 : 0.14;
+    var dragTarget = { x: 0, y: 0 };
+    var dragPrevX = 0;
+    var dragPrevY = 0;
+    var dragLastFrame = null;
+    var dragRafId = null;
+
+    function dragStep(ts) {
+      if (getState() !== STATE.DRAGGING) {
+        dragRafId = null;
+        return;
+      }
+      if (dragLastFrame == null) dragLastFrame = ts;
+      var dt = Math.min((ts - dragLastFrame) / 1000, 0.1);
+      dragLastFrame = ts;
+      var followT = dt > 0 ? 1 - Math.exp(-DRAG_FOLLOW_RATE * dt) : 1;
+      pos.x += (dragTarget.x - pos.x) * followT;
+      pos.y += (dragTarget.y - pos.y) * followT;
+      // ---- #arrasto-físico: não dá mais pra arrastar o corpo pra fora
+      // da viewport visível — antes só era corrigido depois de soltar
+      // (física de arremesso); agora o próprio arrasto já para na borda,
+      // mesmo que o cursor continue indo além dela (o alvo "estica" pra
+      // lá, o corpo fica preso na borda, como se segurasse na ponta de
+      // um elástico). ----
+      var minX = window.scrollX + 2;
+      var maxX = window.scrollX + window.innerWidth - size - 2;
+      var minY = window.scrollY + 2;
+      var maxY = window.scrollY + window.innerHeight - size - 2;
+      if (maxX > minX) pos.x = clamp(pos.x, minX, maxX);
+      if (maxY > minY) pos.y = clamp(pos.y, minY, maxY);
+      applyPos();
+
+      var vx = dt > 0 ? (pos.x - dragPrevX) / dt : 0;
+      var vy = dt > 0 ? (pos.y - dragPrevY) / dt : 0;
+      dragPrevX = pos.x;
+      dragPrevY = pos.y;
+
+      if (Math.abs(vx) > DRAG_FACE_MIN_SPEED) faceTowards(vx);
+
+      // ---- #arrasto-físico: balanço de pêndulo (inclina pro lado
+      // oposto ao da velocidade — "atrasado" em relação ao topo, que é
+      // onde o cursor segura) + squash/stretch (estica no eixo que está
+      // se movendo rápido, levemente achatado no outro) — tudo num único
+      // transform em cima de .pm-torso, nunca de .pm-svg (esse já é
+      // usado pelo flip de direção via CSS, e um style.transform inline
+      // aqui o sobrescreveria por completo). ----
+      var tiltDeg = clamp(-vx * DRAG_TILT_K, -DRAG_MAX_TILT_DEG, DRAG_MAX_TILT_DEG);
+      var stretchX = clamp(Math.abs(vx) / DRAG_SPEED_NORM, 0, 1) * DRAG_MAX_STRETCH;
+      var stretchY = clamp(Math.abs(vy) / DRAG_SPEED_NORM, 0, 1) * DRAG_MAX_STRETCH;
+      var sx = 1 + stretchX - stretchY * 0.5;
+      var sy = 1 + stretchY - stretchX * 0.5;
+      speciesTorso.style.transform = "rotate(" + tiltDeg.toFixed(2) + "deg) scale(" + sx.toFixed(3) + "," + sy.toFixed(3) + ")";
+
+      dragRafId = scheduleFrame(dragStep);
+    }
+
+    // ---- #arrasto-físico: setup comum a mousedown/touchstart — extraído
+    // pra não duplicar a inicialização nova (dragTarget/dragPrev*/
+    // dragStep) nos dois handlers, que já duplicavam entre si o resto do
+    // começo do arrasto. ----
+    function beginDrag(clientX, clientY) {
+      cancelFrame(getRafId());
+      clearPatrolTimer();
+      clearSpeciesVisual();
+      moved = false;
+      pettingNow = false;
+      dragStart = { x: clientX, y: clientY };
+      moveHistory.length = 0;
+      recordMoveSample(clientX, clientY);
+      var rect = mascot.getBoundingClientRect();
+      dragOffset.x = clientX - rect.left;
+      dragOffset.y = clientY - rect.top;
+      setState(STATE.DRAGGING);
+      setClasses("pm-out pm-dragging");
+      audio.sfxGrab();
+      createDragGuide(clientX, clientY);
+      // ---- #arrasto-físico: começa exatamente onde o corpo já está (o
+      // offset acima garante erro zero no primeiro frame) — pivô de
+      // rotação do torso muda pro topo (50% 0%) só durante o arrasto:
+      // pendurado pelo topo (perto de onde o cursor pegou), balançando
+      // por baixo, em vez do pivô padrão (50% 100%, pé fixo) que as
+      // outras animações (tropeço, tontura, etc.) usam pro corpo com os
+      // pés no chão. ----
+      dragTarget.x = pos.x;
+      dragTarget.y = pos.y;
+      dragPrevX = pos.x;
+      dragPrevY = pos.y;
+      dragLastFrame = null;
+      speciesTorso.style.transformOrigin = "50% 0%";
+      cancelFrame(dragRafId);
+      dragRafId = scheduleFrame(dragStep);
+    }
 
     // ---- #linha-de-mira: options.dragGuide (booleana, padrão false) —
     // enquanto state===DRAGGING, uma linha pontilhada simples (<svg><line>
@@ -2837,21 +2955,7 @@
         }
         lastClickAt = nowTs;
       }
-      cancelFrame(getRafId());
-      clearPatrolTimer();
-      clearSpeciesVisual();
-      moved = false;
-      pettingNow = false;
-      dragStart = { x: e.clientX, y: e.clientY };
-      moveHistory.length = 0;
-      recordMoveSample(e.clientX, e.clientY);
-      var rect = mascot.getBoundingClientRect();
-      dragOffset.x = e.clientX - rect.left;
-      dragOffset.y = e.clientY - rect.top;
-      setState(STATE.DRAGGING);
-      setClasses("pm-out pm-dragging");
-      audio.sfxGrab();
-      createDragGuide(e.clientX, e.clientY);
+      beginDrag(e.clientX, e.clientY);
       document.addEventListener("mousemove", onDragMove);
       document.addEventListener("mouseup", onDragEnd);
       // ---- #43: segurar sem mover (em vez de clicar rápido) é carinho,
@@ -2879,12 +2983,13 @@
         emit("dragstart", {});
         if (playful) bubble.show(randomFrom(dragPhrases));
       }
-      faceTowards(e.movementX || 0);
       recordMoveSample(e.clientX, e.clientY);
       updateDragGuide(e.clientX, e.clientY);
-      pos.x = e.clientX + window.scrollX - dragOffset.x;
-      pos.y = e.clientY + window.scrollY - dragOffset.y;
-      applyPos();
+      // ---- #arrasto-físico: só atualiza o alvo — quem de fato move
+      // pos/aplica no DOM e decide pra que lado virar é o dragStep (seu
+      // próprio rAF), com atraso elástico em vez de grudar no cursor.
+      dragTarget.x = e.clientX + window.scrollX - dragOffset.x;
+      dragTarget.y = e.clientY + window.scrollY - dragOffset.y;
     }
     function onDragEnd() {
       document.removeEventListener("mousemove", onDragMove);
@@ -2892,6 +2997,10 @@
       clearTimeout(pressTimer);
       removeDragGuide();
       bubble.hide();
+      cancelFrame(dragRafId);
+      dragRafId = null;
+      speciesTorso.style.transform = "";
+      speciesTorso.style.transformOrigin = "";
       if (!moved) {
         setState(STATE.WALKING);
         setClasses("pm-out pm-walking");
@@ -2967,21 +3076,7 @@
           touchMouseActivity();
           if (isResting()) wakeFromResting();
         }
-        cancelFrame(getRafId());
-        clearPatrolTimer();
-        clearSpeciesVisual();
-        moved = false;
-        pettingNow = false;
-        dragStart = { x: touch.clientX, y: touch.clientY };
-        moveHistory.length = 0;
-        recordMoveSample(touch.clientX, touch.clientY);
-        var rect = mascot.getBoundingClientRect();
-        dragOffset.x = touch.clientX - rect.left;
-        dragOffset.y = touch.clientY - rect.top;
-        setState(STATE.DRAGGING);
-        setClasses("pm-out pm-dragging");
-        audio.sfxGrab();
-        createDragGuide(touch.clientX, touch.clientY);
+        beginDrag(touch.clientX, touch.clientY);
         document.addEventListener("touchmove", onTouchMove, { passive: false });
         document.addEventListener("touchend", onTouchEnd);
         clearTimeout(pressTimer);
@@ -3002,7 +3097,7 @@
     function onTouchMove(e) {
       e.preventDefault();
       var touch = e.touches[0];
-      onDragMove({ clientX: touch.clientX, clientY: touch.clientY, movementX: touch.clientX - dragStart.x });
+      onDragMove({ clientX: touch.clientX, clientY: touch.clientY });
     }
     function onTouchEnd() {
       document.removeEventListener("touchmove", onTouchMove);
@@ -3013,6 +3108,7 @@
     function destroy() {
       clearTimeout(pressTimer);
       removeDragGuide();
+      cancelFrame(dragRafId);
     }
 
     return {
@@ -7868,6 +7964,8 @@
         faceTowards: faceTowards,
         pos: pos,
         applyPos: applyPos,
+        size: size,
+        speciesTorso: speciesTorso,
         touchMouseActivity: function () {
           lastMouseMove = performance.now();
         },
