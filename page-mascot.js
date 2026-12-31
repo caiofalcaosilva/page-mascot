@@ -5749,6 +5749,13 @@
       }
       var speciesTorso = mascot.querySelector(".pm-torso");
       var circleSpinEl = mascot.querySelector(".pm-circle-spin");
+      // ---- #chapeu-acompanha-giro: chapéu/máscara de Carnaval/laço e
+      // sino de Natal/coroa do tesouro são DIVs/SVGs FORA do ".pm-svg"
+      // (ver comentário de ".pm-costume" no CSS) — giram em torno do
+      // centro do CORPO, não do próprio, em svgSpinSet mais abaixo.
+      var headAccessoryEls = mascot.querySelectorAll(
+        ".pm-costume, .pm-carnival-mask, .pm-christmas-bow, .pm-christmas-bell, .pm-treasure"
+      );
       var dinoTailEl = mascot.querySelector(".pm-tail");
       var slimeBodyEl = mascot.querySelector(".pm-slime-body");
       var cactoBodyEl = mascot.querySelector(".pm-cacto-body");
@@ -6169,16 +6176,52 @@
       // de quando o giro acumulado do arremesso não resincronizava com
       // o círculo ao acordar); as demais espécies, sem essa camada
       // própria, incluem o flip na própria string do transform. ----
+      // ---- #chapeu-acompanha-giro: enquanto o giro ficava só no
+      // .pm-svg, chapéu/máscara/laço/coroa (fora dele, ver
+      // headAccessoryEls acima) continuavam parados na posição de
+      // "corpo em pé" — pareciam flutuar soltos num canto qualquer
+      // assim que o corpo tombava de verdade (arremesso, queda de
+      // recuperação por scroll). circle fica de fora (só o
+      // circleSpinEl, textura FILHA do svg, gira — o contorno nunca
+      // tomba, então o chapéu nem precisa acompanhar nada). A origem do
+      // giro de cada acessório (o centro do CORPO, bem mais abaixo do
+      // que o próprio centro dele) é medida uma única vez por giro, não
+      // a cada quadro — senão força layout síncrono a cada chamada,
+      // ~60x/s durante o voo. ----
+      var spinAccessoryReady = false;
+      function syncSpinAccessoryOrigins() {
+        if (spinAccessoryReady || !headAccessoryEls.length) return;
+        spinAccessoryReady = true;
+        var mr = mascot.getBoundingClientRect();
+        var mascotCenterY = mr.top + mr.height / 2;
+        for (var i = 0; i < headAccessoryEls.length; i++) {
+          var el = headAccessoryEls[i];
+          var r = el.getBoundingClientRect();
+          if (r.width === 0 && r.height === 0) continue; // display:none — não está em uso agora
+          el.style.transformOrigin = "50% " + (mascotCenterY - r.top) + "px";
+          el.setAttribute("data-pm-spinning", "1");
+        }
+      }
       function svgSpinSet(deg) {
         if (circleSpinEl) {
           circleSpinEl.style.transform = "rotate(" + deg + "deg)";
         } else {
           mascotSvg.style.transform =
             "scaleX(" + (mascot.classList.contains("pm-facing-left") ? -1 : 1) + ") rotate(" + deg + "deg)";
+          syncSpinAccessoryOrigins();
+          for (var i = 0; i < headAccessoryEls.length; i++) {
+            var el = headAccessoryEls[i];
+            if (el.getAttribute("data-pm-spinning") === "1") {
+              el.style.transform = "translateX(-50%) scaleX(var(--pm-flip)) rotate(" + deg + "deg)";
+            }
+          }
         }
       }
       function svgSpinSetTransition(css) {
         (circleSpinEl || mascotSvg).style.transition = css;
+        for (var i = 0; i < headAccessoryEls.length; i++) {
+          if (headAccessoryEls[i].getAttribute("data-pm-spinning") === "1") headAccessoryEls[i].style.transition = css;
+        }
       }
       function svgSpinClear() {
         mascotSvg.style.transition = "";
@@ -6186,6 +6229,13 @@
         if (circleSpinEl) {
           circleSpinEl.style.transition = "";
           circleSpinEl.style.transform = "";
+        }
+        spinAccessoryReady = false;
+        for (var i = 0; i < headAccessoryEls.length; i++) {
+          headAccessoryEls[i].style.transition = "";
+          headAccessoryEls[i].style.transform = "";
+          headAccessoryEls[i].style.transformOrigin = "";
+          headAccessoryEls[i].removeAttribute("data-pm-spinning");
         }
       }
 

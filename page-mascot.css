@@ -798,6 +798,23 @@
   40%  { transform: scaleX(var(--pm-flip)) translateY(-7px); }
   100% { transform: scaleX(var(--pm-flip)) translateY(0); }
 }
+/* #chapeu-acompanha-giro: chapéu/máscara/laço/coroa (DIVs fora do
+   .pm-svg, ver .pm-costume acima) não herdam a animação acima — sem
+   isto, ficavam parados enquanto só a cabeça pulava no susto. Mesmo
+   keyframe, com o translateX(-50%) de centralização preservado (a
+   animação original não tem, porque .pm-svg nunca precisou dele). */
+.pm-mascot.pm-startled .pm-costume,
+.pm-mascot.pm-startled .pm-carnival-mask,
+.pm-mascot.pm-startled .pm-christmas-bow,
+.pm-mascot.pm-startled .pm-christmas-bell,
+.pm-mascot.pm-startled .pm-treasure {
+  animation: pm-startle-accessory 0.26s ease-out;
+}
+@keyframes pm-startle-accessory {
+  0%   { transform: translateX(-50%) translateY(0); }
+  40%  { transform: translateX(-50%) translateY(-7px); }
+  100% { transform: translateX(-50%) translateY(0); }
+}
 
 /* #4: dorme depois de muito tempo sem interação — pausa a animação de
    andar no quadro em que estiver (sem resetar), olhos fecham via JS. */
