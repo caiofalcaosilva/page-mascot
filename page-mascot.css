@@ -36,12 +36,19 @@
    arremesso, tropeço, pouso...) o ângulo deixa de ser reto e cada rect
    antialiasa sua própria borda sozinho — a borda compartilhada não fica
    100% coberta por nenhum dos dois, abrindo uma frincha fina (a cor de trás
-   aparecendo). stroke-width na própria cor do fill (não transparente)
-   pinta por cima dessa frincha; como o contorno externo ganha o mesmo
-   tanto pra fora, o desenho em si não muda, nem em repouso nem girado. */
-.pm-px { fill: var(--pm-color); stroke: var(--pm-color); stroke-width: 2px; }
-.pm-eye { fill: var(--pm-eye-color); stroke: var(--pm-eye-color); stroke-width: 2px; }
-.pm-mouth { fill: var(--pm-eye-color); stroke: var(--pm-eye-color); stroke-width: 2px; transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.15s ease; }
+   aparecendo). stroke-width na própria cor do fill (não transparente) pinta
+   por cima dessa frincha; vector-effect:non-scaling-stroke mantém essa
+   espessura constante em pixels de tela reais, não importa o tamanho
+   renderizado nem a densidade de pixels do monitor (uma frincha de
+   antialiasing tem ~1px físico de largura sempre — um stroke fixo em
+   unidades do viewBox encolhe demais em telas de baixa densidade, tipo
+   monitor de computador comum a devicePixelRatio 1, e deixa de cobrir,
+   mesmo cobrindo bem em telas de alta densidade como a maioria dos
+   celulares). Como o contorno externo ganha o mesmo tanto pra fora, o
+   desenho em si não muda, nem em repouso nem girado. */
+.pm-px { fill: var(--pm-color); stroke: var(--pm-color); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.pm-eye { fill: var(--pm-eye-color); stroke: var(--pm-eye-color); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.pm-mouth { fill: var(--pm-eye-color); stroke: var(--pm-eye-color); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.15s ease; }
 .pm-torso { transform-box: fill-box; transform-origin: 50% 100%; }
 .pm-eyes { transform-box: fill-box; transform-origin: 50% 50%; }
 /* square: "squash and stretch" de impacto ao pousar de uma queda ALTA
@@ -179,7 +186,7 @@
    sempre ler como lâmpada acesa, não como parte recolorível do
    casco). Cada luz usa o mesmo keyframe com um atraso diferente,
    criando o efeito de sequência correndo da esquerda pra direita. */
-.pm-ufo-light { fill: #ffe66d; stroke: #ffe66d; stroke-width: 2px; }
+.pm-ufo-light { fill: #ffe66d; stroke: #ffe66d; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 @keyframes pm-ufo-light-blink {
   0%, 100% { opacity: 0.25; }
   50%      { opacity: 1; }
@@ -218,10 +225,10 @@
    espécie, com maior especificidade de seletor, sem precisar de
    !important. */
 .pm-mascot.pm-species-fish-in-bubble .pm-px { fill: #2f8fd6; stroke: #2f8fd6; }
-.pm-mascot.pm-species-fish-in-bubble .pm-bubble-outline { fill: #1f6fad; stroke: #1f6fad; stroke-width: 2px; }
+.pm-mascot.pm-species-fish-in-bubble .pm-bubble-outline { fill: #1f6fad; stroke: #1f6fad; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 /* o peixe usa a cor escolhida no seletor, igual o corpo de qualquer
    outra espécie. */
-.pm-fish-px { fill: var(--pm-color); stroke: var(--pm-color); stroke-width: 2px; }
+.pm-fish-px { fill: var(--pm-color); stroke: var(--pm-color); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 /* fish-in-bubble: nada com vida própria lá dentro, sempre, mesmo
    parado — igual a saia do ghost acima (ondula sozinha sempre) — vai
    de um lado a outro, bem devagar, dentro do espaço livre da bolha. */
@@ -307,7 +314,7 @@
    franja da saia) nos pontos onde .pm-px não cobre por cima. O corpo
    inteiro fica semi-transparente (efeito fantasma de verdade), mas só o
    sprite — o balão de fala/fantasia, fora de .pm-svg, continuam opacos. */
-.pm-ghost-outline { fill: var(--pm-eye-color); stroke: var(--pm-eye-color); stroke-width: 2px; }
+.pm-ghost-outline { fill: var(--pm-eye-color); stroke: var(--pm-eye-color); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .pm-mascot.pm-species-ghost .pm-svg { opacity: 0.8; }
 /* a saia ondula sozinha sempre, independente de andar ou não — reforça
    o efeito flutuante mesmo parado. */
@@ -431,7 +438,7 @@
 /* robot: moldura num tom mais escuro da própria cor principal (mesma
    variação que as pernas já usam, --pm-color-2), não mais presa ao
    preto/cor dos olhos — corpo/pinos/pés continuam na cor principal. */
-.pm-robot-outline { fill: var(--pm-color-2); stroke: var(--pm-color-2); stroke-width: 2px; }
+.pm-robot-outline { fill: var(--pm-color-2); stroke: var(--pm-color-2); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 /* marcha rígida: as duas pernas alternam instantaneamente (steps, sem
    suavização nenhuma) enquanto anda — reforça o passo mecânico que
    robotAdvance já faz em JS (parar, teleportar um pedaço, parar...). */
@@ -468,7 +475,7 @@
    piscar bem devagar (fade de ~2.6s por ciclo) — visualmente BEM
    diferente do glitch acima (rápido, estroboscópico, 0.22s). Para
    assim que volta a andar. */
-.pm-robot-led { fill: #39ff8c; stroke: #39ff8c; stroke-width: 2px; opacity: 0; }
+.pm-robot-led { fill: #39ff8c; stroke: #39ff8c; stroke-width: 1.5px; vector-effect: non-scaling-stroke; opacity: 0; }
 .pm-mascot.pm-species-robot.pm-led-blinking .pm-robot-led {
   animation: pm-robot-led-blink 2.6s ease-in-out infinite;
 }
@@ -1064,8 +1071,8 @@
 .pm-mascot.pm-species-baby-dino .pm-carnival-mask { left: 68.75%; }
 .pm-mascot.pm-species-baby-dino.pm-facing-left .pm-carnival-mask { left: 31.25%; }
 .pm-mascot.pm-costume-carnival .pm-carnival-mask { display: block; }
-.pm-mask-gold { fill: #ffd54a; stroke: #ffd54a; stroke-width: 2px; }
-.pm-mask-purple { fill: #7c83fd; stroke: #7c83fd; stroke-width: 2px; }
+.pm-mask-gold { fill: #ffd54a; stroke: #ffd54a; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.pm-mask-purple { fill: #7c83fd; stroke: #7c83fd; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 
 /* ---- Natal (laço + sininho — distinto do "winter" genérico, ver
    #decisão-carnaval/natal em appearance.js): dois <svg> inline
@@ -1107,10 +1114,10 @@
 .pm-mascot.pm-costume-christmas .pm-christmas-bell {
   display: block;
 }
-.pm-bow-red { fill: #e74c3c; stroke: #e74c3c; stroke-width: 2px; }
-.pm-bow-knot { fill: #ffd54a; stroke: #ffd54a; stroke-width: 2px; }
-.pm-bell-gold { fill: #ffd54a; stroke: #ffd54a; stroke-width: 2px; }
-.pm-bell-clapper { fill: #b8860b; stroke: #b8860b; stroke-width: 2px; }
+.pm-bow-red { fill: #e74c3c; stroke: #e74c3c; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.pm-bow-knot { fill: #ffd54a; stroke: #ffd54a; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.pm-bell-gold { fill: #ffd54a; stroke: #ffd54a; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.pm-bell-clapper { fill: #b8860b; stroke: #b8860b; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 @keyframes pm-bell-jingle {
   0%, 100% { transform: translateX(-50%) rotate(0deg); }
   50% { transform: translateX(-50%) rotate(10deg); }
@@ -1218,7 +1225,7 @@
 /* Sobrancelhas de raiva, só aparecem sendo arrastado (ver .pm-dragging
    abaixo) — escondidas em repouso pra não poluir a carinha neutra. */
 .pm-eyebrows { opacity: 0; transition: opacity 0.12s ease; }
-.pm-eyebrow { fill: var(--pm-eye-color); stroke: var(--pm-eye-color); stroke-width: 2px; transform-box: fill-box; }
+.pm-eyebrow { fill: var(--pm-eye-color); stroke: var(--pm-eye-color); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transform-box: fill-box; }
 .pm-eyebrow-left { transform-origin: 100% 100%; }
 .pm-eyebrow-right { transform-origin: 0% 100%; }
 
