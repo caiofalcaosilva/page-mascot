@@ -238,6 +238,23 @@ export function createAudioEngine(deps) {
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
     if (musicPlaying && !musicTimer) scheduleMusic();
   }
+  // ---- fecha o AudioContext de vez ao destruir a instância — sem isso,
+  // cada mascote criado/destruído (ex. numa SPA recriando instâncias)
+  // deixava pra trás um AudioContext aberto pra sempre; navegadores
+  // limitam quantos contextos simultâneos existem (ex. ~6 no Chrome),
+  // então algumas recriações bastam pra áudio de instâncias novas parar
+  // de funcionar. close() é assíncrono (devolve Promise) — não há nada
+  // a fazer com o resultado aqui, só garantir que foi chamado. ----
+  function destroy() {
+    clearTimeout(musicTimer);
+    musicTimer = null;
+    musicPlaying = false;
+    if (audioCtx && audioCtx.state !== "closed" && audioCtx.close) {
+      audioCtx.close().catch(function () {});
+    }
+    audioCtx = null;
+    masterGain = null;
+  }
 
   return {
     ensureAudio: ensureAudio,
@@ -260,5 +277,6 @@ export function createAudioEngine(deps) {
     setLongSession: setLongSession,
     pause: pause,
     resume: resume,
+    destroy: destroy,
   };
 }

@@ -103,17 +103,25 @@ export function createAffection(deps) {
   // reações imediatas (1800-2000ms) deixa o anúncio aparecer só depois
   // que elas já sumiram sozinhas, como uma fala seguinte normal.
   var TIER_ANNOUNCE_DELAY_MS = 1900;
+  // ---- guardados pra destroy() poder cancelá-los — sem isso, destruir
+  // a instância nos 1.9-4.5s depois de bater um patamar (bem provável,
+  // já que o patamar de +5 por "ficar acordado" costuma coincidir com
+  // esse mesmo instante) deixava esses callbacks disparando depois,
+  // chamando bubble.queue()/choice() numa instância já morta. ----
+  var tierTimers = [];
   function announceTier(newTier) {
-    setTimeout(function () {
-      bubble.queue(t("affectionTierUp").replace("{tier}", tierName(newTier)), 2400);
-    }, TIER_ANNOUNCE_DELAY_MS);
+    tierTimers.push(
+      setTimeout(function () {
+        bubble.queue(t("affectionTierUp").replace("{tier}", tierName(newTier)), 2400);
+      }, TIER_ANNOUNCE_DELAY_MS)
+    );
     if (newTier === 3 && !state.askedStayLonger) {
       state.askedStayLonger = true;
       save();
       // Depois do atraso acima MAIS o tempo da própria fala do
       // patamar — o diálogo (bubble.choice) não entra na fila (ver
       // bubble.js), por isso o atraso manual aqui também.
-      setTimeout(askStayLonger, TIER_ANNOUNCE_DELAY_MS + 2600);
+      tierTimers.push(setTimeout(askStayLonger, TIER_ANNOUNCE_DELAY_MS + 2600));
     }
   }
 
@@ -150,7 +158,8 @@ export function createAffection(deps) {
   }
 
   function destroy() {
-    /* nada pra limpar — sem timers/listeners próprios */
+    tierTimers.forEach(clearTimeout);
+    tierTimers.length = 0;
   }
 
   return {

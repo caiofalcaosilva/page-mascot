@@ -55,11 +55,19 @@ function installNetworkPatch() {
     window.XMLHttpRequest.prototype.open = function () {
       // addEventListener (não onerror/onload) pra nunca pisar num
       // handler que o próprio código da página já tenha atribuído.
-      this.addEventListener("error", notifyNetError);
-      this.addEventListener("timeout", notifyNetError);
-      this.addEventListener("load", function () {
-        if (this.status >= 400) notifyNetError();
-      });
+      // Guard por instância (não só por página): páginas que reusam o
+      // MESMO objeto XMLHttpRequest pra várias requisições (padrão
+      // comum em retries) chamam open() de novo nele — sem o guard,
+      // cada chamada empilhava mais um listener, multiplicando
+      // notifyNetError() por erro real.
+      if (!this.__pageMascotNetBound) {
+        this.__pageMascotNetBound = true;
+        this.addEventListener("error", notifyNetError);
+        this.addEventListener("timeout", notifyNetError);
+        this.addEventListener("load", function () {
+          if (this.status >= 400) notifyNetError();
+        });
+      }
       return originalOpen.apply(this, arguments);
     };
   }

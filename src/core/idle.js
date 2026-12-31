@@ -62,6 +62,7 @@ export function createIdleBehaviors(deps) {
   var zzzTimer = null;
   var zzzEl = null;
   var restingPending = false;
+  var yawnTimer = null;
   var restingWatchdog = null;
   // ---- pausa/retomada completa (ver #26-viewport em mascot.js): com
   // idlePaused true, schedulePeek() não reagenda a próxima espiada —
@@ -285,7 +286,14 @@ export function createIdleBehaviors(deps) {
     restingPending = true;
     mascot.classList.add("pm-yawning");
     audio.tone(220, 0.25, "triangle", 0.08, 0);
-    setTimeout(function () {
+    // ---- guardado em yawnTimer (em vez de descartar o id) pra
+    // destroy()/pause() poderem cancelar — sem isso, destruir ou
+    // pausar a instância bem no meio desse meio-segundo de bocejo
+    // deixava esse callback disparando depois mesmo assim, recriando
+    // ".pm-resting"/"pm-zzz" e emitindo "sleep" numa instância já
+    // morta/pausada. ----
+    yawnTimer = setTimeout(function () {
+      yawnTimer = null;
       mascot.classList.remove("pm-yawning");
       restingPending = false;
       enterRestingNow();
@@ -348,6 +356,7 @@ export function createIdleBehaviors(deps) {
     clearTimeout(idleLookTimer);
     clearTimeout(idleLookTimerB);
     clearTimeout(zzzTimer);
+    clearTimeout(yawnTimer);
     clearInterval(idleCheckInterval);
     clearInterval(restingWatchdog);
     mascot.removeEventListener("animationend", endPeek);
@@ -372,6 +381,12 @@ export function createIdleBehaviors(deps) {
     stopIdleLook();
     clearTimeout(zzzTimer);
     zzzTimer = null;
+    clearTimeout(yawnTimer);
+    yawnTimer = null;
+    if (restingPending) {
+      restingPending = false;
+      mascot.classList.remove("pm-yawning");
+    }
   }
   function resume() {
     idlePaused = false;

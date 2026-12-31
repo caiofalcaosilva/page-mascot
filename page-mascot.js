@@ -1413,10 +1413,12 @@
   // "pm-fish-tail" (nadadeira traseira, colunas 10-15) — o pivô da cauda
   // fica exatamente na borda entre os dois (col9/10), pra ela balançar
   // como uma dobradiça de verdade (ver pm-fish-tail-wag no CSS). Bolha
-  // (anel+água) é só pm-px, recolorível via --pm-color; o peixe usa cor
-  // fixa (--pm-eye-color, mesma técnica do pm-ghost-outline) — assim dá
-  // pra recolorir a água sem mudar a identidade do bicho que mora lá
-  // dentro. Boca inventada (a arte não marca nenhuma, só o olho).
+  // (anel+água, pm-px/pm-bubble-outline) é sempre azul, fixa — nunca
+  // controlada por --pm-color; é o peixe (pm-fish-px) que usa a cor
+  // escolhida, igual o corpo de qualquer outra espécie (ver as regras
+  // de maior especificidade em page-mascot.css) — assim a identidade
+  // visual da bolha nunca muda, e é o bicho lá dentro que se recolore.
+  // Boca inventada (a arte não marca nenhuma, só o olho).
   var FISH_BUBBLE_SVG =
     '<svg class="pm-svg" viewBox="0 0 400 400">' +
     '<g class="pm-torso">' +
@@ -2047,6 +2049,23 @@
       if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
       if (musicPlaying && !musicTimer) scheduleMusic();
     }
+    // ---- fecha o AudioContext de vez ao destruir a instância — sem isso,
+    // cada mascote criado/destruído (ex. numa SPA recriando instâncias)
+    // deixava pra trás um AudioContext aberto pra sempre; navegadores
+    // limitam quantos contextos simultâneos existem (ex. ~6 no Chrome),
+    // então algumas recriações bastam pra áudio de instâncias novas parar
+    // de funcionar. close() é assíncrono (devolve Promise) — não há nada
+    // a fazer com o resultado aqui, só garantir que foi chamado. ----
+    function destroy() {
+      clearTimeout(musicTimer);
+      musicTimer = null;
+      musicPlaying = false;
+      if (audioCtx && audioCtx.state !== "closed" && audioCtx.close) {
+        audioCtx.close().catch(function () {});
+      }
+      audioCtx = null;
+      masterGain = null;
+    }
 
     return {
       ensureAudio: ensureAudio,
@@ -2069,6 +2088,7 @@
       setLongSession: setLongSession,
       pause: pause,
       resume: resume,
+      destroy: destroy,
     };
   }
 
@@ -2838,6 +2858,19 @@
       cactoClearVisual();
     }
 
+    // ---- os 4 timers de "assentamento/impacto" (squareSettleTimer/
+    // circleSettleTimer/slimeSplatTimer/bubbleSqueezeTimer) são
+    // inofensivos hoje (só mexem em classList/style de um nó que, após
+    // destroy() da instância, já foi removido do DOM), mas não tinham
+    // limpeza nenhuma — destroy() aqui fecha essa inconsistência com o
+    // resto do arquivo, que sempre limpa antes de reagendar. ----
+    function destroy() {
+      clearTimeout(squareSettleTimer);
+      clearTimeout(circleSettleTimer);
+      clearTimeout(slimeSplatTimer);
+      clearTimeout(bubbleSqueezeTimer);
+    }
+
     return {
       advance: advance,
       canRollAcross: canRollAcross,
@@ -2857,6 +2890,7 @@
       cactoBeginSegment: cactoBeginSegment,
       cactoClearVisual: cactoClearVisual,
       clearSpeciesVisual: clearSpeciesVisual,
+      destroy: destroy,
     };
   }
 
@@ -3423,6 +3457,14 @@
       clearTimeout(pressTimer);
       removeDragGuide();
       cancelFrame(dragRafId);
+      // ---- se destruído em pleno arrasto, os listeners em document
+      // (ligados em mousedown/touchstart) nunca seriam removidos pelo
+      // onDragEnd/onTouchEnd normal — remove aqui pra não deixá-los
+      // rodando pra sempre numa instância já morta. ----
+      document.removeEventListener("mousemove", onDragMove);
+      document.removeEventListener("mouseup", onDragEnd);
+      document.removeEventListener("touchmove", onTouchMove);
+      document.removeEventListener("touchend", onTouchEnd);
     }
 
     return {
@@ -3498,6 +3540,7 @@
     var zzzTimer = null;
     var zzzEl = null;
     var restingPending = false;
+    var yawnTimer = null;
     var restingWatchdog = null;
     // ---- pausa/retomada completa (ver #26-viewport em mascot.js): com
     // idlePaused true, schedulePeek() não reagenda a próxima espiada —
@@ -3721,7 +3764,14 @@
       restingPending = true;
       mascot.classList.add("pm-yawning");
       audio.tone(220, 0.25, "triangle", 0.08, 0);
-      setTimeout(function () {
+      // ---- guardado em yawnTimer (em vez de descartar o id) pra
+      // destroy()/pause() poderem cancelar — sem isso, destruir ou
+      // pausar a instância bem no meio desse meio-segundo de bocejo
+      // deixava esse callback disparando depois mesmo assim, recriando
+      // ".pm-resting"/"pm-zzz" e emitindo "sleep" numa instância já
+      // morta/pausada. ----
+      yawnTimer = setTimeout(function () {
+        yawnTimer = null;
         mascot.classList.remove("pm-yawning");
         restingPending = false;
         enterRestingNow();
@@ -3784,6 +3834,7 @@
       clearTimeout(idleLookTimer);
       clearTimeout(idleLookTimerB);
       clearTimeout(zzzTimer);
+      clearTimeout(yawnTimer);
       clearInterval(idleCheckInterval);
       clearInterval(restingWatchdog);
       mascot.removeEventListener("animationend", endPeek);
@@ -3808,6 +3859,12 @@
       stopIdleLook();
       clearTimeout(zzzTimer);
       zzzTimer = null;
+      clearTimeout(yawnTimer);
+      yawnTimer = null;
+      if (restingPending) {
+        restingPending = false;
+        mascot.classList.remove("pm-yawning");
+      }
     }
     function resume() {
       idlePaused = false;
@@ -3885,11 +3942,19 @@
       window.XMLHttpRequest.prototype.open = function () {
         // addEventListener (não onerror/onload) pra nunca pisar num
         // handler que o próprio código da página já tenha atribuído.
-        this.addEventListener("error", notifyNetError);
-        this.addEventListener("timeout", notifyNetError);
-        this.addEventListener("load", function () {
-          if (this.status >= 400) notifyNetError();
-        });
+        // Guard por instância (não só por página): páginas que reusam o
+        // MESMO objeto XMLHttpRequest pra várias requisições (padrão
+        // comum em retries) chamam open() de novo nele — sem o guard,
+        // cada chamada empilhava mais um listener, multiplicando
+        // notifyNetError() por erro real.
+        if (!this.__pageMascotNetBound) {
+          this.__pageMascotNetBound = true;
+          this.addEventListener("error", notifyNetError);
+          this.addEventListener("timeout", notifyNetError);
+          this.addEventListener("load", function () {
+            if (this.status >= 400) notifyNetError();
+          });
+        }
         return originalOpen.apply(this, arguments);
       };
     }
@@ -4185,6 +4250,17 @@
     var ufoBeepTimer = null;
     var bubbleRiseTimer = null;
     var bubbleGlugTimer = null;
+    // ---- os setTimeout "de remover classe" aninhados dentro dos
+    // callbacks acima (ex. tirar .pm-waving/.pm-glitching/.pm-sneezing
+    // de volta alguns ms depois) não tinham variável própria nem entrada
+    // em destroy() — rastreados aqui só pra isso, sem mudar nenhum
+    // comportamento (são sempre descartáveis; destruir no meio só evita
+    // que mexam em classList de um nó já fora do DOM). ----
+    var pendingClassTimers = [];
+    function track(id) {
+      pendingClassTimers.push(id);
+      return id;
+    }
 
     // ---- braços: acenam de vez em quando, não o tempo todo ----
     function scheduleArmWave() {
@@ -4192,9 +4268,11 @@
       armWaveTimer = setTimeout(function () {
         if ((getState() === STATE.WALKING || getState() === STATE.JUMPING) && !isResting()) {
           mascot.classList.add("pm-waving");
-          setTimeout(function () {
-            mascot.classList.remove("pm-waving");
-          }, 950);
+          track(
+            setTimeout(function () {
+              mascot.classList.remove("pm-waving");
+            }, 950)
+          );
         }
         scheduleArmWave();
       }, 3500 + Math.random() * 5000);
@@ -4206,10 +4284,12 @@
       mirrorTimer = setTimeout(function () {
         if (getState() === STATE.WALKING && !isResting()) {
           setMirrorActive(true);
-          setTimeout(function () {
-            setMirrorActive(false);
-            if (getState() === STATE.WALKING) mascotSvg.style.transform = "";
-          }, 2800);
+          track(
+            setTimeout(function () {
+              setMirrorActive(false);
+              if (getState() === STATE.WALKING) mascotSvg.style.transform = "";
+            }, 2800)
+          );
         }
         scheduleMirrorMoment();
       }, 14000 + Math.random() * 16000);
@@ -4221,9 +4301,11 @@
       blinkTimer = setTimeout(function () {
         if (getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting()) {
           mascot.classList.add("pm-blinking");
-          setTimeout(function () {
-            mascot.classList.remove("pm-blinking");
-          }, 120);
+          track(
+            setTimeout(function () {
+              mascot.classList.remove("pm-blinking");
+            }, 120)
+          );
         }
         scheduleBlink();
       }, 2500 + Math.random() * 4000);
@@ -4235,9 +4317,11 @@
       glitchTimer = setTimeout(function () {
         if (!reducedFlash && getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting() && Math.random() < 0.5) {
           mascot.classList.add("pm-glitching");
-          setTimeout(function () {
-            mascot.classList.remove("pm-glitching");
-          }, 220);
+          track(
+            setTimeout(function () {
+              mascot.classList.remove("pm-glitching");
+            }, 220)
+          );
         }
         scheduleGlitch();
       }, 6000 + Math.random() * 9000);
@@ -4255,9 +4339,11 @@
         if (getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting() && Math.random() < 0.5) {
           mascot.classList.add("pm-roaring");
           sfxChirp();
-          setTimeout(function () {
-            mascot.classList.remove("pm-roaring");
-          }, 260);
+          track(
+            setTimeout(function () {
+              mascot.classList.remove("pm-roaring");
+            }, 260)
+          );
         }
         scheduleDinoRoar();
       }, 7000 + Math.random() * 10000);
@@ -4330,9 +4416,11 @@
             var size = getSize();
             spawnParticles(pos.x + size * 0.75, pos.y + size * 0.3);
           }
-          setTimeout(function () {
-            mascot.classList.remove("pm-sneezing");
-          }, 420);
+          track(
+            setTimeout(function () {
+              mascot.classList.remove("pm-sneezing");
+            }, 420)
+          );
         }
         scheduleDinoSneeze();
       }, DINO_SNEEZE_MIN_MS + Math.random() * (DINO_SNEEZE_MAX_MS - DINO_SNEEZE_MIN_MS));
@@ -4583,10 +4671,12 @@
           setMouth("happy");
           bubble.queue(t("caught"), 1300);
           emit("catch", {});
-          setTimeout(function () {
-            mascot.classList.remove("pm-waving");
-            if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-          }, 900);
+          track(
+            setTimeout(function () {
+              mascot.classList.remove("pm-waving");
+              if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+            }, 900)
+          );
         }
       });
     }
@@ -4648,6 +4738,8 @@
       clearTimeout(ufoBeepTimer);
       clearTimeout(bubbleRiseTimer);
       clearTimeout(bubbleGlugTimer);
+      pendingClassTimers.forEach(clearTimeout);
+      pendingClassTimers.length = 0;
     }
 
     return {
@@ -5335,11 +5427,32 @@
       timers.push(id);
       return id;
     }
+    // ---- cada entrada guarda fn/ms junto do id pra pause()/resume()
+    // poderem recriar o setInterval depois de pausado (ver #26-viewport
+    // em mascot.js) — sem isso, esses timers continuavam rodando com a
+    // instância escondida/fora da tela, e podiam inclusive religar de
+    // volta um AudioContext que o próprio pause() tinha suspendido
+    // (bubble.queue()/tone() chamam ensureAudio(), que faz resume()). ----
     var intervals = [];
     function every(fn, ms) {
-      var id = setInterval(fn, ms);
-      intervals.push(id);
-      return id;
+      var entry = { fn: fn, ms: ms, id: setInterval(fn, ms) };
+      intervals.push(entry);
+      return entry.id;
+    }
+    function pause() {
+      for (var i = 0; i < intervals.length; i++) {
+        if (intervals[i].id != null) {
+          clearInterval(intervals[i].id);
+          intervals[i].id = null;
+        }
+      }
+    }
+    function resume() {
+      for (var i = 0; i < intervals.length; i++) {
+        if (intervals[i].id == null) {
+          intervals[i].id = setInterval(intervals[i].fn, intervals[i].ms);
+        }
+      }
     }
 
     // ---- #14: sabe se o ambiente está escuro (modo escuro do SO OU hora
@@ -5513,7 +5626,9 @@
 
     function destroy() {
       timers.forEach(clearTimeout);
-      intervals.forEach(clearInterval);
+      intervals.forEach(function (entry) {
+        if (entry.id != null) clearInterval(entry.id);
+      });
       timers.length = 0;
       intervals.length = 0;
       if (darkMql && darkMql.removeEventListener) darkMql.removeEventListener("change", darkCheckTick);
@@ -5526,6 +5641,8 @@
     }
 
     return {
+      pause: pause,
+      resume: resume,
       destroy: destroy,
     };
   }
@@ -6292,17 +6409,25 @@
     // reações imediatas (1800-2000ms) deixa o anúncio aparecer só depois
     // que elas já sumiram sozinhas, como uma fala seguinte normal.
     var TIER_ANNOUNCE_DELAY_MS = 1900;
+    // ---- guardados pra destroy() poder cancelá-los — sem isso, destruir
+    // a instância nos 1.9-4.5s depois de bater um patamar (bem provável,
+    // já que o patamar de +5 por "ficar acordado" costuma coincidir com
+    // esse mesmo instante) deixava esses callbacks disparando depois,
+    // chamando bubble.queue()/choice() numa instância já morta. ----
+    var tierTimers = [];
     function announceTier(newTier) {
-      setTimeout(function () {
-        bubble.queue(t("affectionTierUp").replace("{tier}", tierName(newTier)), 2400);
-      }, TIER_ANNOUNCE_DELAY_MS);
+      tierTimers.push(
+        setTimeout(function () {
+          bubble.queue(t("affectionTierUp").replace("{tier}", tierName(newTier)), 2400);
+        }, TIER_ANNOUNCE_DELAY_MS)
+      );
       if (newTier === 3 && !state.askedStayLonger) {
         state.askedStayLonger = true;
         save();
         // Depois do atraso acima MAIS o tempo da própria fala do
         // patamar — o diálogo (bubble.choice) não entra na fila (ver
         // bubble.js), por isso o atraso manual aqui também.
-        setTimeout(askStayLonger, TIER_ANNOUNCE_DELAY_MS + 2600);
+        tierTimers.push(setTimeout(askStayLonger, TIER_ANNOUNCE_DELAY_MS + 2600));
       }
     }
 
@@ -6339,7 +6464,8 @@
     }
 
     function destroy() {
-      /* nada pra limpar — sem timers/listeners próprios */
+      tierTimers.forEach(clearTimeout);
+      tierTimers.length = 0;
     }
 
     return {
@@ -6754,6 +6880,18 @@
       // contou nesta instância (ver cheekyLieTimer mais abaixo) ----
       var stats = { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0, lies: 0 };
 
+      // ---- vários setTimeout "cosméticos" de vida curta (ex.: tirar uma
+      // classe de volta alguns ms/s depois) espalhados pelo arquivo não
+      // tinham variável própria, fugindo do padrão do resto do arquivo
+      // (toda a família "*Timer" é guardada e limpa em destroy()).
+      // Inofensivo hoje (o nó já estaria fora do DOM), mas inconsistente
+      // — cosmeticTimers/trackCosmetic() cobre todos eles com uma linha
+      // só, em vez de dar variável própria a cada um. ----
+      var cosmeticTimers = [];
+      function trackCosmetic(id) {
+        cosmeticTimers.push(id);
+        return id;
+      }
       var patrolTimer = null;
       function stopPatrol() {
         clearTimeout(patrolTimer);
@@ -7403,9 +7541,11 @@
         } else if (!hasSeenBefore) {
           mascot.classList.add("pm-waving");
           bubble.queue(t("firstVisit"), 2400);
-          setTimeout(function () {
-            mascot.classList.remove("pm-waving");
-          }, 1000);
+          trackCosmetic(
+            setTimeout(function () {
+              mascot.classList.remove("pm-waving");
+            }, 1000)
+          );
         } else if (Math.random() < 0.5) {
           var msg;
           if (lastHiddenAt > 0 && performance.now() - lastHiddenAt > 120000) {
@@ -7790,7 +7930,7 @@
           setEyesTransform("translateX(" + (step % 2 === 0 ? 22 : -22) + "px)");
           step++;
           if (step < 5) {
-            setTimeout(readStep, 420);
+            trackCosmetic(setTimeout(readStep, 420));
           } else {
             mascot.classList.remove("pm-reading");
             setEyesTransform("");
@@ -7838,10 +7978,12 @@
           setMouth("happy");
           bubble.queue(t("treasureFound"), 2000);
           emit("treasure", {});
-          setTimeout(function () {
-            mascot.classList.remove("pm-waving");
-            if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-          }, 900);
+          trackCosmetic(
+            setTimeout(function () {
+              mascot.classList.remove("pm-waving");
+              if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+            }, 900)
+          );
         }
       }
       function walkStep(ts) {
@@ -8113,17 +8255,40 @@
       var waryUntil = 0;
       var sulking = false;
       var sulkingForgiveCount = 0;
+      // ---- pickJumpTarget() NÃO é pura: a cada chamada ela sobrescreve
+      // standingEl/lastLandingEl/edge e incrementa visitCounts do
+      // elemento sorteado. Sortear 4 candidatos só pra comparar distância
+      // e devolver as coordenadas do vencedor deixava esses "efeitos
+      // colaterais" apontando pra uma das 3 tentativas DESCARTADAS (a
+      // última chamada do loop), nunca pro candidato realmente escolhido
+      // — e ainda inflava visitCounts com 3 incrementos fantasmas. Aqui
+      // guardamos o estado de cada tentativa e, ao trocar de vencedor (ou
+      // descartar a atual), desfazemos o incremento de visitCounts dela,
+      // restaurando no final só o estado da tentativa que de fato venceu. ----
       function pickSulkTarget() {
         var best = null;
         var bestDist = -1;
+        var bestState = null;
         var mouse = getMouseXY();
         for (var i = 0; i < 4; i++) {
           var candidate = pickJumpTarget();
+          var candState = { standingEl: standingEl, lastLandingEl: lastLandingEl, edge: edge };
           var d = Math.hypot(candidate.x - mouse.x, candidate.y - mouse.y);
           if (d > bestDist) {
+            if (bestState && bestState.standingEl && visitCounts) {
+              visitCounts.set(bestState.standingEl, Math.max(0, (visitCounts.get(bestState.standingEl) || 1) - 1));
+            }
             bestDist = d;
             best = candidate;
+            bestState = candState;
+          } else if (candState.standingEl && visitCounts) {
+            visitCounts.set(candState.standingEl, Math.max(0, (visitCounts.get(candState.standingEl) || 1) - 1));
           }
+        }
+        if (bestState) {
+          standingEl = bestState.standingEl;
+          lastLandingEl = bestState.lastLandingEl;
+          edge = bestState.edge;
         }
         return best;
       }
@@ -8858,9 +9023,11 @@
             var nearestUpright = Math.round(throwSpinDeg / 360) * 360;
             svgSpinSetTransition("transform 0.18s ease-out");
             svgSpinSet(nearestUpright);
-            setTimeout(function () {
-              svgSpinClear();
-            }, 190);
+            trackCosmetic(
+              setTimeout(function () {
+                svgSpinClear();
+              }, 190)
+            );
           }
           standingEl = null;
           playImpactSound(220, 0.06, floorIntensity, 0.05, 0.15);
@@ -9145,15 +9312,23 @@
         mascot.classList.add("pm-peeking-down");
         setMouth("surprised");
         emit("peek", {});
-        setTimeout(function () {
-          if (state !== STATE.WALKING) return;
-          mascot.classList.remove("pm-peeking-down");
-          setMouth("neutral");
-          bubble.queue(randomFrom(dict.height), 2400);
-          startPatrolSegment();
-          mascot.classList.add("pm-walking");
-          startLoop();
-        }, 1500);
+        // ---- rastreado (não só cosmético): esse callback chama
+        // startLoop(), que recria rafId via scheduleFrame() — se a
+        // instância for destruída nesse 1.5s e esse timer não for
+        // cancelado, ele religaria sozinho o laço de animação (rAF) de
+        // uma instância já destruída, sobre um nó possivelmente fora do
+        // DOM, pra sempre. ----
+        trackCosmetic(
+          setTimeout(function () {
+            if (state !== STATE.WALKING) return;
+            mascot.classList.remove("pm-peeking-down");
+            setMouth("neutral");
+            bubble.queue(randomFrom(dict.height), 2400);
+            startPatrolSegment();
+            mascot.classList.add("pm-walking");
+            startLoop();
+          }, 1500)
+        );
       }
 
 
@@ -9225,10 +9400,12 @@
         startJumpTo(standSpot, function () {
           bubble.show(goodbyeMessage);
           mascot.classList.add("pm-waving");
-          setTimeout(function () {
-            bubble.hide();
-            startPipeDescend();
-          }, 1000);
+          trackCosmetic(
+            setTimeout(function () {
+              bubble.hide();
+              startPipeDescend();
+            }, 1000)
+          );
         });
       }
       function startPipeDescend() {
@@ -9550,6 +9727,7 @@
         tour.pause();
         bubble.pause();
         audio.pause();
+        sensors.pause();
         clearInterval(footstepTimer);
         footstepTimer = null;
         clearInterval(greetCheckTimer);
@@ -9571,6 +9749,7 @@
         tour.resume();
         bubble.resume();
         audio.resume();
+        sensors.resume();
         if (!footstepTimer) footstepTimer = setInterval(footstepTick, 300);
         if (!greetCheckTimer) greetCheckTimer = setInterval(greetCheckTick, 1500);
         if (!tagCheckTimer) tagCheckTimer = setInterval(tagCheckTick, 350);
@@ -9673,9 +9852,11 @@
           if (state === STATE.WALKING && !resting && performance.now() > contentCuriosityCooldownUntil) {
             contentCuriosityCooldownUntil = performance.now() + 20000;
             mascot.classList.add("pm-curious");
-            setTimeout(function () {
-              mascot.classList.remove("pm-curious");
-            }, 900);
+            trackCosmetic(
+              setTimeout(function () {
+                mascot.classList.remove("pm-curious");
+              }, 900)
+            );
           }
         });
         anchors.forEach(function (a) {
@@ -9847,16 +10028,20 @@
             fightCuddleCooldownUntil = now + 8000;
             if (Math.random() < 0.5) {
               mascot.classList.add("pm-bumped");
-              setTimeout(function () {
-                mascot.classList.remove("pm-bumped");
-              }, 420);
+              trackCosmetic(
+                setTimeout(function () {
+                  mascot.classList.remove("pm-bumped");
+                }, 420)
+              );
               bubble.queue(randomFrom(dict.fightReaction), 1600);
             } else {
               setMouth("happy");
               bubble.queue(randomFrom(dict.cuddleReaction), 1800);
-              setTimeout(function () {
-                if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-              }, 1800);
+              trackCosmetic(
+                setTimeout(function () {
+                  if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+                }, 1800)
+              );
             }
             break;
           }
@@ -9877,9 +10062,11 @@
           if (Math.hypot(osp.x - x, osp.y - y) < size * 0.9) {
             mascot.classList.add("pm-stacked-on");
             bubble.queue(randomFrom(dict.stackedOnComment), 1800);
-            setTimeout(function () {
-              mascot.classList.remove("pm-stacked-on");
-            }, 1400);
+            trackCosmetic(
+              setTimeout(function () {
+                mascot.classList.remove("pm-stacked-on");
+              }, 1400)
+            );
             break;
           }
         }
@@ -9958,9 +10145,11 @@
         onMatch: function () {
           if (state === STATE.HIDDEN || state === STATE.PEEKING || resting) return;
           mascot.classList.add("pm-waving");
-          setTimeout(function () {
-            mascot.classList.remove("pm-waving");
-          }, 950);
+          trackCosmetic(
+            setTimeout(function () {
+              mascot.classList.remove("pm-waving");
+            }, 950)
+          );
         },
       });
 
@@ -10049,16 +10238,20 @@
             setMouth("happy");
             mascot.classList.add("pm-waving");
             spawnConfetti();
-            setTimeout(function () {
-              mascot.classList.remove("pm-waving");
-              if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-            }, 1200);
+            trackCosmetic(
+              setTimeout(function () {
+                mascot.classList.remove("pm-waving");
+                if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+              }, 1200)
+            );
           } else if (emotion === "sad") {
             if (isResting()) wakeFromResting();
             setMouth("sad");
-            setTimeout(function () {
-              if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-            }, 1400);
+            trackCosmetic(
+              setTimeout(function () {
+                if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+              }, 1400)
+            );
           } else if (emotion === "surprised") {
             startle();
           }
@@ -10077,9 +10270,11 @@
           SPEED = 105 / Math.max(1, Math.sqrt(size / 44));
           mascot.style.transition = "width 0.3s ease, height 0.3s ease";
           mascot.style.setProperty("--pm-size", size + "px");
-          setTimeout(function () {
-            mascot.style.transition = "";
-          }, 320);
+          trackCosmetic(
+            setTimeout(function () {
+              mascot.style.transition = "";
+            }, 320)
+          );
         },
         // #getPosition: posição ATUAL em coordenadas de página — o mesmo
         // sistema que pos.x/pos.y já usa internamente (ver applyPos()).
@@ -10129,6 +10324,8 @@
           }
           clearTimeout(patrolTimer);
           clearTimeout(treasureTimer);
+          cosmeticTimers.forEach(clearTimeout);
+          cosmeticTimers.length = 0;
           bubble.destroy();
           clearTimeout(homesickTimer);
           clearTimeout(edgePeekTimer);
@@ -10136,7 +10333,7 @@
           clearTimeout(hiccupTimer);
           clearTimeout(awakeVariationTimer);
           mood.destroy();
-          audio.stopMusic();
+          audio.destroy();
           ambientFx.destroy();
           inputHandling.destroy();
           idle.destroy();
@@ -10151,6 +10348,7 @@
           // magnetTrembleTimer), separados de rafId — sem isso, ele
           // continuaria rodando sobre um elemento já desanexado.
           resetMagnetPieces();
+          speciesMove.destroy();
           cancelFrame(rafId);
           document.removeEventListener("mousemove", onDragMove);
           document.removeEventListener("mouseup", onDragEnd);
@@ -10315,16 +10513,26 @@
     var nodes = document.querySelectorAll("[data-page-mascot]");
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
+      // ---- um elemento marcado com data-page-mascot E com uma classe
+      // mascot-* ao mesmo tempo seria pego pelos dois auto-inits abaixo,
+      // criando duas instâncias sobrepostas (dois conjuntos de timers/
+      // listeners/DOM no mesmo gatilho) — o marcador evita isso.
+      if (el.__pageMascotInited) continue;
       var options = { trigger: el };
       var raw = el.getAttribute("data-page-mascot");
       if (raw) {
         try {
           var parsed = JSON.parse(raw);
-          for (var k in parsed) options[k] = parsed[k];
+          for (var k in parsed) {
+            // hasOwnProperty: nunca copia uma chave herdada do protótipo
+            // (ex. um "__proto__" literal no JSON do usuário).
+            if (Object.prototype.hasOwnProperty.call(parsed, k)) options[k] = parsed[k];
+          }
         } catch (e) {
           /* atributo sem JSON válido: ignora, usa só os padrões */
         }
       }
+      el.__pageMascotInited = true;
       PageMascot.init(options);
     }
   }
@@ -10349,6 +10557,7 @@
     var nodes = document.querySelectorAll('[class*="mascot-"]');
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
+      if (el.__pageMascotInited) continue;
       var classes = el.classList;
       for (var j = 0; j < classes.length; j++) {
         var m = classes[j].match(CLASS_SPECIES_RE);
@@ -10356,6 +10565,7 @@
         var options = { trigger: el, species: m[1] };
         if (m[2]) options.color = "#" + m[2];
         if (m[3]) options.size = parseInt(m[3], 10);
+        el.__pageMascotInited = true;
         PageMascot.init(options);
         break;
       }

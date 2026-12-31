@@ -84,6 +84,17 @@ export function createAmbientFx(deps) {
   var ufoBeepTimer = null;
   var bubbleRiseTimer = null;
   var bubbleGlugTimer = null;
+  // ---- os setTimeout "de remover classe" aninhados dentro dos
+  // callbacks acima (ex. tirar .pm-waving/.pm-glitching/.pm-sneezing
+  // de volta alguns ms depois) não tinham variável própria nem entrada
+  // em destroy() — rastreados aqui só pra isso, sem mudar nenhum
+  // comportamento (são sempre descartáveis; destruir no meio só evita
+  // que mexam em classList de um nó já fora do DOM). ----
+  var pendingClassTimers = [];
+  function track(id) {
+    pendingClassTimers.push(id);
+    return id;
+  }
 
   // ---- braços: acenam de vez em quando, não o tempo todo ----
   function scheduleArmWave() {
@@ -91,9 +102,11 @@ export function createAmbientFx(deps) {
     armWaveTimer = setTimeout(function () {
       if ((getState() === STATE.WALKING || getState() === STATE.JUMPING) && !isResting()) {
         mascot.classList.add("pm-waving");
-        setTimeout(function () {
-          mascot.classList.remove("pm-waving");
-        }, 950);
+        track(
+          setTimeout(function () {
+            mascot.classList.remove("pm-waving");
+          }, 950)
+        );
       }
       scheduleArmWave();
     }, 3500 + Math.random() * 5000);
@@ -105,10 +118,12 @@ export function createAmbientFx(deps) {
     mirrorTimer = setTimeout(function () {
       if (getState() === STATE.WALKING && !isResting()) {
         setMirrorActive(true);
-        setTimeout(function () {
-          setMirrorActive(false);
-          if (getState() === STATE.WALKING) mascotSvg.style.transform = "";
-        }, 2800);
+        track(
+          setTimeout(function () {
+            setMirrorActive(false);
+            if (getState() === STATE.WALKING) mascotSvg.style.transform = "";
+          }, 2800)
+        );
       }
       scheduleMirrorMoment();
     }, 14000 + Math.random() * 16000);
@@ -120,9 +135,11 @@ export function createAmbientFx(deps) {
     blinkTimer = setTimeout(function () {
       if (getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting()) {
         mascot.classList.add("pm-blinking");
-        setTimeout(function () {
-          mascot.classList.remove("pm-blinking");
-        }, 120);
+        track(
+          setTimeout(function () {
+            mascot.classList.remove("pm-blinking");
+          }, 120)
+        );
       }
       scheduleBlink();
     }, 2500 + Math.random() * 4000);
@@ -134,9 +151,11 @@ export function createAmbientFx(deps) {
     glitchTimer = setTimeout(function () {
       if (!reducedFlash && getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting() && Math.random() < 0.5) {
         mascot.classList.add("pm-glitching");
-        setTimeout(function () {
-          mascot.classList.remove("pm-glitching");
-        }, 220);
+        track(
+          setTimeout(function () {
+            mascot.classList.remove("pm-glitching");
+          }, 220)
+        );
       }
       scheduleGlitch();
     }, 6000 + Math.random() * 9000);
@@ -154,9 +173,11 @@ export function createAmbientFx(deps) {
       if (getState() !== STATE.HIDDEN && getState() !== STATE.PEEKING && !isResting() && Math.random() < 0.5) {
         mascot.classList.add("pm-roaring");
         sfxChirp();
-        setTimeout(function () {
-          mascot.classList.remove("pm-roaring");
-        }, 260);
+        track(
+          setTimeout(function () {
+            mascot.classList.remove("pm-roaring");
+          }, 260)
+        );
       }
       scheduleDinoRoar();
     }, 7000 + Math.random() * 10000);
@@ -229,9 +250,11 @@ export function createAmbientFx(deps) {
           var size = getSize();
           spawnParticles(pos.x + size * 0.75, pos.y + size * 0.3);
         }
-        setTimeout(function () {
-          mascot.classList.remove("pm-sneezing");
-        }, 420);
+        track(
+          setTimeout(function () {
+            mascot.classList.remove("pm-sneezing");
+          }, 420)
+        );
       }
       scheduleDinoSneeze();
     }, DINO_SNEEZE_MIN_MS + Math.random() * (DINO_SNEEZE_MAX_MS - DINO_SNEEZE_MIN_MS));
@@ -482,10 +505,12 @@ export function createAmbientFx(deps) {
         setMouth("happy");
         bubble.queue(t("caught"), 1300);
         emit("catch", {});
-        setTimeout(function () {
-          mascot.classList.remove("pm-waving");
-          if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
-        }, 900);
+        track(
+          setTimeout(function () {
+            mascot.classList.remove("pm-waving");
+            if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+          }, 900)
+        );
       }
     });
   }
@@ -547,6 +572,8 @@ export function createAmbientFx(deps) {
     clearTimeout(ufoBeepTimer);
     clearTimeout(bubbleRiseTimer);
     clearTimeout(bubbleGlugTimer);
+    pendingClassTimers.forEach(clearTimeout);
+    pendingClassTimers.length = 0;
   }
 
   return {

@@ -45,16 +45,26 @@ function autoInit() {
   var nodes = document.querySelectorAll("[data-page-mascot]");
   for (var i = 0; i < nodes.length; i++) {
     var el = nodes[i];
+    // ---- um elemento marcado com data-page-mascot E com uma classe
+    // mascot-* ao mesmo tempo seria pego pelos dois auto-inits abaixo,
+    // criando duas instâncias sobrepostas (dois conjuntos de timers/
+    // listeners/DOM no mesmo gatilho) — o marcador evita isso.
+    if (el.__pageMascotInited) continue;
     var options = { trigger: el };
     var raw = el.getAttribute("data-page-mascot");
     if (raw) {
       try {
         var parsed = JSON.parse(raw);
-        for (var k in parsed) options[k] = parsed[k];
+        for (var k in parsed) {
+          // hasOwnProperty: nunca copia uma chave herdada do protótipo
+          // (ex. um "__proto__" literal no JSON do usuário).
+          if (Object.prototype.hasOwnProperty.call(parsed, k)) options[k] = parsed[k];
+        }
       } catch (e) {
         /* atributo sem JSON válido: ignora, usa só os padrões */
       }
     }
+    el.__pageMascotInited = true;
     PageMascot.init(options);
   }
 }
@@ -79,6 +89,7 @@ function autoInitClassNames() {
   var nodes = document.querySelectorAll('[class*="mascot-"]');
   for (var i = 0; i < nodes.length; i++) {
     var el = nodes[i];
+    if (el.__pageMascotInited) continue;
     var classes = el.classList;
     for (var j = 0; j < classes.length; j++) {
       var m = classes[j].match(CLASS_SPECIES_RE);
@@ -86,6 +97,7 @@ function autoInitClassNames() {
       var options = { trigger: el, species: m[1] };
       if (m[2]) options.color = "#" + m[2];
       if (m[3]) options.size = parseInt(m[3], 10);
+      el.__pageMascotInited = true;
       PageMascot.init(options);
       break;
     }

@@ -12,10 +12,12 @@ import { gridNotes } from "./grid-notes.js";
 // "pm-fish-tail" (nadadeira traseira, colunas 10-15) — o pivô da cauda
 // fica exatamente na borda entre os dois (col9/10), pra ela balançar
 // como uma dobradiça de verdade (ver pm-fish-tail-wag no CSS). Bolha
-// (anel+água) é só pm-px, recolorível via --pm-color; o peixe usa cor
-// fixa (--pm-eye-color, mesma técnica do pm-ghost-outline) — assim dá
-// pra recolorir a água sem mudar a identidade do bicho que mora lá
-// dentro. Boca inventada (a arte não marca nenhuma, só o olho).
+// (anel+água, pm-px/pm-bubble-outline) é sempre azul, fixa — nunca
+// controlada por --pm-color; é o peixe (pm-fish-px) que usa a cor
+// escolhida, igual o corpo de qualquer outra espécie (ver as regras
+// de maior especificidade em page-mascot.css) — assim a identidade
+// visual da bolha nunca muda, e é o bicho lá dentro que se recolore.
+// Boca inventada (a arte não marca nenhuma, só o olho).
 var FISH_BUBBLE_SVG =
   '<svg class="pm-svg" viewBox="0 0 400 400">' +
   '<g class="pm-torso">' +

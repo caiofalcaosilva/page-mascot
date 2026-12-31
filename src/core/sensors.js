@@ -23,11 +23,32 @@ export function createSensorReactions(deps) {
     timers.push(id);
     return id;
   }
+  // ---- cada entrada guarda fn/ms junto do id pra pause()/resume()
+  // poderem recriar o setInterval depois de pausado (ver #26-viewport
+  // em mascot.js) — sem isso, esses timers continuavam rodando com a
+  // instância escondida/fora da tela, e podiam inclusive religar de
+  // volta um AudioContext que o próprio pause() tinha suspendido
+  // (bubble.queue()/tone() chamam ensureAudio(), que faz resume()). ----
   var intervals = [];
   function every(fn, ms) {
-    var id = setInterval(fn, ms);
-    intervals.push(id);
-    return id;
+    var entry = { fn: fn, ms: ms, id: setInterval(fn, ms) };
+    intervals.push(entry);
+    return entry.id;
+  }
+  function pause() {
+    for (var i = 0; i < intervals.length; i++) {
+      if (intervals[i].id != null) {
+        clearInterval(intervals[i].id);
+        intervals[i].id = null;
+      }
+    }
+  }
+  function resume() {
+    for (var i = 0; i < intervals.length; i++) {
+      if (intervals[i].id == null) {
+        intervals[i].id = setInterval(intervals[i].fn, intervals[i].ms);
+      }
+    }
   }
 
   // ---- #14: sabe se o ambiente está escuro (modo escuro do SO OU hora
@@ -201,7 +222,9 @@ export function createSensorReactions(deps) {
 
   function destroy() {
     timers.forEach(clearTimeout);
-    intervals.forEach(clearInterval);
+    intervals.forEach(function (entry) {
+      if (entry.id != null) clearInterval(entry.id);
+    });
     timers.length = 0;
     intervals.length = 0;
     if (darkMql && darkMql.removeEventListener) darkMql.removeEventListener("change", darkCheckTick);
@@ -214,6 +237,8 @@ export function createSensorReactions(deps) {
   }
 
   return {
+    pause: pause,
+    resume: resume,
     destroy: destroy,
   };
 }

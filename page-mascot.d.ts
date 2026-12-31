@@ -151,6 +151,10 @@ export interface PageMascotInstance {
   /** Muda (ou consulta, se omitido) o mudo; persiste via localStorage. Retorna o novo estado. */
   setMuted(muted?: boolean): boolean;
   isMuted(): boolean;
+  /** Ajusta o volume (0-1) em tempo real — trilha atual e sons futuros. Valor inválido é ignorado; fora de [0,1] é limitado (clamp). Retorna o volume atual. */
+  setVolume(volume: number): number;
+  /** Volume atual (0-1). */
+  getVolume(): number;
   /** Mostra um texto específico num balão de fala, sob demanda. */
   say(text: string, autoHideMs?: number): void;
   /** Aciona uma reação a partir de um evento externo (ex.: "pedido confirmado" → "happy"). */

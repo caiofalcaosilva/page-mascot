@@ -532,6 +532,19 @@ export function createSpeciesMovement(deps) {
     cactoClearVisual();
   }
 
+  // ---- os 4 timers de "assentamento/impacto" (squareSettleTimer/
+  // circleSettleTimer/slimeSplatTimer/bubbleSqueezeTimer) são
+  // inofensivos hoje (só mexem em classList/style de um nó que, após
+  // destroy() da instância, já foi removido do DOM), mas não tinham
+  // limpeza nenhuma — destroy() aqui fecha essa inconsistência com o
+  // resto do arquivo, que sempre limpa antes de reagendar. ----
+  function destroy() {
+    clearTimeout(squareSettleTimer);
+    clearTimeout(circleSettleTimer);
+    clearTimeout(slimeSplatTimer);
+    clearTimeout(bubbleSqueezeTimer);
+  }
+
   return {
     advance: advance,
     canRollAcross: canRollAcross,
@@ -551,5 +564,6 @@ export function createSpeciesMovement(deps) {
     cactoBeginSegment: cactoBeginSegment,
     cactoClearVisual: cactoClearVisual,
     clearSpeciesVisual: clearSpeciesVisual,
+    destroy: destroy,
   };
 }

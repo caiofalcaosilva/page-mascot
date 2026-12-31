@@ -561,6 +561,14 @@ export function createInputHandling(deps) {
     clearTimeout(pressTimer);
     removeDragGuide();
     cancelFrame(dragRafId);
+    // ---- se destruído em pleno arrasto, os listeners em document
+    // (ligados em mousedown/touchstart) nunca seriam removidos pelo
+    // onDragEnd/onTouchEnd normal — remove aqui pra não deixá-los
+    // rodando pra sempre numa instância já morta. ----
+    document.removeEventListener("mousemove", onDragMove);
+    document.removeEventListener("mouseup", onDragEnd);
+    document.removeEventListener("touchmove", onTouchMove);
+    document.removeEventListener("touchend", onTouchEnd);
   }
 
   return {
