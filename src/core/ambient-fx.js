@@ -37,6 +37,21 @@ export function createAmbientFx(deps) {
   // partícula pequena na hora do espirro — ver scheduleDinoSneeze mais
   // abaixo.
   var spawnParticles = deps.spawnParticles;
+  // ---- #sem-esticar-a-pagina: left/top (não transform) além da borda
+  // direita/inferior da viewport conta pro scrollWidth/scrollHeight do
+  // documento (a esquerda/acima de 0, não — o navegador não cria
+  // "scroll negativo" — por isso só as duas abaixo precisam de clamp).
+  // Mesmo espírito do clampTravel em effects.js, mas pra uma posição
+  // ABSOLUTA de nascimento (poeira do magnetic, folha ambiente), não
+  // um deslocamento relativo. ----
+  function clampSpawnX(x) {
+    var max = window.scrollX + window.innerWidth - 4;
+    return x > max ? max : x;
+  }
+  function clampSpawnY(y) {
+    var max = window.scrollY + window.innerHeight - 4;
+    return y > max ? max : y;
+  }
   // ---- #acessibilidade: opção cirúrgica (distinta de
   // prefers-reduced-motion, que já desliga o recurso inteiro) — só
   // suprime o "glitch" abaixo (troca rápida de opacidade/filtro), o
@@ -237,8 +252,8 @@ export function createAmbientFx(deps) {
     var startDist = size * 1.3 + Math.random() * size * 0.7;
     var cx = pos.x + size / 2;
     var cy = pos.y + size / 2;
-    var startX = cx + Math.cos(angle) * startDist;
-    var startY = cy + Math.sin(angle) * startDist;
+    var startX = clampSpawnX(cx + Math.cos(angle) * startDist);
+    var startY = clampSpawnY(cy + Math.sin(angle) * startDist);
     dust.style.left = startX + "px";
     dust.style.top = startY + "px";
     dust.style.setProperty("--pm-dx", cx - startX + "px");
@@ -453,7 +468,7 @@ export function createAmbientFx(deps) {
     var size = getSize();
     var leaf = document.createElement("div");
     leaf.className = "pm-leaf";
-    var startX = pos.x + size / 2 + (Math.random() * 160 - 80);
+    var startX = clampSpawnX(pos.x + size / 2 + (Math.random() * 160 - 80));
     leaf.style.left = startX + "px";
     leaf.style.top = pos.y - 220 + "px";
     document.body.appendChild(leaf);
