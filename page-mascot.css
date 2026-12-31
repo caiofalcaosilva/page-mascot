@@ -832,6 +832,158 @@
   100% { transform: translateX(-50%) translateY(0); }
 }
 
+/* #11: soluço — puramente cosmético, de propósito nunca mexe em
+   transform inline de nenhum .pm-px individual (ver comentário em
+   triggerHiccup() no JS): várias espécies já usam esse estilo inline
+   pra física própria (peças do magnetic, braços do robot, maxilar do
+   dino) e um glitch "burro" por cima quebraria tudo isso. Anima o
+   .pm-svg inteiro só com filter/opacity/skew, que nunca conflita com
+   nenhum transform de peça. Removida sozinha via animationend (ver
+   triggerHiccup()), nunca precisa ficar presa num estado ruim. */
+.pm-mascot.pm-hiccup .pm-svg { animation: pm-hiccup-glitch 0.32s steps(2, end); }
+@keyframes pm-hiccup-glitch {
+  0%   { filter: none; opacity: 1; }
+  20%  { filter: hue-rotate(25deg); opacity: 0.55; transform: scaleX(var(--pm-flip)) skewX(4deg); }
+  40%  { filter: none; opacity: 1; transform: scaleX(var(--pm-flip)) skewX(-3deg); }
+  60%  { filter: hue-rotate(-20deg); opacity: 0.6; transform: scaleX(var(--pm-flip)) translateX(2px); }
+  80%  { filter: none; opacity: 1; transform: scaleX(var(--pm-flip)) translateX(-2px); }
+  100% { filter: none; opacity: 1; transform: scaleX(var(--pm-flip)); }
+}
+
+/* #14: lanterna no escuro — prop decorativo via drop-shadow (sem SVG
+   próprio), um brilho quente pulsando perto do corpo, suficiente pra
+   "ler" como uma lanterninha sem precisar desenhar nenhuma peça nova
+   em nenhuma das 11 espécies. */
+.pm-mascot.pm-lantern .pm-svg { animation: pm-lantern-glow 2.2s ease-in-out infinite; }
+@keyframes pm-lantern-glow {
+  0%, 100% { filter: drop-shadow(0 2px 5px rgba(255, 200, 90, 0.55)); }
+  50%      { filter: drop-shadow(0 3px 9px rgba(255, 200, 90, 0.85)); }
+}
+
+/* #18: "sente" a conexão lenta — gagueja visualmente, como se os
+   quadros estivessem chegando atrasados (steps() em vez de ease, pra
+   parecer corte de frame, não uma animação suave a mais). Só no
+   .pm-svg (nunca .pm-torso/.pm-px), então nunca briga com nenhuma
+   outra animação de peça already ativa. */
+.pm-mascot.pm-laggy .pm-svg { animation: pm-laggy-stutter 1.6s steps(1, end) infinite; }
+@keyframes pm-laggy-stutter {
+  0%, 70%  { opacity: 1; }
+  72%      { opacity: 0.4; }
+  74%, 100% { opacity: 1; }
+}
+
+/* #19: bateria fraca — mesma pose "cansada", sem precisar de nenhuma
+   @keyframe (não é uma animação, é um estado visual parado): corpo
+   levemente caído e olhos semicerrados, como quem tá com sono.
+   .pm-torso de propósito NÃO é usado aqui (ao contrário do #2/#36/#dizzy
+   acima): classic e baby-dino já animam .pm-torso durante
+   .pm-walking com 3 classes de especificidade (ver pm-bob/#walk-bob
+   no fim deste arquivo), que sempre venceria estas 2 classes — o
+   tronco caído nunca apareceria andando, bem o cenário mais comum
+   desse estado. .pm-svg nunca tem essa disputa (só recebe transform
+   inline do JS durante giro de arremesso, sempre resetado pra "" fora
+   disso), por isso a pose entra ali, preservando o flip de direção
+   dentro do próprio valor. Mesmo assim, ainda empata em especificidade
+   com ".pm-facing-left .pm-svg" (3 classes também, mais abaixo neste
+   arquivo) — sem !important, virar de costas voltando pra esquerda
+   apagaria a pose inteira (só sobraria o flip). Os olhos têm o mesmo
+   problema de outra forma: o rastreio do mouse escreve translate()
+   inline a cada frame (ver eyesGroup.style.transform em idle.js), que
+   sempre venceria um transform de classe comum — !important força o
+   squint mesmo assim, ao preço de pausar o rastreio fino de posição
+   enquanto dura (mesma troca já aceita pelo #fainted/.pm-eyes acima —
+   combina com "sonolento", não é um bug). */
+.pm-mascot.pm-low-battery .pm-svg { transform: scaleX(var(--pm-flip)) rotate(4deg) translateY(1px) !important; }
+.pm-mascot.pm-low-battery .pm-eyes { transform: scaleY(0.55) !important; }
+
+/* #9: emburrado depois de apanhar demais — desatura e escurece um
+   pouco a cor (fica "sem brilho"), além do corpo ligeiramente curvado
+   pra baixo (bico emburrado, não a mesma curva do #19 porque aqui é
+   postura, não sono). Mesmo motivo do #19 acima pra usar .pm-svg em
+   vez de .pm-torso: não perder pra pm-bob em specificidade enquanto
+   anda. */
+.pm-mascot.pm-sulking .pm-svg { filter: saturate(0.45) brightness(0.88); transform: scaleX(var(--pm-flip)) rotate(-3deg) translateY(2px) !important; }
+
+/* #20: duas instâncias próximas "brigam" ou se "aconchegam" — reação
+   decorativa e independente por instância (nunca mexe na outra
+   instância de verdade, ver fightCuddleCheckTick() no JS), reusa o
+   mesmo tipo de chacoalhada do tropeço (#2), só mais rápida/curta e no
+   .pm-svg em vez de .pm-torso: classic/baby-dino já animam .pm-torso
+   durante .pm-walking com 3 classes de especificidade (pm-bob, mais
+   abaixo), que sempre venceria esta de 2 — a chacoalhada nunca
+   apareceria andando, justo o estado em que ela pode disparar. .pm-svg
+   nunca disputa com pm-bob, só precisa levar o flip pra dentro do
+   próprio keyframe (mesmo motivo/mesma técnica do @keyframes
+   pm-startle lá em cima). */
+.pm-mascot.pm-bumped .pm-svg { animation: pm-bumped-shake 0.5s ease-out; }
+@keyframes pm-bumped-shake {
+  0%   { transform: scaleX(var(--pm-flip)) translateX(0) rotate(0deg); }
+  20%  { transform: scaleX(var(--pm-flip)) translateX(-4px) rotate(-6deg); }
+  45%  { transform: scaleX(var(--pm-flip)) translateX(4px) rotate(5deg); }
+  70%  { transform: scaleX(var(--pm-flip)) translateX(-2px) rotate(-3deg); }
+  100% { transform: scaleX(var(--pm-flip)) translateX(0) rotate(0deg); }
+}
+
+/* #21: "empilhamento" ao soltar um cima do outro — pulso rápido de
+   destaque, só pra marcar o momento, nunca vira uma junção persistente
+   de verdade (ver onSoftRelease() no JS: é um estado de 1.4s só). */
+.pm-mascot.pm-stacked-on .pm-svg { animation: pm-stacked-pulse 1.4s ease-out; }
+@keyframes pm-stacked-pulse {
+  0%   { filter: none; }
+  25%  { filter: drop-shadow(0 0 6px var(--pm-color)); }
+  100% { filter: none; }
+}
+
+/* #25: sujeira acumulada quanto mais tempo sem interação, em 3
+   estágios progressivos — overlay por cima do .pm-svg via ::after no
+   wrapper (nunca mexe nos <rect>/cores reais do bicho, então funciona
+   igual pra qualquer espécie/cor). Só sai com um carinho de verdade
+   (ver notifyPetted() em awareness.js), nunca com o simples passar do
+   mouse perto. */
+.pm-mascot.pm-grimy-1::after,
+.pm-mascot.pm-grimy-2::after,
+.pm-mascot.pm-grimy-3::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 75%, rgba(90, 70, 40, 0.5) 0%, transparent 45%),
+    radial-gradient(circle at 70% 85%, rgba(90, 70, 40, 0.45) 0%, transparent 40%);
+  mix-blend-mode: multiply;
+}
+.pm-mascot.pm-grimy-1::after { opacity: 0.22; }
+.pm-mascot.pm-grimy-2::after { opacity: 0.45; }
+.pm-mascot.pm-grimy-3::after { opacity: 0.7; }
+
+/* #26: "derrete" se perceber o DevTools aberto por tempo suficiente
+   (heurística com 2 leituras seguidas, ver devtoolsCheckTick() —
+   evita falso positivo de um resize comum). Puro efeito visual: blur
+   + esticão vertical mais fortes que o normal (valores testados
+   visualmente num bichinho de 220px real — algo mais sutil não "lia"
+   como derreter, só como uma mudança de tamanho qualquer), origem no
+   topo (escorre pra baixo, não estica pros dois lados). !important no
+   transform pelo mesmo motivo do #19/#9 acima: ".pm-melting .pm-svg"
+   empata em especificidade com ".pm-facing-left .pm-svg" (3 classes
+   cada), que sem isso apagaria o esticão inteiro ao virar pra
+   esquerda (o filter sozinho não empata com nada, por isso não
+   precisa do mesmo reforço). */
+.pm-mascot.pm-melting .pm-svg {
+  filter: blur(1.8px);
+  transform: scaleX(var(--pm-flip)) scaleY(1.22) !important;
+  transform-origin: 50% 0%;
+  transition: filter 1.4s ease-in, transform 1.4s ease-in;
+}
+
+/* #32: zoom do navegador muito alto detectado — balão de fala com
+   fonte/largura maiores, pra continuar legível em vez de cortar texto
+   numa área que, na prática, ficou minúscula na tela real. */
+.pm-mascot.pm-big-letters .pm-bubble {
+  font-size: 15px;
+  max-width: 240px;
+  padding: 9px 12px;
+}
+
 /* #4: dorme depois de muito tempo sem interação — pausa a animação de
    andar no quadro em que estiver (sem resetar), olhos fecham via JS. */
 .pm-mascot.pm-resting .pm-leg-left,

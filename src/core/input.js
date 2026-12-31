@@ -59,6 +59,26 @@ export function createInputHandling(deps) {
   // mesmo padrão de checkAchievements acima) ----
   var affectionAdd = deps.affectionAdd;
   var affectionPickPokePhrase = deps.affectionPickPokePhrase;
+  // ---- #25: avisa awareness.js (via mascot.js) que levou um carinho
+  // de verdade — é o único jeito de "lavar" a sujeira de negligência ----
+  var onPetted = deps.onPetted;
+  // ---- #9/#43: abuso de arremesso — enquanto "de mal" (isSulking), um
+  // carinho de verdade ainda conta (é o único jeito de ser perdoado),
+  // mas a cutucada rápida normal fica sem efeito nenhum (nem reação
+  // alegre, nem afeto, nem conquista); "arisco" (isWary) só troca a
+  // frase da cutucada normal por uma mais desconfiada, sem bloquear
+  // mais nada. Ver registerSevereThrow/registerGentlePetForGrudge em
+  // mascot.js. ----
+  var isSulking = deps.isSulking || function () {
+    return false;
+  };
+  var isWary = deps.isWary || function () {
+    return false;
+  };
+  // ---- #21: avisa mascot.js que foi solto (sem velocidade de
+  // arremesso) nalgum ponto — mascot.js decide se isso caiu perto
+  // demais de outra instância (empilhamento/totem) ----
+  var onSoftRelease = deps.onSoftRelease;
 
   function randomFrom(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
@@ -302,6 +322,18 @@ export function createInputHandling(deps) {
   // clique esquerdo sem mover (pressTimer abaixo) e o clique direito
   // instantâneo (#carinho-no-clique-direito) ----
   function playPetReaction() {
+    // ---- #9: enquanto "de mal" (sulking), o carinho ainda CONTA pro
+    // perdão (ver onPetted -> registerGentlePetForGrudge em mascot.js)
+    // mas a reação na hora fica fria em vez de alegre, até perdoar de
+    // vez — isSulking() já reflete o estado ATUALIZADO depois dessa
+    // chamada, então um "último carinho que perdoa" já aparece feliz.
+    if (onPetted) onPetted();
+    if (isSulking()) {
+      setMouth("neutral");
+      bubble.queue(randomFrom(dict.sulkingReaction), 1600);
+      audio.tone(260, 0.08, "sine", 0.05, 0);
+      return;
+    }
     setMouth("happy");
     bubble.queue(randomFrom(dict.petted), 1600);
     audio.tone(500, 0.08, "sine", 0.08, 0);
@@ -335,8 +367,21 @@ export function createInputHandling(deps) {
     if (getState() === STATE.THROWN) {
       e.preventDefault();
       touchMouseActivity();
+      // ---- #10: só é um "susto de verdade ao acordar" quando ele
+      // ainda estava tonto/desmaiado DE FATO (não qualquer meio-
+      // caminho genérico do arremesso, como voando ou deslizando) —
+      // ver pm-fainted/pm-dizzy em mascot.js (playThrowImpactReaction).
+      // Lido ANTES de cancelThrow()/setState(), que reconstroem o
+      // className do zero (setClasses, dentro de beginDrag logo
+      // abaixo) e removeriam essas classes de qualquer forma.
+      var wasFaintedOrDizzy = mascot.classList.contains("pm-fainted") || mascot.classList.contains("pm-dizzy");
       cancelThrow();
       setState(STATE.WALKING);
+      if (wasFaintedOrDizzy) {
+        setMouth("surprised");
+        audio.tone(900, 0.06, "square", 0.1, 0);
+        bubble.show(randomFrom(dict.wokeStartled), 1800);
+      }
     } else if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) {
       return;
     } else {
@@ -397,6 +442,12 @@ export function createInputHandling(deps) {
       setClasses("pm-out pm-walking");
       if (pettingNow) {
         pettingNow = false;
+      } else if (isSulking()) {
+        // ---- #9: cutucada normal enquanto "de mal" não conta pra
+        // nada (sem stats/afeto/conquista) — só mostra a frase fria.
+        // Carinho de verdade continua funcionando normalmente (ver
+        // playPetReaction), é o único jeito de ser perdoado.
+        bubble.show(randomFrom(dict.sulkingReaction), 1600);
       } else {
         stats.pokes++;
         if (checkAchievements) checkAchievements();
@@ -417,6 +468,11 @@ export function createInputHandling(deps) {
           if (isHighFive) {
             phrase = t("highfive");
             setMouth("happy");
+          } else if (isWary()) {
+            // ---- #43: "arisco" só troca a frase por uma mais
+            // desconfiada — não bloqueia stats/afeto/conquista, só a
+            // fala muda de tom até decair sozinho.
+            phrase = randomFrom(dict.warySkittish);
           } else if (annoyed && Math.random() < 0.7) {
             phrase = strongPokePhrase;
           } else {
@@ -447,6 +503,9 @@ export function createInputHandling(deps) {
       setState(STATE.WALKING);
       setClasses("pm-out pm-walking");
       startJumpTo(pickNearestTarget());
+      // ---- #21: solto (sem velocidade de arremesso) bem em cima de
+      // outra instância — ver onSoftRelease em mascot.js ----
+      if (onSoftRelease) onSoftRelease(pos.x, pos.y);
     }
   }
 
@@ -459,8 +518,15 @@ export function createInputHandling(deps) {
       // pegar a qualquer momento do arremesso. ----
       if (getState() === STATE.THROWN) {
         touchMouseActivity();
+        // ---- #10: mesmo susto-de-verdade-ao-acordar do mousedown acima ----
+        var wasFaintedOrDizzyTouch = mascot.classList.contains("pm-fainted") || mascot.classList.contains("pm-dizzy");
         cancelThrow();
         setState(STATE.WALKING);
+        if (wasFaintedOrDizzyTouch) {
+          setMouth("surprised");
+          audio.tone(900, 0.06, "square", 0.1, 0);
+          bubble.show(randomFrom(dict.wokeStartled), 1800);
+        }
       } else if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) {
         return;
       } else {
@@ -474,12 +540,7 @@ export function createInputHandling(deps) {
       pressTimer = setTimeout(function () {
         if (!moved) {
           pettingNow = true;
-          setMouth("happy");
-          bubble.queue(randomFrom(dict.petted), 1600);
-          audio.tone(500, 0.08, "sine", 0.08, 0);
-          // ---- #afeto: carinho (clicar e segurar) conta como
-          // interação positiva ----
-          if (affectionAdd) affectionAdd(2);
+          playPetReaction();
         }
       }, 450);
     },

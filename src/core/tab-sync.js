@@ -59,3 +59,52 @@ export function onAchievementBroadcast(storageKeySuffix, cb) {
     ch.removeEventListener("message", onMessage);
   };
 }
+
+// ---- #22: reclama de ter clones demais — anúncio de presença +
+// heartbeat (a cada 15s) no MESMO canal/storageKeySuffix de cima, pra
+// cada instância estimar quantas abas (da mesma origem) têm o widget
+// aberto agora. Usa Date.now() (relógio de parede), nunca
+// performance.now() (cada aba tem sua própria origem de tempo, não dá
+// pra comparar entre abas). Uma instância "vista" há mais de
+// PRESENCE_TTL_MS sem novo heartbeat é considerada fechada/inativa e
+// some da contagem sozinha, sem precisar de nenhum aviso explícito de
+// "saída" (uma aba fechada de repente, sem tempo de rodar destroy(),
+// também precisa sumir da contagem das outras eventualmente).
+var PRESENCE_TTL_MS = 40000;
+export function createTabPresence(storageKeySuffix) {
+  var ch = syncChannelFor(storageKeySuffix);
+  var id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  var seen = {};
+  function onMessage(e) {
+    if (e.data && e.data.type === "presence" && typeof e.data.id === "string") {
+      seen[e.data.id] = Date.now();
+    }
+  }
+  if (ch) ch.addEventListener("message", onMessage);
+  function announce() {
+    if (!ch) return;
+    try {
+      ch.postMessage({ type: "presence", id: id, t: Date.now() });
+    } catch (e) {
+      /* ignora (ex.: canal fechado por outra instância em pleno destroy) */
+    }
+  }
+  announce();
+  var heartbeat = ch ? setInterval(announce, 15000) : null;
+  // Conta a própria aba (+1, nunca chega pela mensagem — BroadcastChannel
+  // não entrega de volta a quem postou) mais toda instância vista há
+  // menos de PRESENCE_TTL_MS.
+  function getCount() {
+    var now = Date.now();
+    var count = 1;
+    for (var k in seen) {
+      if (now - seen[k] < PRESENCE_TTL_MS) count++;
+    }
+    return count;
+  }
+  function destroy() {
+    clearInterval(heartbeat);
+    if (ch) ch.removeEventListener("message", onMessage);
+  }
+  return { getCount: getCount, destroy: destroy };
+}

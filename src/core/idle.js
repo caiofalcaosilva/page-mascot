@@ -73,6 +73,26 @@ export function createIdleBehaviors(deps) {
   // movimento de mouse.
   var dinoNeglected = false;
 
+  // ---- #33: nota se o cursor nunca sai de uma área bem pequena por
+  // tempo demais (foco genuíno em algo específico da página — ler,
+  // digitar com o mouse perto, etc.) e aprende a "deixar ele em paz":
+  // suprime só o olhar à toa (idleLookStep logo abaixo), sem desligar
+  // o rastreamento normal do cursor nem nenhum outro comportamento. ----
+  var FOCUS_RADIUS = 40;
+  var FOCUS_DURATION_MS = 25000;
+  var focusAnchor = null;
+  var focusSince = 0;
+  var focusedQuiet = false;
+  function trackFocusArea(x, y) {
+    if (!focusAnchor || Math.hypot(x - focusAnchor.x, y - focusAnchor.y) > FOCUS_RADIUS) {
+      focusAnchor = { x: x, y: y };
+      focusSince = performance.now();
+      focusedQuiet = false;
+      return;
+    }
+    if (!focusedQuiet && performance.now() - focusSince > FOCUS_DURATION_MS) focusedQuiet = true;
+  }
+
   // ---- espiada periódica + olhar, enquanto escondido ----
   function clearPeekLookTimers() {
     for (var i = 0; i < peekLookTimers.length; i++) clearTimeout(peekLookTimers[i]);
@@ -134,6 +154,7 @@ export function createIdleBehaviors(deps) {
   function onEyeTrackMouseMove(e) {
     touchMouseActivity();
     setMouseXY(e.clientX, e.clientY);
+    trackFocusArea(e.clientX, e.clientY);
     if (isResting()) wakeFromResting();
     if (idleLookActive) stopIdleLook();
     // Baby-dino é "carente": sai da tristeza assim que o cursor volta
@@ -199,6 +220,13 @@ export function createIdleBehaviors(deps) {
   }
   function idleLookStep() {
     if (!idleLookActive) return;
+    // #33: continua "respirando" (reagenda o próprio timer) mas sem
+    // de fato mover os olhos sozinho enquanto o cursor segue "focado"
+    // numa área bem pequena.
+    if (focusedQuiet) {
+      idleLookTimer = setTimeout(idleLookStep, 900 + Math.random() * 1400);
+      return;
+    }
     var ex = (Math.random() * 2 - 1) * (species === "baby-dino" ? 9 : 30);
     var ey = (Math.random() * 2 - 1) * (species === "baby-dino" ? 6 : 14);
     var el = eyesGroups.length > 1 ? eyesGroups[0] : null;

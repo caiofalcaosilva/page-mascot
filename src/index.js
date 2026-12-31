@@ -2,6 +2,7 @@ import { createMascot } from "./core/mascot.js";
 import { resolveEl } from "./utils/dom.js";
 import { SPECIES } from "./species/index.js";
 import "./features/konami.js";
+import "./features/trivia-command.js";
 
 var PageMascot = {
   /**

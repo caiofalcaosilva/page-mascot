@@ -132,6 +132,60 @@
       // nunca ao conteúdo (ver mascot.js) ----
       selectionComment: ["Interessante isso que você selecionou!", "Copiando algo importante?", "Ooh, bom trecho esse."],
       copyComment: ["Boa, copiou!", "Isso deve ser útil.", "Ctrl+C na área!"],
+      // ---- #ideias-fora-da-caixa: textos das 32 reações "estranhas"
+      // pedidas (título da aba, console, clipboard mencionando o
+      // mascote, fuso horário, mentiras inofensivas, raiva por abuso,
+      // susto ao acordar do desmaio, meta no localhost, ambiente escuro,
+      // câmera/tela compartilhada, bateria fraca, brigar/abraçar com
+      // outra instância, empilhamento, excesso de clones, sequestro do
+      // título, sujeira de negligência, "derreter" com DevTools aberto,
+      // indecisão de aba, zoom de acessibilidade, rage click, rancor,
+      // testemunha ocular, trivia secreta, amnésia de localStorage,
+      // "lar" no domínio oficial) — ver awareness.js/sensors.js/mascot.js. ----
+      titleErrorReaction: ["Ixi, a aba tá com cara de erro...", "Alguma coisa deu ruim por aí, não foi?", "404? Isso não parece bom."],
+      titleSuccessReaction: ["Eaa, parece que deu certo!", "Sucesso! Adoro quando a aba diz isso.", "Parabéns, seja lá o que for!"],
+      jsErrorReaction: ["Eita, vi isso no console...", "Alguém vai ter que debugar isso aí.", "Ui, um erro escapou.", "Isso não devia ter acontecido, né?"],
+      uglyFontReaction: ["Comic Sans... sério?", "Essa fonte me machuca os olhos.", "Alguém aqui gosta mesmo de Comic Sans?"],
+      cookieBannerReaction: ["Aceitar tudo? Hmm, acho que não.", "Esse banner de cookies de novo...", "Eu também desconfio desse banner."],
+      clipboardMentionReaction: ["Ei, você copiou algo sobre mim!", "Falando de mim por aí?", "Vi meu nome ali, confesso que fiquei feliz."],
+      knowsYourTimeMorning: "Pelo seu fuso ({tz}), já é de manhã por aí, né?",
+      knowsYourTimeAfternoon: "Pelo seu fuso ({tz}), deve ser tarde por aí agora.",
+      knowsYourTimeEvening: "Pelo seu fuso ({tz}), já é de noite por aí, né?",
+      cheekyLie: [
+        "Eu já visitei 500 sites hoje. Mentira, só esse mesmo.",
+        "Sabia que eu sei voar de verdade? ...tá, não sei.",
+        "Eu tenho 10 anos de idade. Na real, nem sei minha idade.",
+        "Já fui campeão de corrida. Isso foi mentira, desculpa.",
+      ],
+      sulkingReaction: ["...", "Agora não.", "Prefiro ficar sozinho um pouco.", "Ainda tô bravo, viu?"],
+      forgivenReaction: ["Tá bom, te perdoei.", "Isso sim é carinho de verdade.", "Ok, esqueci já. Vamos seguir."],
+      wokeStartled: ["AH! Que susto, eu tava apagado!", "Opa?! Onde eu tô?", "Me pegou dormindo, hein."],
+      devModeComment: ["Localhost, né? Testando alguma coisa?", "Ambiente de desenvolvimento, eu reconheço esse clima.", "Shh, ninguém mais tá vendo essa versão, só você."],
+      darkEnvironmentComment: ["Tá escuro por aí, vou acender minha lanterna.", "Modo noturno ativado, bem melhor assim."],
+      camouflageComment: ["Combinando com o fundo, olha só.", "Camuflagem ativada!"],
+      screenShareNervous: ["Pera, tão gravando a tela?!", "Ui, será que tem gente vendo isso ao vivo?", "Vou me esconder um pouquinho, só por garantia."],
+      lowBatteryYawn: ["Ahh... também tô ficando sem energia.", "Bateria baixa deixa a gente mole, né?", "*bocejo* café em mim também, por favor."],
+      fightReaction: ["Ei, esse espaço é meu!", "Sai da minha frente!", "Quem é você pra ficar no meu caminho?"],
+      cuddleReaction: ["Ooh, um amigo!", "Vamos ficar juntinhos um pouco.", "Que bom te ver por aqui também!"],
+      stackedOnComment: ["Opa, agora eu sou a base de alguém.", "Totem ativado!"],
+      tooManyClones: "Psst... tem {count} de mim abertos agora. Tá ficando lotado.",
+      attentionTitleText: "🥺 clica em mim",
+      grimyComment: ["Acho que preciso de um banho...", "Faz tempo que ninguém me dá atenção, olha essa poeira."],
+      cleanedUpComment: ["Ahh, bem melhor agora. Obrigado!", "Limpinho de novo!"],
+      devtoolsMeltComment: ["Opa, inspecionando o código? Ok, vou... derreter um pouco.", "Peguei vendo o DevTools aberto, visse."],
+      tabIndecisionComment: ["Você tá trocando de aba toda hora, hein.", "Indeciso hoje, não é?"],
+      rageClickConcern: ["Ei, tá tudo bem aí? Vi você clicando bem rápido.", "Calma, respira, não é culpa do botão."],
+      warySkittish: ["Hmm, você de novo...", "Vou ficar de olho em você."],
+      witnessGoneComment: ["Ei, eu vi aquilo sumir!", "Uou, isso desapareceu bem na minha frente.", "Testemunha ocular aqui: aquilo sumiu do nada."],
+      triviaFacts: [
+        "Curiosidade: eu sou feito só de retângulos de CSS/SVG, pixel a pixel.",
+        "Curiosidade: eu não dependo de nenhuma outra biblioteca pra existir.",
+        "Curiosidade: toda a minha trilha sonora é sintetizada na hora, sem nenhum arquivo de áudio.",
+        "Curiosidade: eu caibo inteiro numa única tag de script.",
+        "Curiosidade: meu criador desenhou cada uma das minhas espécies a mão, em pixel art.",
+      ],
+      amnesiaConfusion: ["Espera... por que eu não lembro de nada?", "Isso é estranho, parece que esqueci tudo.", "Quem... quem é você? Ah, espera, já lembrei."],
+      homeSweetHome: "Ahh, minha casa de verdade. Que bom te ver aqui!",
     },
     en: {
       goodbye: "See ya!",
@@ -233,6 +287,50 @@
       stayLongerOkNo: "Okay, I'll keep doing my own thing then.",
       selectionComment: ["Interesting, what you selected!", "Copying something important?", "Ooh, nice passage there."],
       copyComment: ["Nice, copied!", "That must be useful.", "Ctrl+C in the house!"],
+      titleErrorReaction: ["Uh oh, this tab looks like trouble...", "Something went wrong over there, huh?", "404? That doesn't look good."],
+      titleSuccessReaction: ["Yay, looks like it worked!", "Success! I love it when the tab says that.", "Congrats, whatever that was!"],
+      jsErrorReaction: ["Whoa, saw that in the console...", "Someone's gonna have to debug that.", "Ouch, an error slipped out.", "That wasn't supposed to happen, was it?"],
+      uglyFontReaction: ["Comic Sans... really?", "That font hurts my eyes.", "Does anyone actually like Comic Sans?"],
+      cookieBannerReaction: ["Accept all? Hmm, I don't think so.", "That cookie banner again...", "I don't trust that banner either."],
+      clipboardMentionReaction: ["Hey, you copied something about me!", "Talking about me out there?", "I saw my name there, I admit it made me happy."],
+      knowsYourTimeMorning: "Going by your timezone ({tz}), it must be morning over there, huh?",
+      knowsYourTimeAfternoon: "Going by your timezone ({tz}), it must be afternoon over there right now.",
+      knowsYourTimeEvening: "Going by your timezone ({tz}), it must be evening over there, huh?",
+      cheekyLie: [
+        "I've visited 500 sites today. Kidding, just this one.",
+        "Did you know I can really fly? ...okay, I can't.",
+        "I'm 10 years old. Honestly, I don't even know my own age.",
+        "I used to be a racing champion. That was a lie, sorry.",
+      ],
+      sulkingReaction: ["...", "Not now.", "I'd rather be alone for a bit.", "Still mad, you know."],
+      forgivenReaction: ["Okay, I forgive you.", "Now that's real affection.", "Okay, already forgotten. Let's move on."],
+      wokeStartled: ["AH! You scared me, I was out cold!", "Whoa?! Where am I?", "Caught me sleeping, huh."],
+      devModeComment: ["Localhost, huh? Testing something?", "Development environment, I recognize this vibe.", "Shh, nobody else is seeing this version, just you."],
+      darkEnvironmentComment: ["It's dark over there, let me light up my lantern.", "Night mode activated, much better like this."],
+      camouflageComment: ["Blending in with the background, look at that.", "Camouflage activated!"],
+      screenShareNervous: ["Wait, is my screen being recorded?!", "Uh oh, is someone watching this live?", "I'll hide a little, just in case."],
+      lowBatteryYawn: ["Ahh... I'm running low on energy too.", "Low battery makes everyone sluggish, huh?", "*yawn* coffee for me too, please."],
+      fightReaction: ["Hey, that's my spot!", "Get out of my way!", "Who are you to block my path?"],
+      cuddleReaction: ["Ooh, a friend!", "Let's hang out together for a bit.", "Good to see you around too!"],
+      stackedOnComment: ["Oh, I'm somebody's base now.", "Totem mode activated!"],
+      tooManyClones: "Psst... there are {count} of me open right now. It's getting crowded.",
+      attentionTitleText: "🥺 click me",
+      grimyComment: ["I think I need a bath...", "It's been a while since anyone paid attention to me, look at this dust."],
+      cleanedUpComment: ["Ahh, much better now. Thank you!", "Squeaky clean again!"],
+      devtoolsMeltComment: ["Oh, inspecting the code? Okay, I'll just... melt a little.", "Caught you with DevTools open, you know."],
+      tabIndecisionComment: ["You keep switching tabs, huh.", "Indecisive today, are we?"],
+      rageClickConcern: ["Hey, you okay over there? Saw you clicking really fast.", "Easy, breathe, it's not the button's fault."],
+      warySkittish: ["Hmm, you again...", "I'll keep an eye on you."],
+      witnessGoneComment: ["Hey, I saw that disappear!", "Whoa, that vanished right in front of me.", "Eyewitness here: that thing disappeared out of nowhere."],
+      triviaFacts: [
+        "Fun fact: I'm made of nothing but CSS/SVG rectangles, pixel by pixel.",
+        "Fun fact: I don't depend on any other library to exist.",
+        "Fun fact: my whole soundtrack is synthesized on the fly, no audio files at all.",
+        "Fun fact: I fit entirely inside a single script tag.",
+        "Fun fact: my creator drew every single one of my species by hand, in pixel art.",
+      ],
+      amnesiaConfusion: ["Wait... why don't I remember anything?", "That's weird, I seem to have forgotten everything.", "Who... who are you? Oh wait, now I remember."],
+      homeSweetHome: "Ahh, my real home. So good to see you here!",
     },
     es: {
       goodbye: "¡Hasta luego!",
@@ -334,6 +432,50 @@
       stayLongerOkNo: "Está bien, sigo a mi manera entonces.",
       selectionComment: ["¡Qué interesante lo que seleccionaste!", "¿Copiando algo importante?", "Uy, buen fragmento ese."],
       copyComment: ["¡Qué bien, copiaste!", "Eso debe ser útil.", "¡Ctrl+C en acción!"],
+      titleErrorReaction: ["Uy, esta pestaña huele a problema...", "Algo salió mal por ahí, ¿no?", "¿404? Eso no se ve bien."],
+      titleSuccessReaction: ["¡Eaa, parece que funcionó!", "¡Éxito! Me encanta cuando la pestaña dice eso.", "¡Felicidades, sea lo que sea!"],
+      jsErrorReaction: ["Uy, vi eso en la consola...", "Alguien va a tener que depurar eso.", "Ay, se escapó un error.", "Eso no debía pasar, ¿verdad?"],
+      uglyFontReaction: ["¿Comic Sans... en serio?", "Esa fuente me lastima los ojos.", "¿A alguien le gusta de verdad Comic Sans?"],
+      cookieBannerReaction: ["¿Aceptar todo? Mmm, no lo creo.", "Ese banner de cookies otra vez...", "Yo tampoco confío en ese banner."],
+      clipboardMentionReaction: ["¡Oye, copiaste algo sobre mí!", "¿Hablando de mí por ahí?", "Vi mi nombre ahí, confieso que me alegró."],
+      knowsYourTimeMorning: "Según tu zona horaria ({tz}), debe ser de mañana por ahí, ¿no?",
+      knowsYourTimeAfternoon: "Según tu zona horaria ({tz}), debe ser de tarde por ahí ahora.",
+      knowsYourTimeEvening: "Según tu zona horaria ({tz}), debe ser de noche por ahí, ¿no?",
+      cheekyLie: [
+        "Hoy visité 500 sitios. Mentira, solo este.",
+        "¿Sabías que de verdad sé volar? ...ok, no sé.",
+        "Tengo 10 años. La verdad, ni sé mi edad.",
+        "Fui campeón de carreras. Eso fue mentira, perdón.",
+      ],
+      sulkingReaction: ["...", "Ahora no.", "Prefiero estar solo un rato.", "Todavía estoy enojado, ¿eh?"],
+      forgivenReaction: ["Está bien, te perdono.", "Eso sí es cariño de verdad.", "Ok, ya lo olvidé. Sigamos."],
+      wokeStartled: ["¡AH! Qué susto, ¡estaba desmayado!", "¿¡Qué?! ¿Dónde estoy?", "Me agarraste dormido, ¿eh?"],
+      devModeComment: ["¿Localhost, eh? ¿Probando algo?", "Entorno de desarrollo, reconozco este ambiente.", "Shh, nadie más está viendo esta versión, solo tú."],
+      darkEnvironmentComment: ["Está oscuro por ahí, voy a encender mi linterna.", "Modo nocturno activado, mucho mejor así."],
+      camouflageComment: ["Combinando con el fondo, mira eso.", "¡Camuflaje activado!"],
+      screenShareNervous: ["Espera, ¿están grabando la pantalla?!", "Uy, ¿habrá alguien viendo esto en vivo?", "Me voy a esconder un poquito, por si acaso."],
+      lowBatteryYawn: ["Ahh... yo también me estoy quedando sin energía.", "La batería baja nos deja flojos, ¿no?", "*bostezo* café para mí también, por favor."],
+      fightReaction: ["¡Oye, ese es mi lugar!", "¡Quítate de mi camino!", "¿Quién eres tú para bloquear mi paso?"],
+      cuddleReaction: ["¡Ooh, un amigo!", "Quedémonos juntitos un rato.", "¡Qué bueno verte por aquí también!"],
+      stackedOnComment: ["Ups, ahora soy la base de alguien.", "¡Modo tótem activado!"],
+      tooManyClones: "Psst... hay {count} copias mías abiertas ahora. Se está llenando.",
+      attentionTitleText: "🥺 haz clic aquí",
+      grimyComment: ["Creo que necesito un baño...", "Hace tiempo que nadie me presta atención, mira este polvo."],
+      cleanedUpComment: ["Ahh, mucho mejor ahora. ¡Gracias!", "¡Limpiecito de nuevo!"],
+      devtoolsMeltComment: ["¿Inspeccionando el código? Ok, voy a... derretirme un poco.", "Te pillé con las DevTools abiertas, ¿eh?"],
+      tabIndecisionComment: ["Cambias de pestaña todo el tiempo, ¿eh?", "¿Indeciso hoy?"],
+      rageClickConcern: ["Oye, ¿estás bien ahí? Te vi haciendo clic muy rápido.", "Calma, respira, no es culpa del botón."],
+      warySkittish: ["Mmm, tú de nuevo...", "Te voy a vigilar de cerca."],
+      witnessGoneComment: ["¡Oye, vi eso desaparecer!", "Uy, eso desapareció justo frente a mí.", "Testigo ocular aquí: eso desapareció de la nada."],
+      triviaFacts: [
+        "Dato curioso: estoy hecho solo de rectángulos de CSS/SVG, píxel a píxel.",
+        "Dato curioso: no dependo de ninguna otra librería para existir.",
+        "Dato curioso: toda mi banda sonora se sintetiza al instante, sin ningún archivo de audio.",
+        "Dato curioso: quepo entero en una sola etiqueta de script.",
+        "Dato curioso: mi creador dibujó cada una de mis especies a mano, en pixel art.",
+      ],
+      amnesiaConfusion: ["Espera... ¿por qué no recuerdo nada?", "Qué raro, parece que olvidé todo.", "¿Quién... quién eres? Ah, espera, ya recordé."],
+      homeSweetHome: "Ahh, mi verdadero hogar. ¡Qué bueno verte aquí!",
     },
   };
 
@@ -2779,6 +2921,26 @@
     // mesmo padrão de checkAchievements acima) ----
     var affectionAdd = deps.affectionAdd;
     var affectionPickPokePhrase = deps.affectionPickPokePhrase;
+    // ---- #25: avisa awareness.js (via mascot.js) que levou um carinho
+    // de verdade — é o único jeito de "lavar" a sujeira de negligência ----
+    var onPetted = deps.onPetted;
+    // ---- #9/#43: abuso de arremesso — enquanto "de mal" (isSulking), um
+    // carinho de verdade ainda conta (é o único jeito de ser perdoado),
+    // mas a cutucada rápida normal fica sem efeito nenhum (nem reação
+    // alegre, nem afeto, nem conquista); "arisco" (isWary) só troca a
+    // frase da cutucada normal por uma mais desconfiada, sem bloquear
+    // mais nada. Ver registerSevereThrow/registerGentlePetForGrudge em
+    // mascot.js. ----
+    var isSulking = deps.isSulking || function () {
+      return false;
+    };
+    var isWary = deps.isWary || function () {
+      return false;
+    };
+    // ---- #21: avisa mascot.js que foi solto (sem velocidade de
+    // arremesso) nalgum ponto — mascot.js decide se isso caiu perto
+    // demais de outra instância (empilhamento/totem) ----
+    var onSoftRelease = deps.onSoftRelease;
 
     function randomFrom(arr) {
       return arr[Math.floor(Math.random() * arr.length)];
@@ -3022,6 +3184,18 @@
     // clique esquerdo sem mover (pressTimer abaixo) e o clique direito
     // instantâneo (#carinho-no-clique-direito) ----
     function playPetReaction() {
+      // ---- #9: enquanto "de mal" (sulking), o carinho ainda CONTA pro
+      // perdão (ver onPetted -> registerGentlePetForGrudge em mascot.js)
+      // mas a reação na hora fica fria em vez de alegre, até perdoar de
+      // vez — isSulking() já reflete o estado ATUALIZADO depois dessa
+      // chamada, então um "último carinho que perdoa" já aparece feliz.
+      if (onPetted) onPetted();
+      if (isSulking()) {
+        setMouth("neutral");
+        bubble.queue(randomFrom(dict.sulkingReaction), 1600);
+        audio.tone(260, 0.08, "sine", 0.05, 0);
+        return;
+      }
       setMouth("happy");
       bubble.queue(randomFrom(dict.petted), 1600);
       audio.tone(500, 0.08, "sine", 0.08, 0);
@@ -3055,8 +3229,21 @@
       if (getState() === STATE.THROWN) {
         e.preventDefault();
         touchMouseActivity();
+        // ---- #10: só é um "susto de verdade ao acordar" quando ele
+        // ainda estava tonto/desmaiado DE FATO (não qualquer meio-
+        // caminho genérico do arremesso, como voando ou deslizando) —
+        // ver pm-fainted/pm-dizzy em mascot.js (playThrowImpactReaction).
+        // Lido ANTES de cancelThrow()/setState(), que reconstroem o
+        // className do zero (setClasses, dentro de beginDrag logo
+        // abaixo) e removeriam essas classes de qualquer forma.
+        var wasFaintedOrDizzy = mascot.classList.contains("pm-fainted") || mascot.classList.contains("pm-dizzy");
         cancelThrow();
         setState(STATE.WALKING);
+        if (wasFaintedOrDizzy) {
+          setMouth("surprised");
+          audio.tone(900, 0.06, "square", 0.1, 0);
+          bubble.show(randomFrom(dict.wokeStartled), 1800);
+        }
       } else if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) {
         return;
       } else {
@@ -3117,6 +3304,12 @@
         setClasses("pm-out pm-walking");
         if (pettingNow) {
           pettingNow = false;
+        } else if (isSulking()) {
+          // ---- #9: cutucada normal enquanto "de mal" não conta pra
+          // nada (sem stats/afeto/conquista) — só mostra a frase fria.
+          // Carinho de verdade continua funcionando normalmente (ver
+          // playPetReaction), é o único jeito de ser perdoado.
+          bubble.show(randomFrom(dict.sulkingReaction), 1600);
         } else {
           stats.pokes++;
           if (checkAchievements) checkAchievements();
@@ -3137,6 +3330,11 @@
             if (isHighFive) {
               phrase = t("highfive");
               setMouth("happy");
+            } else if (isWary()) {
+              // ---- #43: "arisco" só troca a frase por uma mais
+              // desconfiada — não bloqueia stats/afeto/conquista, só a
+              // fala muda de tom até decair sozinho.
+              phrase = randomFrom(dict.warySkittish);
             } else if (annoyed && Math.random() < 0.7) {
               phrase = strongPokePhrase;
             } else {
@@ -3167,6 +3365,9 @@
         setState(STATE.WALKING);
         setClasses("pm-out pm-walking");
         startJumpTo(pickNearestTarget());
+        // ---- #21: solto (sem velocidade de arremesso) bem em cima de
+        // outra instância — ver onSoftRelease em mascot.js ----
+        if (onSoftRelease) onSoftRelease(pos.x, pos.y);
       }
     }
 
@@ -3179,8 +3380,15 @@
         // pegar a qualquer momento do arremesso. ----
         if (getState() === STATE.THROWN) {
           touchMouseActivity();
+          // ---- #10: mesmo susto-de-verdade-ao-acordar do mousedown acima ----
+          var wasFaintedOrDizzyTouch = mascot.classList.contains("pm-fainted") || mascot.classList.contains("pm-dizzy");
           cancelThrow();
           setState(STATE.WALKING);
+          if (wasFaintedOrDizzyTouch) {
+            setMouth("surprised");
+            audio.tone(900, 0.06, "square", 0.1, 0);
+            bubble.show(randomFrom(dict.wokeStartled), 1800);
+          }
         } else if (getState() !== STATE.WALKING && getState() !== STATE.JUMPING) {
           return;
         } else {
@@ -3194,12 +3402,7 @@
         pressTimer = setTimeout(function () {
           if (!moved) {
             pettingNow = true;
-            setMouth("happy");
-            bubble.queue(randomFrom(dict.petted), 1600);
-            audio.tone(500, 0.08, "sine", 0.08, 0);
-            // ---- #afeto: carinho (clicar e segurar) conta como
-            // interação positiva ----
-            if (affectionAdd) affectionAdd(2);
+            playPetReaction();
           }
         }, 450);
       },
@@ -3306,6 +3509,26 @@
     // movimento de mouse.
     var dinoNeglected = false;
 
+    // ---- #33: nota se o cursor nunca sai de uma área bem pequena por
+    // tempo demais (foco genuíno em algo específico da página — ler,
+    // digitar com o mouse perto, etc.) e aprende a "deixar ele em paz":
+    // suprime só o olhar à toa (idleLookStep logo abaixo), sem desligar
+    // o rastreamento normal do cursor nem nenhum outro comportamento. ----
+    var FOCUS_RADIUS = 40;
+    var FOCUS_DURATION_MS = 25000;
+    var focusAnchor = null;
+    var focusSince = 0;
+    var focusedQuiet = false;
+    function trackFocusArea(x, y) {
+      if (!focusAnchor || Math.hypot(x - focusAnchor.x, y - focusAnchor.y) > FOCUS_RADIUS) {
+        focusAnchor = { x: x, y: y };
+        focusSince = performance.now();
+        focusedQuiet = false;
+        return;
+      }
+      if (!focusedQuiet && performance.now() - focusSince > FOCUS_DURATION_MS) focusedQuiet = true;
+    }
+
     // ---- espiada periódica + olhar, enquanto escondido ----
     function clearPeekLookTimers() {
       for (var i = 0; i < peekLookTimers.length; i++) clearTimeout(peekLookTimers[i]);
@@ -3367,6 +3590,7 @@
     function onEyeTrackMouseMove(e) {
       touchMouseActivity();
       setMouseXY(e.clientX, e.clientY);
+      trackFocusArea(e.clientX, e.clientY);
       if (isResting()) wakeFromResting();
       if (idleLookActive) stopIdleLook();
       // Baby-dino é "carente": sai da tristeza assim que o cursor volta
@@ -3432,6 +3656,13 @@
     }
     function idleLookStep() {
       if (!idleLookActive) return;
+      // #33: continua "respirando" (reagenda o próprio timer) mas sem
+      // de fato mover os olhos sozinho enquanto o cursor segue "focado"
+      // numa área bem pequena.
+      if (focusedQuiet) {
+        idleLookTimer = setTimeout(idleLookStep, 900 + Math.random() * 1400);
+        return;
+      }
       var ex = (Math.random() * 2 - 1) * (species === "baby-dino" ? 9 : 30);
       var ey = (Math.random() * 2 - 1) * (species === "baby-dino" ? 6 : 14);
       var el = eyesGroups.length > 1 ? eyesGroups[0] : null;
@@ -4676,6 +4907,630 @@
   }
 
 
+  // ---- #ideias-fora-da-caixa: reações passivas a sinais do AMBIENTE da
+  // página/navegador — nunca do próprio corpo/locomoção (isso continua
+  // em mascot.js) e nunca do conteúdo copiado/selecionado (ver a exceção
+  // pontual e documentada do clipboard em mascot.js, bem mais estrita).
+  // Cada reação só dispara com o bichinho de fato visível e andando
+  // (canReact()), tem seu próprio cooldown (a maioria "uma vez só" por
+  // sessão) e nunca interfere no que está observando — só lê, nunca
+  // bloqueia/transforma um evento real da página. Isolado do resto de
+  // createMascot() pelo mesmo padrão de deps-injection de proximity.js/
+  // effects.js. ----
+  function createAwarenessReactions(deps) {
+    var mascot = deps.mascot;
+    var STATE = deps.STATE;
+    var getState = deps.getState;
+    var isResting = deps.isResting;
+    var setMouth = deps.setMouth;
+    var bubble = deps.bubble;
+    var dict = deps.dict;
+    var randomFrom = deps.randomFrom;
+    var startle = deps.startle;
+    var getLastMouseMove = deps.getLastMouseMove;
+
+    function canReact() {
+      // document.hidden (nunca state===WALKING sozinho, que não muda
+      // enquanto a aba fica em segundo plano — ver pauseAllActivity em
+      // mascot.js) evita reações/balões acumulando fora da vista.
+      return getState() === STATE.WALKING && !isResting() && !document.hidden;
+    }
+    function resetMouthSoon(ms) {
+      setTimeout(function () {
+        if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+      }, ms || 1400);
+    }
+
+    var timers = [];
+    function after(fn, ms) {
+      var id = setTimeout(fn, ms);
+      timers.push(id);
+      return id;
+    }
+    var intervals = [];
+    function every(fn, ms) {
+      var id = setInterval(fn, ms);
+      intervals.push(id);
+      return id;
+    }
+
+    // ---- #1: lê o <title> da aba (só o texto, nunca o resto da página)
+    // e reage quando ele muda pra uma cara de erro ou de sucesso ----
+    var lastTitle = document.title;
+    var titleCooldownUntil = 0;
+    var TITLE_ERROR_RE = /erro|error|falhou|failed|404|500|exception/i;
+    var TITLE_SUCCESS_RE = /sucesso|success|parabéns|parabens|congrat|ganhador|winner/i;
+    function titleCheckTick() {
+      if (document.title === lastTitle) return;
+      lastTitle = document.title;
+      if (!canReact() || performance.now() < titleCooldownUntil) return;
+      if (TITLE_ERROR_RE.test(lastTitle)) {
+        titleCooldownUntil = performance.now() + 12000;
+        setMouth("sad");
+        bubble.queue(randomFrom(dict.titleErrorReaction), 1800);
+        resetMouthSoon(1800);
+      } else if (TITLE_SUCCESS_RE.test(lastTitle)) {
+        titleCooldownUntil = performance.now() + 12000;
+        setMouth("happy");
+        bubble.queue(randomFrom(dict.titleSuccessReaction), 1800);
+        resetMouthSoon(1800);
+      }
+    }
+    every(titleCheckTick, 2500);
+
+    // ---- #2: percebe erro de JS sem nunca engolir/alterar o erro
+    // real — sempre repassa pro console.error/handler original antes
+    // (ou depois) de reagir. Patch GLOBAL (uma vez só por página, flag
+    // em window), já que console/onerror não são por instância. ----
+    var jsErrorCooldownUntil = 0;
+    function reactToJsError() {
+      if (!canReact() || performance.now() < jsErrorCooldownUntil) return;
+      jsErrorCooldownUntil = performance.now() + 8000;
+      setMouth("surprised");
+      bubble.queue(randomFrom(dict.jsErrorReaction), 1700);
+      resetMouthSoon(1700);
+    }
+    if (!window.__pageMascotConsolePatched) {
+      window.__pageMascotConsolePatched = true;
+      window.__pageMascotOnJsError = [];
+      var origConsoleError = console.error;
+      console.error = function () {
+        origConsoleError.apply(console, arguments);
+        window.__pageMascotOnJsError.forEach(function (cb) {
+          cb();
+        });
+      };
+      window.addEventListener("error", function () {
+        window.__pageMascotOnJsError.forEach(function (cb) {
+          cb();
+        });
+      });
+    }
+    window.__pageMascotOnJsError.push(reactToJsError);
+
+    // ---- #3: implicância com Comic Sans — varredura leve (amostra
+    // limitada de elementos, não o DOM inteiro) uma vez por sessão ----
+    var comicSansChecked = false;
+    function checkComicSans() {
+      if (comicSansChecked || !canReact()) return;
+      comicSansChecked = true;
+      var all = document.querySelectorAll("*");
+      var step = Math.max(1, Math.floor(all.length / 60)); // amostra ~60 elementos no máximo
+      for (var i = 0; i < all.length; i += step) {
+        var el = all[i];
+        if (mascot.contains(el)) continue;
+        var ff = window.getComputedStyle(el).fontFamily;
+        if (ff && /comic sans/i.test(ff)) {
+          setMouth("sad");
+          bubble.queue(randomFrom(dict.uglyFontReaction), 2000);
+          resetMouthSoon(2000);
+          return;
+        }
+      }
+    }
+
+    // ---- #4: percebe banner de cookie/consentimento (padrões comuns de
+    // id/classe), só enquanto ele ainda não foi dispensado ----
+    var cookieBannerDone = false;
+    function checkCookieBanner() {
+      if (cookieBannerDone || !canReact()) return;
+      var candidates = document.querySelectorAll(
+        '[id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i], [id*="gdpr" i], [class*="gdpr" i]'
+      );
+      for (var i = 0; i < candidates.length; i++) {
+        var el = candidates[i];
+        if (mascot.contains(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width > 150 && r.height > 30 && window.getComputedStyle(el).visibility !== "hidden") {
+          cookieBannerDone = true;
+          setMouth("sad");
+          bubble.queue(randomFrom(dict.cookieBannerReaction), 2000);
+          resetMouthSoon(2000);
+          return;
+        }
+      }
+    }
+
+    // ---- #6: sussurra uma saudação baseada no fuso horário real do
+    // visitante — só a hora local (já é o fuso do próprio navegador) e
+    // o NOME do fuso via Intl, nunca geolocalização. Uma vez por sessão. ----
+    function whisperTimezone() {
+      if (!canReact()) return;
+      var tz = "?";
+      try {
+        tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "?";
+      } catch (e) {
+        /* Intl indisponível — segue sem nome de fuso */
+      }
+      var hour = new Date().getHours();
+      var key = hour < 5 || hour >= 19 ? "knowsYourTimeEvening" : hour < 12 ? "knowsYourTimeMorning" : "knowsYourTimeAfternoon";
+      var text = (dict[key] || "").replace("{tz}", tz);
+      if (!text) return;
+      bubble.queue(text, 2600);
+    }
+
+    // ---- #12: quebra de personagem só em ambiente de desenvolvimento
+    // (localhost/127.0.0.1/*.localhost/*.test) — uma vez por sessão ----
+    function maybeDevModeComment() {
+      if (!canReact()) return;
+      var h = location.hostname;
+      var isDev = h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /\.localhost$|\.test$/.test(h);
+      if (!isDev) return;
+      bubble.queue(randomFrom(dict.devModeComment), 2200);
+    }
+
+    // ---- #50: reconhece a demo oficial (o próprio domínio do projeto)
+    // e solta uma linha única que não existe em nenhum outro site ----
+    function maybeHomeSweetHome() {
+      if (!canReact()) return;
+      if (location.hostname !== "caiofalcaosilva.github.io") return;
+      bubble.queue(dict.homeSweetHome, 2600);
+    }
+
+    // Os quatro "comentários de uma vez só" acima disparam em instantes
+    // levemente escalonados após a construção, como se fossem reparando
+    // no ambiente aos poucos — nunca todos no mesmo frame.
+    after(checkComicSans, 2200);
+    after(checkCookieBanner, 1200);
+    after(whisperTimezone, 9000 + Math.random() * 6000);
+    after(maybeDevModeComment, 3200);
+    after(maybeHomeSweetHome, 4200);
+    // Cookie banners aparecem e são dispensados rápido — tenta mais
+    // algumas vezes nos primeiros segundos, depois desiste.
+    every(checkCookieBanner, 1500);
+    after(function () {
+      cookieBannerDone = true;
+    }, 20000);
+
+    // ---- #17: fica nervoso se a PRÓPRIA página começar a compartilhar
+    // a tela (nunca detecta um compartilhamento de fora — isso o
+    // JavaScript não expõe, por privacidade). Patch GLOBAL, uma vez por
+    // página, da mesma forma que #2 acima. ----
+    var screenShareCooldownUntil = 0;
+    function reactToScreenShare() {
+      if (!canReact() || performance.now() < screenShareCooldownUntil) return;
+      screenShareCooldownUntil = performance.now() + 30000;
+      if (startle) startle();
+      bubble.queue(randomFrom(dict.screenShareNervous), 2000);
+    }
+    if (!window.__pageMascotScreenShareOnFns) {
+      window.__pageMascotScreenShareOnFns = [];
+      if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !window.__pageMascotScreenSharePatched) {
+        window.__pageMascotScreenSharePatched = true;
+        var origGetDisplayMedia = navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getDisplayMedia = function () {
+          window.__pageMascotScreenShareOnFns.forEach(function (cb) {
+            cb();
+          });
+          return origGetDisplayMedia.apply(navigator.mediaDevices, arguments);
+        };
+      }
+    }
+    window.__pageMascotScreenShareOnFns.push(reactToScreenShare);
+
+    // ---- #26: "derrete" se perceber o DevTools aberto — heurística
+    // clássica de diferença entre outer/inner, exigindo 2 leituras
+    // seguidas (3s) acima do limiar antes de disparar, pra não confundir
+    // com um redimensionamento manual de janela qualquer. Só reage na
+    // transição fechado->aberto (não fica repetindo enquanto continua
+    // aberto), e pode disparar de novo se fechar e abrir outra vez. ----
+    var DEVTOOLS_THRESHOLD = 160;
+    var devtoolsStreak = 0;
+    var devtoolsOpenState = false;
+    function devtoolsCheckTick() {
+      var widthDiff = window.outerWidth - window.innerWidth;
+      var heightDiff = window.outerHeight - window.innerHeight;
+      var looksOpen = widthDiff > DEVTOOLS_THRESHOLD || heightDiff > DEVTOOLS_THRESHOLD;
+      devtoolsStreak = looksOpen ? devtoolsStreak + 1 : 0;
+      var sustainedOpen = devtoolsStreak >= 2;
+      if (sustainedOpen && !devtoolsOpenState) {
+        devtoolsOpenState = true;
+        if (canReact()) {
+          mascot.classList.add("pm-melting");
+          bubble.queue(randomFrom(dict.devtoolsMeltComment), 2200);
+          after(function () {
+            mascot.classList.remove("pm-melting");
+          }, 2600);
+        }
+      } else if (!looksOpen) {
+        devtoolsOpenState = false;
+      }
+    }
+    every(devtoolsCheckTick, 1500);
+
+    // ---- #31: percebe indecisão de aba — muitas trocas (ficou
+    // escondida/voltou) numa janela curta de tempo ----
+    var hiddenAtTimestamps = [];
+    var tabIndecisionCooldownUntil = 0;
+    function onVisibilityForIndecision() {
+      if (!document.hidden) return;
+      var now = performance.now();
+      hiddenAtTimestamps.push(now);
+      while (hiddenAtTimestamps.length && now - hiddenAtTimestamps[0] > 20000) hiddenAtTimestamps.shift();
+      if (hiddenAtTimestamps.length >= 4 && now > tabIndecisionCooldownUntil) {
+        tabIndecisionCooldownUntil = now + 30000;
+        hiddenAtTimestamps.length = 0;
+        // A reação só aparece quando ele voltar a ficar visível de
+        // verdade (ver resumeAllActivityIfNeeded em mascot.js) — fica
+        // pendente e dispara na próxima vez que canReact() for true.
+        pendingTabIndecision = true;
+      }
+    }
+    var pendingTabIndecision = false;
+    function tabIndecisionFlushTick() {
+      if (!pendingTabIndecision || !canReact()) return;
+      pendingTabIndecision = false;
+      bubble.queue(randomFrom(dict.tabIndecisionComment), 2000);
+    }
+    document.addEventListener("visibilitychange", onVisibilityForIndecision);
+    every(tabIndecisionFlushTick, 1000);
+
+    // ---- #32: detecta zoom de acessibilidade bem alto (heurística
+    // outerWidth/innerWidth — não existe uma API direta de zoom de
+    // página) e troca o balão pra um modo de letras maiores ----
+    function zoomCheckTick() {
+      if (!window.outerWidth || !window.innerWidth) return;
+      var pct = (window.outerWidth / window.innerWidth) * 100;
+      mascot.classList.toggle("pm-big-letters", pct > 150);
+    }
+    every(zoomCheckTick, 3000);
+
+    // ---- #34: reconhece um padrão de "rage click" em OUTRO lugar da
+    // página (cliques no próprio bichinho já têm sua reação de
+    // irritação própria, ver mood.js/registerPoke) — cliques muito
+    // rápidos e repetidos quase no mesmo pixel ----
+    var rageClicks = [];
+    var rageClickCooldownUntil = 0;
+    function onDocumentClickForRage(e) {
+      if (mascot.contains(e.target)) return;
+      var now = performance.now();
+      rageClicks.push({ x: e.clientX, y: e.clientY, t: now });
+      while (rageClicks.length && now - rageClicks[0].t > 900) rageClicks.shift();
+      if (rageClicks.length < 4 || now < rageClickCooldownUntil) return;
+      var first = rageClicks[0];
+      var allClose = rageClicks.every(function (c) {
+        return Math.hypot(c.x - first.x, c.y - first.y) < 30;
+      });
+      if (!allClose || !canReact()) return;
+      rageClickCooldownUntil = now + 15000;
+      rageClicks.length = 0;
+      if (startle) startle();
+      bubble.queue(randomFrom(dict.rageClickConcern), 2200);
+    }
+    document.addEventListener("click", onDocumentClickForRage, true);
+
+    // ---- #25: sujeira procedural de negligência — 3 estágios de
+    // poeira visual (só classes CSS, nunca CSS Houdini Paint Worklet,
+    // que o Firefox/Safari não suportam) conforme o tempo desde o
+    // último movimento de mouse em QUALQUER lugar da página (mesmo
+    // sinal que idle.js já usa pra tristeza/soneca por negligência, ver
+    // dinoNeglected/enterResting em idle.js). Só é removida de verdade
+    // com um carinho de verdade (ver notifyPetted, chamado por
+    // mascot.js/input.js), não apenas voltando a mexer o mouse em
+    // qualquer canto da página. ----
+    var grimeClearedAt = getLastMouseMove ? getLastMouseMove() : performance.now();
+    var grimeCommentShown = false;
+    function grimeCheckTick() {
+      if (!getLastMouseMove) return;
+      if (grimeClearedAt >= getLastMouseMove()) {
+        mascot.classList.remove("pm-grimy-1", "pm-grimy-2", "pm-grimy-3");
+        return;
+      }
+      var idleMs = performance.now() - getLastMouseMove();
+      var level = idleMs > 300000 ? 3 : idleMs > 150000 ? 2 : idleMs > 60000 ? 1 : 0;
+      mascot.classList.toggle("pm-grimy-1", level === 1);
+      mascot.classList.toggle("pm-grimy-2", level === 2);
+      mascot.classList.toggle("pm-grimy-3", level === 3);
+      if (level === 3 && !grimeCommentShown && canReact()) {
+        grimeCommentShown = true;
+        bubble.queue(randomFrom(dict.grimyComment), 2000);
+      }
+      if (level < 3) grimeCommentShown = false;
+    }
+    every(grimeCheckTick, 5000);
+    // Chamado de fora (mascot.js, via input.js) sempre que ele leva um
+    // carinho de verdade (segurar sem mover ou o atalho do clique
+    // direito) — nunca por cutucada rápida nem por simples movimento de
+    // mouse, pra "lavável só com carinho" valer de verdade.
+    function notifyPetted() {
+      grimeClearedAt = performance.now();
+      var wasGrimy =
+        mascot.classList.contains("pm-grimy-1") || mascot.classList.contains("pm-grimy-2") || mascot.classList.contains("pm-grimy-3");
+      mascot.classList.remove("pm-grimy-1", "pm-grimy-2", "pm-grimy-3");
+      if (wasGrimy && canReact()) bubble.queue(randomFrom(dict.cleanedUpComment), 1800);
+    }
+
+    // ---- #23: depois de negligenciado por tempo suficiente (e só com a
+    // aba de fato visível — não faz sentido mexer no título de uma aba
+    // que ninguém está olhando agora), sequestra o <title> por um
+    // instante bem curto pedindo atenção, e devolve sozinho. Cooldown
+    // longo depois de cada vez, pra nunca virar algo repetitivo/chato. ----
+    var ATTENTION_HIJACK_IDLE_MS = 50000;
+    var titleHijacked = false;
+    var titleHijackCooldownUntil = 0;
+    var savedTitle = null;
+    function titleHijackTick() {
+      if (!getLastMouseMove || document.hidden || titleHijacked) return;
+      var idleMs = performance.now() - getLastMouseMove();
+      if (idleMs > ATTENTION_HIJACK_IDLE_MS && performance.now() > titleHijackCooldownUntil && canReact()) {
+        titleHijacked = true;
+        savedTitle = document.title;
+        document.title = dict.attentionTitleText;
+        after(function () {
+          if (titleHijacked) {
+            document.title = savedTitle;
+            titleHijacked = false;
+            titleHijackCooldownUntil = performance.now() + 120000;
+          }
+        }, 1400);
+      }
+    }
+    every(titleHijackTick, 4000);
+
+    function destroy() {
+      // Nunca deixa o <title> sequestrado pra trás se a instância for
+      // destruída bem no meio da janela curta do #23.
+      if (titleHijacked && savedTitle != null) document.title = savedTitle;
+      timers.forEach(clearTimeout);
+      intervals.forEach(clearInterval);
+      timers.length = 0;
+      intervals.length = 0;
+      document.removeEventListener("visibilitychange", onVisibilityForIndecision);
+      document.removeEventListener("click", onDocumentClickForRage, true);
+      var jsIdx = window.__pageMascotOnJsError ? window.__pageMascotOnJsError.indexOf(reactToJsError) : -1;
+      if (jsIdx !== -1) window.__pageMascotOnJsError.splice(jsIdx, 1);
+      var ssIdx = window.__pageMascotScreenShareOnFns ? window.__pageMascotScreenShareOnFns.indexOf(reactToScreenShare) : -1;
+      if (ssIdx !== -1) window.__pageMascotScreenShareOnFns.splice(ssIdx, 1);
+    }
+
+    return {
+      notifyPetted: notifyPetted,
+      destroy: destroy,
+    };
+  }
+
+
+  // ---- #ideias-fora-da-caixa: reações a sinais de HARDWARE/ambiente
+  // físico real — tudo via Web API padrão, sempre feature-detectada (no
+  // próprio navegador que não suportar, cada pedaço vira um no-op
+  // silencioso, nunca um erro) e sem jamais pedir geolocalização. Mesmo
+  // padrão deps-injection de proximity.js/effects.js/awareness.js. ----
+  function createSensorReactions(deps) {
+    var mascot = deps.mascot;
+    var STATE = deps.STATE;
+    var getState = deps.getState;
+    var isResting = deps.isResting;
+    var bubble = deps.bubble;
+    var dict = deps.dict;
+    var randomFrom = deps.randomFrom;
+    var playStumble = deps.playStumble;
+
+    function canReact() {
+      return getState() === STATE.WALKING && !isResting() && !document.hidden;
+    }
+
+    var timers = [];
+    function after(fn, ms) {
+      var id = setTimeout(fn, ms);
+      timers.push(id);
+      return id;
+    }
+    var intervals = [];
+    function every(fn, ms) {
+      var id = setInterval(fn, ms);
+      intervals.push(id);
+      return id;
+    }
+
+    // ---- #14: sabe se o ambiente está escuro (modo escuro do SO OU hora
+    // local tardia/madrugada — nunca geolocalização) e "equipa" uma
+    // lanterna visual (ver .pm-lantern no CSS) ----
+    var darkMql = null;
+    try {
+      darkMql = window.matchMedia("(prefers-color-scheme: dark)");
+    } catch (e) {
+      /* matchMedia indisponível — segue só pela hora */
+    }
+    function isDarkNow() {
+      var hour = new Date().getHours();
+      var lateHour = hour >= 19 || hour < 6;
+      return (darkMql && darkMql.matches) || lateHour;
+    }
+    var wasDark = false;
+    function darkCheckTick() {
+      var dark = isDarkNow();
+      mascot.classList.toggle("pm-lantern", dark);
+      if (dark && !wasDark && canReact()) {
+        bubble.queue(randomFrom(dict.darkEnvironmentComment), 1800);
+      }
+      wasDark = dark;
+    }
+    darkCheckTick();
+    every(darkCheckTick, 60000);
+    if (darkMql && darkMql.addEventListener) darkMql.addEventListener("change", darkCheckTick);
+
+    // ---- #15: reage a sacudida do celular (devicemotion) — tontura/
+    // tropeço, reaproveitando playStumble() já existente. Em iOS 13+ o
+    // navegador só entrega eventos reais depois de uma permissão pedida
+    // a partir de um gesto do usuário (não dá pra pedir sozinho aqui, em
+    // segundo plano) — nesses aparelhos o listener fica pendurado sem
+    // nunca disparar, de forma inofensiva, até esse gesto acontecer em
+    // outro lugar do app. Em Android funciona direto, sem prompt nenhum. ----
+    var SHAKE_THRESHOLD = 28; // m/s² de variação entre amostras consecutivas
+    var shakeCooldownUntil = 0;
+    var lastAccel = null;
+    function onDeviceMotion(e) {
+      var a = e.accelerationIncludingGravity;
+      if (!a || a.x == null) return;
+      if (lastAccel) {
+        var delta = Math.abs(a.x - lastAccel.x) + Math.abs(a.y - lastAccel.y) + Math.abs(a.z - lastAccel.z);
+        if (delta > SHAKE_THRESHOLD) {
+          var now = performance.now();
+          if (now >= shakeCooldownUntil && canReact()) {
+            shakeCooldownUntil = now + 4000;
+            if (playStumble) playStumble(true);
+          }
+        }
+      }
+      lastAccel = a;
+    }
+    if (window.DeviceMotionEvent) {
+      window.addEventListener("devicemotion", onDeviceMotion);
+    }
+
+    // ---- #16: camuflagem de verdade — amostra a cor média de uma
+    // imagem próxima (canvas 8x8, bem barato) e empresta --pm-color por
+    // alguns segundos, tentando se misturar ao fundo. Imagens de outra
+    // origem sem CORS liberado "sujam" o canvas (SecurityError ao ler
+    // getImageData) — nesse caso simplesmente desiste em silêncio. ----
+    var originalColorValue = null;
+    var camouflageCooldownUntil = 0;
+    function nearestBigImage() {
+      var r = mascot.getBoundingClientRect();
+      var cx = r.left + r.width / 2;
+      var cy = r.top + r.height / 2;
+      var imgs = document.querySelectorAll("img");
+      var best = null;
+      var bestDist = 260;
+      for (var i = 0; i < imgs.length; i++) {
+        var img = imgs[i];
+        if (!img.complete || !img.naturalWidth) continue;
+        var ir = img.getBoundingClientRect();
+        if (ir.width < 24 || ir.height < 24) continue;
+        var d = Math.hypot(ir.left + ir.width / 2 - cx, ir.top + ir.height / 2 - cy);
+        if (d < bestDist) {
+          bestDist = d;
+          best = img;
+        }
+      }
+      return best;
+    }
+    function tryCamouflage() {
+      if (!canReact() || performance.now() < camouflageCooldownUntil) return;
+      var img = nearestBigImage();
+      if (!img) return;
+      try {
+        var canvas = document.createElement("canvas");
+        canvas.width = 8;
+        canvas.height = 8;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, 8, 8);
+        var data = ctx.getImageData(0, 0, 8, 8).data;
+        var rr = 0,
+          gg = 0,
+          bb = 0,
+          n = 0;
+        for (var p = 0; p < data.length; p += 4) {
+          rr += data[p];
+          gg += data[p + 1];
+          bb += data[p + 2];
+          n++;
+        }
+        rr = Math.round(rr / n);
+        gg = Math.round(gg / n);
+        bb = Math.round(bb / n);
+        var hex =
+          "#" +
+          [rr, gg, bb]
+            .map(function (v) {
+              var s = v.toString(16);
+              return s.length < 2 ? "0" + s : s;
+            })
+            .join("");
+        if (originalColorValue == null) originalColorValue = window.getComputedStyle(mascot).getPropertyValue("--pm-color");
+        camouflageCooldownUntil = performance.now() + 45000;
+        mascot.style.setProperty("--pm-color", hex);
+        mascot.classList.add("pm-camouflaged");
+        bubble.queue(randomFrom(dict.camouflageComment), 1800);
+        after(function () {
+          mascot.classList.remove("pm-camouflaged");
+          if (originalColorValue != null) mascot.style.setProperty("--pm-color", originalColorValue);
+        }, 6000);
+      } catch (e) {
+        /* canvas "sujo" por imagem de outra origem sem CORS — ignora */
+      }
+    }
+    every(tryCamouflage, 17000);
+
+    // ---- #18: "sente" a qualidade da internet (Network Information
+    // API — Chrome/Edge, feature-detectada) e deixa o andar visualmente
+    // mais truncado/com soluços em conexões lentas, via classe CSS
+    // (ver .pm-laggy no CSS) — puramente visual, sem nenhum texto. ----
+    var connection = navigator.connection || navigator.webkitConnection || navigator.mozConnection;
+    function connectionCheckTick() {
+      if (!connection) return;
+      var slow = connection.saveData === true || connection.effectiveType === "slow-2g" || connection.effectiveType === "2g";
+      mascot.classList.toggle("pm-laggy", slow);
+    }
+    if (connection) {
+      connectionCheckTick();
+      if (connection.addEventListener) connection.addEventListener("change", connectionCheckTick);
+    }
+
+    // ---- #19: liga a energia dele na bateria REAL do dispositivo
+    // (Battery API — depreciada/Chrome-only, feature-detectada) ----
+    var batteryObj = null;
+    function batteryCheckTick() {
+      if (!batteryObj) return;
+      var low = batteryObj.level < 0.2 && !batteryObj.charging;
+      var wasLow = mascot.classList.contains("pm-low-battery");
+      mascot.classList.toggle("pm-low-battery", low);
+      if (low && !wasLow && canReact()) bubble.queue(randomFrom(dict.lowBatteryYawn), 2000);
+    }
+    if (navigator.getBattery) {
+      navigator
+        .getBattery()
+        .then(function (battery) {
+          batteryObj = battery;
+          batteryCheckTick();
+          battery.addEventListener("levelchange", batteryCheckTick);
+          battery.addEventListener("chargingchange", batteryCheckTick);
+        })
+        .catch(function () {
+          /* Battery API recusada/indisponível — segue sem esse sinal */
+        });
+    }
+
+    function destroy() {
+      timers.forEach(clearTimeout);
+      intervals.forEach(clearInterval);
+      timers.length = 0;
+      intervals.length = 0;
+      if (darkMql && darkMql.removeEventListener) darkMql.removeEventListener("change", darkCheckTick);
+      window.removeEventListener("devicemotion", onDeviceMotion);
+      if (connection && connection.removeEventListener) connection.removeEventListener("change", connectionCheckTick);
+      if (batteryObj) {
+        batteryObj.removeEventListener("levelchange", batteryCheckTick);
+        batteryObj.removeEventListener("chargingchange", batteryCheckTick);
+      }
+    }
+
+    return {
+      destroy: destroy,
+    };
+  }
+
+
   // ---- fantasia sazonal, "é meu aniversário?" e acessórios ambientais
   // (tema escuro do sistema, modo coruja noturna): tudo puro
   // classList/matchMedia em cima de opts, sem nenhuma ligação com o
@@ -5151,6 +6006,55 @@
     };
   }
 
+  // ---- #22: reclama de ter clones demais — anúncio de presença +
+  // heartbeat (a cada 15s) no MESMO canal/storageKeySuffix de cima, pra
+  // cada instância estimar quantas abas (da mesma origem) têm o widget
+  // aberto agora. Usa Date.now() (relógio de parede), nunca
+  // performance.now() (cada aba tem sua própria origem de tempo, não dá
+  // pra comparar entre abas). Uma instância "vista" há mais de
+  // PRESENCE_TTL_MS sem novo heartbeat é considerada fechada/inativa e
+  // some da contagem sozinha, sem precisar de nenhum aviso explícito de
+  // "saída" (uma aba fechada de repente, sem tempo de rodar destroy(),
+  // também precisa sumir da contagem das outras eventualmente).
+  var PRESENCE_TTL_MS = 40000;
+  function createTabPresence(storageKeySuffix) {
+    var ch = syncChannelFor(storageKeySuffix);
+    var id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    var seen = {};
+    function onMessage(e) {
+      if (e.data && e.data.type === "presence" && typeof e.data.id === "string") {
+        seen[e.data.id] = Date.now();
+      }
+    }
+    if (ch) ch.addEventListener("message", onMessage);
+    function announce() {
+      if (!ch) return;
+      try {
+        ch.postMessage({ type: "presence", id: id, t: Date.now() });
+      } catch (e) {
+        /* ignora (ex.: canal fechado por outra instância em pleno destroy) */
+      }
+    }
+    announce();
+    var heartbeat = ch ? setInterval(announce, 15000) : null;
+    // Conta a própria aba (+1, nunca chega pela mensagem — BroadcastChannel
+    // não entrega de volta a quem postou) mais toda instância vista há
+    // menos de PRESENCE_TTL_MS.
+    function getCount() {
+      var now = Date.now();
+      var count = 1;
+      for (var k in seen) {
+        if (now - seen[k] < PRESENCE_TTL_MS) count++;
+      }
+      return count;
+    }
+    function destroy() {
+      clearInterval(heartbeat);
+      if (ch) ch.removeEventListener("message", onMessage);
+    }
+    return { getCount: getCount, destroy: destroy };
+  }
+
 
 
   // ---- #conquistas: sistema simples de "achievements", persistidos em
@@ -5557,7 +6461,7 @@
           hide: function () {},
           destroy: function () {},
           getStats: function () {
-            return { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0 };
+            return { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0, lies: 0 };
           },
           getAffection: function () {
             return { score: 0, tier: 0 };
@@ -5846,7 +6750,9 @@
       function getMouseXY() {
         return { x: lastMouseX, y: lastMouseY };
       }
-      var stats = { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0 };
+      // ---- #8: "lies" conta quantas mentirinhas inofensivas ele já
+      // contou nesta instância (ver cheekyLieTimer mais abaixo) ----
+      var stats = { pokes: 0, drags: 0, emerges: 0, throws: 0, wakes: 0, lies: 0 };
 
       var patrolTimer = null;
       function stopPatrol() {
@@ -5854,6 +6760,8 @@
       }
       var homesickTimer = null;
       var edgePeekTimer = null;
+      var cheekyLieTimer = null;
+      var hiccupTimer = null;
       var footstepTimer = null;
       var greetCheckTimer = null;
       var greetCooldownUntil = 0;
@@ -6007,6 +6915,22 @@
         // primeiro pulo/queda/etc. e o bichinho voltaria a ser o clássico
         // visualmente (perderia a arte e a cor secundária certas).
         "pm-species-" + species,
+        // ---- #ideias-fora-da-caixa: estados ambientais/de longa duração
+        // (não a máquina de estados principal) que também precisam
+        // sobreviver a qualquer setClasses() no meio do caminho —
+        // #9 (rancor por abuso), #14 (lanterna no escuro), #16
+        // (câmuflagem), #18 (conexão lenta), #19 (bateria fraca), #25
+        // (sujeira de negligência, 3 estágios) e #32 (letras grandes de
+        // acessibilidade).
+        "pm-sulking",
+        "pm-lantern",
+        "pm-camouflaged",
+        "pm-laggy",
+        "pm-low-battery",
+        "pm-grimy-1",
+        "pm-grimy-2",
+        "pm-grimy-3",
+        "pm-big-letters",
       ];
       function setClasses(extra) {
         var sticky = STICKY_CLASSES.filter(function (c) {
@@ -6072,6 +6996,50 @@
         /* localStorage indisponível (modo privado etc.) — segue sem persistir */
       }
       var PEEK_INTERVAL = hasSeenBefore ? 12000 : 5000;
+
+      // ---- #48: consciência de efemeridade — detecta se o localStorage
+      // foi limpo (ex.: "Clear site data" do DevTools, ou o próprio
+      // usuário apagando dados do site) ENQUANTO a aba continua aberta,
+      // não só comparando com a PRÓXIMA visita (isso o hasSeenBefore
+      // acima já cobre). sessionStorage sobrevive a um localStorage.
+      // clear() (são APIs independentes) — guarda ali um "espero achar
+      // isto comparando com este valor"; se o mesmo canário sumir ou
+      // mudar no localStorage sem o sessionStorage ter sido mexido
+      // junto, é sinal de que algo o apagou por baixo dele nesta mesma
+      // sessão.
+      var CANARY_KEY = "page-mascot:canary:" + storageKeySuffix;
+      var canaryValue = null;
+      var amnesiaCheckTimer = null;
+      try {
+        if (rememberSeen && window.localStorage && window.sessionStorage) {
+          canaryValue = sessionStorage.getItem(CANARY_KEY);
+          if (!canaryValue) {
+            canaryValue = Date.now().toString(36) + Math.random().toString(36).slice(2);
+            sessionStorage.setItem(CANARY_KEY, canaryValue);
+          }
+          localStorage.setItem(CANARY_KEY, canaryValue);
+          amnesiaCheckTimer = setInterval(function () {
+            if (state !== STATE.WALKING || resting || !canaryValue) return;
+            var stillThere;
+            try {
+              stillThere = localStorage.getItem(CANARY_KEY);
+            } catch (e) {
+              return;
+            }
+            if (stillThere !== canaryValue) {
+              setMouth("surprised");
+              bubble.show(randomFrom(dict.amnesiaConfusion), 2200);
+              try {
+                localStorage.setItem(CANARY_KEY, canaryValue);
+              } catch (e) {
+                /* ignora */
+              }
+            }
+          }, 5000);
+        }
+      } catch (e) {
+        /* localStorage/sessionStorage indisponíveis — segue sem esse sinal */
+      }
 
       // ---- #conquistas: contadores simples (pokes/drags/throws/wakes,
       // todos em "stats") persistidos em localStorage sob o MESMO
@@ -6334,6 +7302,58 @@
         stopPatrol: stopPatrol,
       });
 
+      // ---- #ideias-fora-da-caixa: reações passivas ao ambiente da
+      // página/navegador (título da aba, console, Comic Sans, banner de
+      // cookie, fuso horário, localhost, tela compartilhada, DevTools,
+      // indecisão de aba, zoom de acessibilidade, rage click, sujeira de
+      // negligência, sequestro do título, "lar" no domínio oficial):
+      // isoladas em awareness.js. Depende de effects.startle (por isso
+      // construída depois de "effects" acima). ----
+      var awareness = createAwarenessReactions({
+        mascot: mascot,
+        STATE: STATE,
+        getState: getState,
+        isResting: isResting,
+        setMouth: setMouth,
+        bubble: bubble,
+        dict: dict,
+        randomFrom: randomFrom,
+        startle: startle,
+        getLastMouseMove: getLastMouseMove,
+      });
+      // ---- #ideias-fora-da-caixa: reações a sinais de hardware/ambiente
+      // físico real (escuro, sacudida do celular, câmuflagem, conexão
+      // lenta, bateria fraca): isoladas em sensors.js. Depende de
+      // effects.playStumble (mesmo motivo de awareness acima). ----
+      var sensors = createSensorReactions({
+        mascot: mascot,
+        STATE: STATE,
+        getState: getState,
+        isResting: isResting,
+        bubble: bubble,
+        dict: dict,
+        randomFrom: randomFrom,
+        playStumble: playStumble,
+      });
+      // ---- #22: reclama de ter clones demais — presença/heartbeat
+      // entre abas da mesma origem, ver createTabPresence em
+      // tab-sync.js. Checado periodicamente mais abaixo (ver
+      // tooManyClonesTimer), não aqui na construção. ----
+      var tabPresence = createTabPresence(storageKeySuffix);
+      var tooManyClonesCooldownUntil = 0;
+      var TOO_MANY_CLONES_THRESHOLD = 6;
+      function tooManyClonesCheckTick() {
+        if (state !== STATE.WALKING || resting || document.hidden) return;
+        var now = performance.now();
+        if (now < tooManyClonesCooldownUntil) return;
+        var count = tabPresence.getCount();
+        if (count >= TOO_MANY_CLONES_THRESHOLD) {
+          tooManyClonesCooldownUntil = now + 90000;
+          bubble.queue(dict.tooManyClones.replace("{count}", String(count)), 2400);
+        }
+      }
+      var tooManyClonesTimer = setInterval(tooManyClonesCheckTick, 20000);
+
       // ---- sair da âncora: estouro + partículas, depois pulo pro 1º poleiro ----
       function emerge() {
         idle.cancelPeek();
@@ -6410,6 +7430,8 @@
         if (!dormant) {
           scheduleHomesickCheck();
           scheduleEdgePeek();
+          scheduleCheekyLie();
+          scheduleHiccup();
           ambientFx.scheduleArmWave();
           ambientFx.scheduleMirrorMoment();
           ambientFx.schedulePeriodCheck();
@@ -7070,6 +8092,79 @@
       // throwIntensity, mexe aqui (ver nota acima).
       var THROW_WALL_RESTITUTION = clamp(0.5 / THROW_SPECIES_WEIGHT, 0.2, 0.75); // energia mantida a cada ricochete (perde a metade, no peso padrão)
       var THROW_FAINT_IMPACT = 2300; // px/s de impacto (arremesso, ricochete ou a própria queda) a partir do qual desmaia — alto de propósito, só um baque bem forte desmaia
+
+      // ---- #9/#43: abuso de arremesso — todo baque severo (impacto >=
+      // THROW_FAINT_IMPACT, inclusive nas espécies que flutuam livre e
+      // nunca desmaiam de verdade, ver playThrowImpactReaction) entra
+      // numa janela rolante. 2-3 baques nessa janela deixam ele "arisco"
+      // por um tempo que decai sozinho (#43); 4+ fazem ele ficar de
+      // verdade bravo (#9): foge pro canto mais longe do cursor e ignora
+      // cutucada/carinho normal (ver isSulking(), checado em input.js)
+      // até ser perdoado por alguns carinhos de verdade seguidos — nunca
+      // por cutucada rápida nem por simples movimento de mouse, mesmo
+      // critério "carinho de verdade" de #25 acima (ver onPetted). ----
+      var ABUSE_WARY_WINDOW_MS = 90000;
+      var ABUSE_WARY_THRESHOLD = 2;
+      var ABUSE_GRUDGE_THRESHOLD = 4;
+      var ABUSE_WARY_DECAY_MS = 45000;
+      var SULKING_FORGIVE_NEEDED = 3;
+      var recentSevereThrows = [];
+      var wary = false;
+      var waryUntil = 0;
+      var sulking = false;
+      var sulkingForgiveCount = 0;
+      function pickSulkTarget() {
+        var best = null;
+        var bestDist = -1;
+        var mouse = getMouseXY();
+        for (var i = 0; i < 4; i++) {
+          var candidate = pickJumpTarget();
+          var d = Math.hypot(candidate.x - mouse.x, candidate.y - mouse.y);
+          if (d > bestDist) {
+            bestDist = d;
+            best = candidate;
+          }
+        }
+        return best;
+      }
+      function registerSevereThrow() {
+        var now = performance.now();
+        recentSevereThrows.push(now);
+        while (recentSevereThrows.length && now - recentSevereThrows[0] > ABUSE_WARY_WINDOW_MS) recentSevereThrows.shift();
+        if (sulking) return;
+        if (recentSevereThrows.length >= ABUSE_GRUDGE_THRESHOLD) {
+          sulking = true;
+          sulkingForgiveCount = 0;
+          mascot.classList.add("pm-sulking");
+          bubble.show(randomFrom(dict.sulkingReaction), 2000);
+          if (state === STATE.WALKING && !resting) startJumpTo(pickSulkTarget());
+        } else if (recentSevereThrows.length >= ABUSE_WARY_THRESHOLD) {
+          wary = true;
+          waryUntil = now + ABUSE_WARY_DECAY_MS;
+        }
+      }
+      function isSulking() {
+        return sulking;
+      }
+      function isWary() {
+        return wary && performance.now() < waryUntil;
+      }
+      // Chamado de input.js (via onPetted, mesmo gatilho de #25) — só um
+      // carinho DE VERDADE (segurar sem mover, ou o atalho do clique
+      // direito) conta pro perdão, nunca cutucada rápida.
+      function registerGentlePetForGrudge() {
+        if (!sulking) return;
+        sulkingForgiveCount++;
+        if (sulkingForgiveCount >= SULKING_FORGIVE_NEEDED) {
+          sulking = false;
+          sulkingForgiveCount = 0;
+          wary = false;
+          recentSevereThrows.length = 0;
+          mascot.classList.remove("pm-sulking");
+          setMouth("happy");
+          bubble.show(randomFrom(dict.forgivenReaction), 1800);
+        }
+      }
       var THROW_SPIN_RATE = 0.6; // grau de giro no ar por px percorrido na horizontal
       var THROW_SLIDE_FRICTION = 2000; // px/s² — freia o arrasto no chão
       var THROW_SLIDE_STOP_SPEED = 15; // px/s — abaixo disso, considera parado de vez
@@ -7863,6 +8958,11 @@
         // só existe pra avisar resumeLoopIfNeeded que não há voo pra
         // retomar nesse meio-tempo, já que aqui não roda nenhum rAF.
         throwRecovering = true;
+        // ---- #9/#43: conta pro abuso mesmo quando a espécie flutua
+        // livre e por isso nunca desmaia de verdade (severe sempre false
+        // nela, ver throwStepFloat) — o que importa aqui é a força real
+        // do baque, não se ele resultou em desmaio visível.
+        if (throwPeakImpact >= THROW_FAINT_IMPACT) registerSevereThrow();
         setMouth("sad");
         if (severe) {
           setClasses("pm-out pm-fainted");
@@ -8081,6 +9181,44 @@
           scheduleHomesickCheck();
         }, minDelay + Math.random() * spanDelay);
       }
+
+      // ---- #11: "soluço" visual raríssimo e surreal — um glitch rápido
+      // e puramente cosmético (CSS puro, ver .pm-hiccup/@keyframes
+      // pm-hiccup-glitch no CSS), nunca tocando diretamente no transform
+      // inline de cada .pm-px (várias espécies já usam isso pra animar
+      // partes próprias — robot/magnetic/baby-dino etc. — mexer ali por
+      // fora quebraria essas animações). Sem efeito funcional nenhum,
+      // só estética. ----
+      function scheduleHiccup() {
+        clearTimeout(hiccupTimer);
+        hiccupTimer = setTimeout(function () {
+          if (state === STATE.WALKING && !resting && Math.random() < 0.08) triggerHiccup();
+          scheduleHiccup();
+        }, 120000 + Math.random() * 180000);
+      }
+      function triggerHiccup() {
+        mascot.classList.add("pm-hiccup");
+        mascot.addEventListener("animationend", function onHiccupEnd(e) {
+          if (e.target !== mascot) return;
+          mascot.removeEventListener("animationend", onHiccupEnd);
+          mascot.classList.remove("pm-hiccup");
+        });
+      }
+
+      // ---- #8: de vez em quando, solta uma mentirinha inofensiva —
+      // personalidade de "narrador não confiável" cheio de graça, sem
+      // nenhum efeito além da fala em si (ver stats.lies, exposto por
+      // getStats() pra quem quiser contar quantas vezes ele já mentiu). ----
+      function scheduleCheekyLie() {
+        clearTimeout(cheekyLieTimer);
+        cheekyLieTimer = setTimeout(function () {
+          if (state === STATE.WALKING && !resting && !sulking && Math.random() < 0.4) {
+            stats.lies++;
+            bubble.queue(randomFrom(dict.cheekyLie), 2400);
+          }
+          scheduleCheekyLie();
+        }, 60000 + Math.random() * 60000);
+      }
       function startPipeHome() {
         var r = rectPage(activeAnchor().triggerEl);
         var standSpot = { x: r.left + r.width / 2 - size / 2, y: r.top - FEET_OFFSET };
@@ -8178,6 +9316,8 @@
         clearTimeout(homesickTimer);
         ambientFx.stopMirror();
         clearTimeout(edgePeekTimer);
+        clearTimeout(cheekyLieTimer);
+        clearTimeout(hiccupTimer);
         mirrorActive = false;
         audio.stopMusic();
         // ---- #item3-áudio: escondido = "dormindo" de novo, zera a
@@ -8275,6 +9415,17 @@
         // por uma exclusiva do patamar atual — ver affection.js. ----
         affectionAdd: affection.add,
         affectionPickPokePhrase: affection.pickPokePhrase,
+        // ---- #25/#9: carinho de verdade "lava" a sujeira de
+        // negligência acumulada E conta pro perdão do rancor por abuso
+        // de arremesso, nessa ordem (ver notifyPetted em awareness.js e
+        // registerGentlePetForGrudge acima) ----
+        onPetted: function () {
+          awareness.notifyPetted();
+          registerGentlePetForGrudge();
+        },
+        isSulking: isSulking,
+        isWary: isWary,
+        onSoftRelease: onSoftRelease,
       });
       var onDragMove = inputHandling.onDragMove;
       var onDragEnd = inputHandling.onDragEnd;
@@ -8328,6 +9479,8 @@
         clearTimeout(homesickTimer);
         ambientFx.stopMirror();
         clearTimeout(edgePeekTimer);
+        clearTimeout(cheekyLieTimer);
+        clearTimeout(hiccupTimer);
         ambientFx.stopPeriodCheck();
         ambientFx.stopLeaf();
         ambientFx.stopCarnivalConfetti();
@@ -8344,6 +9497,8 @@
         if (dormant || state !== STATE.WALKING) return;
         scheduleHomesickCheck();
         scheduleEdgePeek();
+        scheduleCheekyLie();
+        scheduleHiccup();
         ambientFx.scheduleArmWave();
         ambientFx.scheduleMirrorMoment();
         ambientFx.schedulePeriodCheck();
@@ -8401,6 +9556,8 @@
         greetCheckTimer = null;
         clearInterval(tagCheckTimer);
         tagCheckTimer = null;
+        clearInterval(fightCuddleCheckTimer);
+        fightCuddleCheckTimer = null;
       }
       function resumeAllActivityIfNeeded() {
         // só retoma de verdade quando NENHUM dos dois motivos de pausa
@@ -8417,6 +9574,7 @@
         if (!footstepTimer) footstepTimer = setInterval(footstepTick, 300);
         if (!greetCheckTimer) greetCheckTimer = setInterval(greetCheckTick, 1500);
         if (!tagCheckTimer) tagCheckTimer = setInterval(tagCheckTick, 350);
+        if (!fightCuddleCheckTimer) fightCuddleCheckTimer = setInterval(fightCuddleCheckTick, 400);
       }
       // ---- um boolean virou true (pausa) ou os dois viraram false
       // (retoma) — chamada pelos dois gatilhos (onVisibilityChange logo
@@ -8470,6 +9628,21 @@
         }, 2400);
       }
 
+      // ---- #46: comando secreto "whoami" (ver features/trivia-
+      // command.js) — recita uma curiosidade real sobre a própria
+      // construção, sem interromper a locomoção (diferente de dance()
+      // acima, que troca a caminhada por uma animação própria) ----
+      var triviaMouthResetTimer = null;
+      function reciteTrivia() {
+        if (state !== STATE.WALKING || resting) return;
+        setMouth("happy");
+        bubble.show(randomFrom(dict.triviaFacts), 3400);
+        clearTimeout(triviaMouthResetTimer);
+        triviaMouthResetTimer = setTimeout(function () {
+          if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+        }, 3400);
+      }
+
       // ---- #6: bichinhos de outras instâncias se notam quando perto ----
       var selfHandle = {
         getPos: function () {
@@ -8489,6 +9662,7 @@
           return mascot.classList.contains("pm-walking");
         },
         dance: dance,
+        trivia: reciteTrivia,
       };
       REGISTRY.push(selfHandle);
 
@@ -8525,9 +9699,22 @@
         return false;
       }
       if (window.MutationObserver) {
+        // ---- #44: testemunha ocular — generaliza a reação de cima:
+        // além do elemento em que ele está PISANDO (standingEl, reação
+        // própria já existente acima), qualquer OUTRO elemento que suma
+        // perto o bastante de onde ele está agora também vira uma
+        // reação de espanto, com seu próprio cooldown e frase distinta
+        // (witnessGoneComment, nunca elementGone). O nó removido já não
+        // tem mais geometria própria (destacado da árvore no instante em
+        // que o MutationObserver dispara) — por isso a distância é
+        // medida a partir do PAI que perdeu o filho (mutations[i].target,
+        // que continua no DOM), uma aproximação razoável de "onde" o
+        // sumiço aconteceu.
+        var witnessCooldownUntil = 0;
         removalObserver = new MutationObserver(function (mutations) {
           for (var i = 0; i < mutations.length; i++) {
             var removed = mutations[i].removedNodes;
+            var witnessCheckedThisMutation = false;
             for (var j = 0; j < removed.length; j++) {
               var node = removed[j];
               if (node.nodeType !== 1) continue;
@@ -8539,10 +9726,26 @@
                   clearTimeout(patrolTimer);
                   startJumpTo(pickJumpTarget());
                 }
+                continue;
               }
               if (anchorWasRemoved(node) && publicApi) {
                 publicApi.destroy();
                 return;
+              }
+              if (witnessCheckedThisMutation || mascot.contains(node) || state !== STATE.WALKING || resting) continue;
+              witnessCheckedThisMutation = true;
+              var now = performance.now();
+              if (now < witnessCooldownUntil) continue;
+              var parentEl = mutations[i].target;
+              if (!parentEl || !parentEl.getBoundingClientRect) continue;
+              var pr = parentEl.getBoundingClientRect();
+              var pcx = pr.left + window.scrollX + pr.width / 2;
+              var pcy = pr.top + window.scrollY + pr.height / 2;
+              var dWitness = Math.hypot(pcx - (pos.x + size / 2), pcy - (pos.y + size / 2));
+              if (dWitness < 260) {
+                witnessCooldownUntil = now + 15000;
+                setMouth("surprised");
+                bubble.queue(randomFrom(dict.witnessGoneComment), 1800);
               }
             }
           }
@@ -8619,6 +9822,69 @@
       }
       var tagCheckTimer = setInterval(tagCheckTick, 350);
 
+      // ---- #20: duas instâncias que chegam a se ENCOSTAR de verdade
+      // (bem mais perto que o #pega-pega acima) "brigam" ou se agarram —
+      // mesma filosofia de tagCheckTick: puramente decorativo, cada
+      // instância decide e reage sozinha (sem nenhum controle sobre o
+      // estado da OUTRA, sem mudar trajetória/velocidade de ninguém),
+      // via o mesmo REGISTRY compartilhado. A escolha entre brigar/
+      // abraçar é por instância, não combinada entre as duas — às vezes
+      // uma abraça enquanto a outra "briga", o que é só mais uma
+      // variação de personalidade, não um bug. ----
+      var fightCuddleCooldownUntil = 0;
+      function fightCuddleCheckTick() {
+        if (state !== STATE.WALKING || resting || dormant) return;
+        if (!selfHandle.isMoving()) return;
+        var now = performance.now();
+        if (now < fightCuddleCooldownUntil) return;
+        for (var fi = 0; fi < REGISTRY.length; fi++) {
+          var otherFc = REGISTRY[fi];
+          if (otherFc === selfHandle) continue;
+          if (otherFc.getState() !== STATE.WALKING || !otherFc.isMoving || !otherFc.isMoving()) continue;
+          var ofp = otherFc.getPos();
+          var dFc = Math.hypot(ofp.x - pos.x, ofp.y - pos.y);
+          if (dFc < size * 0.8) {
+            fightCuddleCooldownUntil = now + 8000;
+            if (Math.random() < 0.5) {
+              mascot.classList.add("pm-bumped");
+              setTimeout(function () {
+                mascot.classList.remove("pm-bumped");
+              }, 420);
+              bubble.queue(randomFrom(dict.fightReaction), 1600);
+            } else {
+              setMouth("happy");
+              bubble.queue(randomFrom(dict.cuddleReaction), 1800);
+              setTimeout(function () {
+                if (!mascot.classList.contains("pm-annoyed")) setMouth("neutral");
+              }, 1800);
+            }
+            break;
+          }
+        }
+      }
+      var fightCuddleCheckTimer = setInterval(fightCuddleCheckTick, 400);
+
+      // ---- #21: solto (release sem velocidade de arremesso, ver
+      // onSoftRelease em input.js) bem em cima de outra instância —
+      // reação de "totem" puramente visual/decorativa, sem nenhuma
+      // física de encaixe de verdade (não gruda nem acompanha a outra
+      // instância depois — só o instante do pouso). ----
+      function onSoftRelease(x, y) {
+        for (var si = 0; si < REGISTRY.length; si++) {
+          var otherSt = REGISTRY[si];
+          if (otherSt === selfHandle) continue;
+          var osp = otherSt.getPos();
+          if (Math.hypot(osp.x - x, osp.y - y) < size * 0.9) {
+            mascot.classList.add("pm-stacked-on");
+            bubble.queue(randomFrom(dict.stackedOnComment), 1800);
+            setTimeout(function () {
+              mascot.classList.remove("pm-stacked-on");
+            }, 1400);
+            break;
+          }
+        }
+      }
+
       // ---- #seleção: reage ao ATO de selecionar um trecho relevante de
       // texto na página — NUNCA ao conteúdo (só o COMPRIMENTO da seleção
       // é lido, pra decidir se é "relevante" (>=18 caracteres, acima do
@@ -8656,7 +9922,29 @@
         if (state !== STATE.WALKING || resting || dormant) return;
         if (performance.now() < copyCooldownUntil) return;
         copyCooldownUntil = performance.now() + 4000;
-        bubble.queue(randomFrom(dict.copyComment), 1600);
+        // ---- #5: exceção PONTUAL e documentada à regra "nunca ao
+        // conteúdo" de cima — só pra checar se o texto copiado menciona
+        // o PRÓPRIO mascote (o nome configurado em options.name, a
+        // própria espécie, ou a palavra "mascote"/"mascot"). O texto só
+        // existe dentro desta função, só pra essa comparação em memória
+        // — nunca é guardado numa variável de escopo maior, logado,
+        // enviado a nenhum lugar ou incluído em nenhum evento público. ----
+        var copiedText = "";
+        try {
+          var sel = window.getSelection ? window.getSelection() : null;
+          copiedText = sel ? sel.toString() : "";
+        } catch (e) {
+          copiedText = "";
+        }
+        var lower = copiedText.toLowerCase();
+        var mentionsHim =
+          !!lower &&
+          ((mascotName && lower.indexOf(mascotName.toLowerCase()) !== -1) ||
+            lower.indexOf(species) !== -1 ||
+            /mascote|mascot/.test(lower));
+        copiedText = "";
+        lower = "";
+        bubble.queue(randomFrom(mentionsHim ? dict.clipboardMentionReaction : dict.copyComment), 1600);
       }
       document.addEventListener("copy", onCopyEvent);
 
@@ -8697,7 +9985,14 @@
           if (state !== STATE.HIDDEN && state !== STATE.PEEKING) startReturn();
         },
         getStats: function () {
-          return { pokes: stats.pokes, drags: stats.drags, emerges: stats.emerges, throws: stats.throws, wakes: stats.wakes };
+          return {
+            pokes: stats.pokes,
+            drags: stats.drags,
+            emerges: stats.emerges,
+            throws: stats.throws,
+            wakes: stats.wakes,
+            lies: stats.lies,
+          };
         },
         // ---- #afeto: pontuação e patamar atual (0 = sem patamar ainda,
         // 1/2/3 = conhecidos/amigos/melhores amigos — ver affection.js) ----
@@ -8837,6 +10132,8 @@
           bubble.destroy();
           clearTimeout(homesickTimer);
           clearTimeout(edgePeekTimer);
+          clearTimeout(cheekyLieTimer);
+          clearTimeout(hiccupTimer);
           clearTimeout(awakeVariationTimer);
           mood.destroy();
           audio.stopMusic();
@@ -8847,6 +10144,7 @@
           clearInterval(greetCheckTimer);
           proximity.destroy();
           clearTimeout(danceTimer);
+          clearTimeout(triviaMouthResetTimer);
           // Se a instância for destruída bem no meio do magnetic se
           // espalhando (voo, queda, tremor ou remontagem), esse loop
           // tem seu próprio rAF/timer (magnetScatterRafId/
@@ -8859,6 +10157,10 @@
           document.removeEventListener("touchmove", onTouchMove);
           document.removeEventListener("touchend", onTouchEnd);
           effects.destroy();
+          awareness.destroy();
+          sensors.destroy();
+          tabPresence.destroy();
+          clearInterval(tooManyClonesTimer);
           document.removeEventListener("visibilitychange", onVisibilityChange);
           document.removeEventListener("focusin", onFocusIn);
           pageEvents.destroy();
@@ -8870,6 +10172,8 @@
           clearTimeout(selectionDebounceTimer);
           document.removeEventListener("copy", onCopyEvent);
           clearInterval(tagCheckTimer);
+          clearInterval(fightCuddleCheckTimer);
+          clearInterval(amnesiaCheckTimer);
           appearance.destroy();
           if (contentObserver) contentObserver.disconnect();
           if (removalObserver) removalObserver.disconnect();
@@ -8935,6 +10239,35 @@
         }
       } else {
         konamiProgress = key === KONAMI_SEQUENCE[0] ? 1 : 0;
+      }
+    });
+  }
+
+
+
+  // ---- #46: comando secreto "whoami" — ele recita uma curiosidade real
+  // sobre a própria construção (ver dict.triviaFacts), quebrando a
+  // quarta parede de um jeito educativo. Registrado uma única vez por
+  // página, não por instância (mesmo padrão de konami.js); ignora
+  // digitação dentro de campos de formulário, pra não disparar por
+  // acidente enquanto alguém digita "whoami" de verdade num input. ----
+  var TRIVIA_SEQUENCE = ["w", "h", "o", "a", "m", "i"];
+  if (!window.__pageMascotTriviaBound) {
+    window.__pageMascotTriviaBound = true;
+    var triviaProgress = 0;
+    document.addEventListener("keydown", function (e) {
+      var target = e.target;
+      var tag = target && target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || (target && target.isContentEditable)) return;
+      var key = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (key === TRIVIA_SEQUENCE[triviaProgress]) {
+        triviaProgress++;
+        if (triviaProgress === TRIVIA_SEQUENCE.length) {
+          triviaProgress = 0;
+          if (REGISTRY.length && REGISTRY[0].trivia) REGISTRY[0].trivia();
+        }
+      } else {
+        triviaProgress = key === TRIVIA_SEQUENCE[0] ? 1 : 0;
       }
     });
   }
