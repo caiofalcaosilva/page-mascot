@@ -19,6 +19,7 @@ import { createAppearance } from "./appearance.js";
 import { createProximityReactions } from "./proximity.js";
 import { createSocialReactions } from "./social.js";
 import { createMagneticPhysics } from "./magnetic-physics.js";
+import { createHomesick } from "./homesick.js";
 import { createTour } from "./tour.js";
 import { createAchievements } from "./achievements.js";
 import { createAffection } from "./affection.js";
@@ -387,6 +388,9 @@ export function createMascot(triggers, opts) {
     // que ele está "pisando". Escala com o tamanho configurado e com a
     // proporção de cada espécie (feetRatio — ver registro SPECIES).
     var FEET_OFFSET = speciesDef.feetRatio * size;
+    function getFeetOffset() {
+      return FEET_OFFSET;
+    }
     // Quanto maior o bichinho, mais pesada a passada — sem isso, um
     // tamanho grande (opts.size) deslizava rápido demais pro próprio
     // peso visual do corpo.
@@ -395,6 +399,12 @@ export function createMascot(triggers, opts) {
 
     var pos = { x: 0, y: 0 };
     var target = { x: 0, y: 0 };
+    function getTarget() {
+      return target;
+    }
+    function setTarget(v) {
+      target = v;
+    }
     var edge = { y: 0, minX: 0, maxX: 0 };
     function getEdge() {
       return edge;
@@ -405,6 +415,12 @@ export function createMascot(triggers, opts) {
     var patrolCount = 0;
     var patrolLimit = 2;
     var lastHiddenAt = 0;
+    function getLastHiddenAt() {
+      return lastHiddenAt;
+    }
+    function setLastHiddenAt(v) {
+      lastHiddenAt = v;
+    }
     var lastMouseMove = 0;
     function touchMouseActivity() {
       lastMouseMove = performance.now();
@@ -449,10 +465,6 @@ export function createMascot(triggers, opts) {
     function stopPatrol() {
       clearTimeout(patrolTimer);
     }
-    var homesickTimer = null;
-    var edgePeekTimer = null;
-    var cheekyLieTimer = null;
-    var hiccupTimer = null;
     var footstepTimer = null;
     var danceTimer = null;
     // ---- #item3-áudio: depois de ~4min acordado/visível sem parar, a
@@ -508,10 +520,25 @@ export function createMascot(triggers, opts) {
     function getRafId() {
       return rafId;
     }
+    function setRafId(v) {
+      rafId = v;
+    }
     var lastFrame = null;
     var jumpFrom = { x: 0, y: 0 };
     var jumpStart = 0;
+    function getJumpStart() {
+      return jumpStart;
+    }
+    function setJumpStart(v) {
+      jumpStart = v;
+    }
     var jumpDuration = 450;
+    function getJumpDuration() {
+      return jumpDuration;
+    }
+    function setJumpDuration(v) {
+      jumpDuration = v;
+    }
     var jumpArriveCallback = null;
     // ---- #square-squash-pouso: distância (hypot de dx/dy, igual o
     // resto do pulo) do último startJumpTo() — usada só pro square
@@ -521,9 +548,6 @@ export function createMascot(triggers, opts) {
     // um pouso normal/baixo. ----
     var lastJumpDist = 0;
     var SQUARE_SQUASH_DIST_RATIO = 3; // pulo com dist >= size*3 conta como "queda alta"
-    var returnFrom = { x: 0, y: 0 };
-    var returnStart = 0;
-    var returnDuration = 850;
     // ---- #26-sem-prisão-fora-da-tela: pulo/queda/retorno/arremesso
     // são exatamente as animações que levam o mascote de volta pra
     // uma posição visível (ver handleScrollCheck em page-events.js,
@@ -1134,10 +1158,10 @@ export function createMascot(triggers, opts) {
       patrolLimit = 2 + Math.floor(Math.random() * 3);
       startJumpTo(pickJumpTarget());
       if (!dormant) {
-        scheduleHomesickCheck();
-        scheduleEdgePeek();
-        scheduleCheekyLie();
-        scheduleHiccup();
+        homesick.scheduleHomesickCheck();
+        homesick.scheduleEdgePeek();
+        homesick.scheduleCheekyLie();
+        homesick.scheduleHiccup();
         ambientFx.scheduleArmWave();
         ambientFx.scheduleMirrorMoment();
         ambientFx.schedulePeriodCheck();
@@ -2453,267 +2477,79 @@ export function createMascot(triggers, opts) {
       spawnParticles: spawnParticles,
     });
 
-    // ---- de vez em quando, ele vai até a ponta de onde está, se
-    // inclina pra olhar lá embaixo e comenta a altura. Loop próprio (não
-    // mexe no walkStep/patrolTimer compartilhado) pra que, se algo
-    // interromper no meio do caminho (scroll, arrasto, susto), ele
-    // simplesmente pare sem deixar nenhum estado travado ----
-    function scheduleEdgePeek() {
-      clearTimeout(edgePeekTimer);
-      edgePeekTimer = setTimeout(function () {
-        // Medo de altura não faz sentido pra ghost/ufo: flutuam livre,
-        // nunca estão "em cima" de um elemento com uma borda de verdade.
-        if (state === STATE.WALKING && !resting && species !== "ghost" && species !== "ufo" && species !== "fish-in-bubble") startEdgePeek();
-        scheduleEdgePeek();
-      }, 15000 + Math.random() * 18000);
-    }
-    function startEdgePeek() {
-      clearTimeout(patrolTimer);
-      cancelFrame(rafId);
-      var toMin = Math.abs(pos.x - edge.minX);
-      var toMax = Math.abs(pos.x - edge.maxX);
-      var edgeX = toMin > toMax ? edge.minX : edge.maxX;
-      if (species === "square") squareBeginSegment();
-      mascot.classList.add("pm-walking");
-      edgePeekWalkStep(performance.now(), edgeX);
-    }
-    function edgePeekWalkStep(ts, edgeX, prevTs) {
-      if (state !== STATE.WALKING || resting) return;
-      var dt = Math.min((ts - (prevTs == null ? ts : prevTs)) / 1000, 0.1);
-      var dx = edgeX - pos.x;
-      var dist = Math.abs(dx);
-      if (dist < 3) {
-        pos.x = edgeX;
-        if (species !== "ghost" && species !== "ufo" && species !== "fish-in-bubble") pos.y = edge.y;
-        applyPos();
-        mascot.classList.remove("pm-walking");
-        clearSpeciesVisual();
-        if (species === "circle") circleSettleFlat();
-        performEdgePeek();
-        return;
-      }
-      if (!speciesMove.isSquareTumbleFlip()) {
-        faceTowards(dx);
-      }
-      advanceGroundMove(dx, dist, dt);
-      applyPos();
-      updateDebug();
-      rafId = scheduleFrame(function (nextTs) {
-        edgePeekWalkStep(nextTs, edgeX, ts);
-      });
-    }
-    function performEdgePeek() {
-      mascot.classList.add("pm-peeking-down");
-      setMouth("surprised");
-      emit("peek", {});
-      // ---- rastreado (não só cosmético): esse callback chama
-      // startLoop(), que recria rafId via scheduleFrame() — se a
-      // instância for destruída nesse 1.5s e esse timer não for
-      // cancelado, ele religaria sozinho o laço de animação (rAF) de
-      // uma instância já destruída, sobre um nó possivelmente fora do
-      // DOM, pra sempre. ----
-      trackCosmetic(
-        setTimeout(function () {
-          if (state !== STATE.WALKING) return;
-          mascot.classList.remove("pm-peeking-down");
-          setMouth("neutral");
-          bubble.queue(randomFrom(dict.height), 2400);
-          startPatrolSegment();
-          mascot.classList.add("pm-walking");
-          startLoop();
-        }, 1500)
-      );
-    }
-
-
-    // ---- de vez em quando, se quiser e a âncora estiver visível, ele
-    // volta sozinho (igual o Mário entrando no cano) ----
-    function isAnchorVisible() {
-      return elVisible(activeAnchor().triggerEl);
-    }
-    function scheduleHomesickCheck() {
-      clearTimeout(homesickTimer);
-      // ---- #afeto: quem respondeu "sim" ao diálogo de patamar máximo
-      // (ver affection.js) fica por mais tempo — a checagem acontece
-      // mais espaçada e com uma chance bem menor de decidir voltar,
-      // em vez de só uma frase diferente. ----
-      var stayLonger = affection.isStayLonger();
-      var chance = stayLonger ? 0.12 : 0.35;
-      var minDelay = stayLonger ? 20000 : 9000;
-      var spanDelay = stayLonger ? 25000 : 9000;
-      homesickTimer = setTimeout(function () {
-        if (state === STATE.WALKING && !resting && isAnchorVisible() && Math.random() < chance) {
-          clearTimeout(patrolTimer);
-          startPipeHome();
-          return;
-        }
-        scheduleHomesickCheck();
-      }, minDelay + Math.random() * spanDelay);
-    }
-
-    // ---- #11: "soluço" visual raríssimo e surreal — um glitch rápido
-    // e puramente cosmético (CSS puro, ver .pm-hiccup/@keyframes
-    // pm-hiccup-glitch no CSS), nunca tocando diretamente no transform
-    // inline de cada .pm-px (várias espécies já usam isso pra animar
-    // partes próprias — robot/magnetic/baby-dino etc. — mexer ali por
-    // fora quebraria essas animações). Sem efeito funcional nenhum,
-    // só estética. ----
-    function scheduleHiccup() {
-      clearTimeout(hiccupTimer);
-      hiccupTimer = setTimeout(function () {
-        if (state === STATE.WALKING && !resting && Math.random() < 0.08) triggerHiccup();
-        scheduleHiccup();
-      }, 120000 + Math.random() * 180000);
-    }
-    function triggerHiccup() {
-      mascot.classList.add("pm-hiccup");
-      mascot.addEventListener("animationend", function onHiccupEnd(e) {
-        if (e.target !== mascot) return;
-        mascot.removeEventListener("animationend", onHiccupEnd);
-        mascot.classList.remove("pm-hiccup");
-      });
-    }
-
-    // ---- #8: de vez em quando, solta uma mentirinha inofensiva —
-    // personalidade de "narrador não confiável" cheio de graça, sem
-    // nenhum efeito além da fala em si (ver stats.lies, exposto por
-    // getStats() pra quem quiser contar quantas vezes ele já mentiu). ----
-    function scheduleCheekyLie() {
-      clearTimeout(cheekyLieTimer);
-      cheekyLieTimer = setTimeout(function () {
-        if (state === STATE.WALKING && !resting && !sulking && Math.random() < 0.4) {
-          stats.lies++;
-          bubble.queue(randomFrom(dict.cheekyLie), 2400);
-        }
-        scheduleCheekyLie();
-      }, 60000 + Math.random() * 60000);
-    }
-    function startPipeHome() {
-      var r = rectPage(activeAnchor().triggerEl);
-      var standSpot = { x: r.left + r.width / 2 - size / 2, y: r.top - FEET_OFFSET };
-      startJumpTo(standSpot, function () {
-        bubble.show(goodbyeMessage);
-        mascot.classList.add("pm-waving");
-        trackCosmetic(
-          setTimeout(function () {
-            bubble.hide();
-            startPipeDescend();
-          }, 1000)
-        );
-      });
-    }
-    function startPipeDescend() {
-      cancelFrame(rafId);
-      jumpFrom.x = pos.x;
-      jumpFrom.y = pos.y;
-      var r = rectPage(activeAnchor().triggerEl);
-      target = { x: pos.x, y: r.top + r.height * 0.35 };
-      jumpStart = performance.now();
-      jumpDuration = 1300;
-      state = STATE.RETURNING;
-      // Sem "pm-out" desde já: a base ".pm-mascot" sozinha já é
-      // z-index:-1, então ele nasce atrás da âncora a descida inteira,
-      // não só na metade do caminho.
-      setClasses("pm-pipe");
-      audio.sfxPipe();
-      rafId = scheduleFrame(pipeStep);
-    }
-    function pipeStep(ts) {
-      if (state !== STATE.RETURNING) return;
-      var tt = clamp((ts - jumpStart) / jumpDuration, 0, 1);
-      pos.y = lerp(jumpFrom.y, target.y, tt);
-      applyPos();
-      mascotSvg.style.transform = "scale(" + lerp(1, 0.7, tt) + ")";
-      if (tt >= 1) {
-        finishReturn();
-        return;
-      }
-      rafId = scheduleFrame(pipeStep);
-    }
-
-    // ---- voltar pra dentro da âncora: sugado, girando, some por trás ----
-    function startReturn() {
-      // hide() pode chamar isso com state===THROWN (guard mais
-      // permissivo que o do clique no gatilho) — sem isso, o loop do
-      // arremesso/espalhar do magnetic (rafId/magnetScatterRafId são
-      // variáveis separadas) ficava órfão rodando em paralelo, e ao
-      // terminar fazia state=WALKING, reaparecendo o mascote depois
-      // da página já ter mandado escondê-lo.
-      cancelThrow();
-      cancelFrame(rafId);
-      clearTimeout(patrolTimer);
-      clearSpeciesVisual();
-      document.removeEventListener("mousemove", onDragMove);
-      document.removeEventListener("mouseup", onDragEnd);
-      bubble.hide();
-      returnFrom.x = pos.x;
-      returnFrom.y = pos.y;
-      target = homeSpot();
-      returnStart = performance.now();
-      var dist = Math.hypot(target.x - returnFrom.x, target.y - returnFrom.y);
-      returnDuration = clamp(dist / 260, 0.45, 1.1) * 1000;
-      // ---- #item2-áudio: fade out antes do som de "sugado" — ele (e
-      // a trilha que ainda estiver tocando) somem suavemente junto com
-      // a animação, em vez de cortar o som na marra quando a trilha
-      // para de vez em finishReturn(). ----
-      audio.fadeOut();
-      audio.sfxSuck(returnDuration / 1000);
-      state = STATE.RETURNING;
-      setClasses("pm-out pm-returning");
-      rafId = scheduleFrame(returnStep);
-    }
-    function returnStep(ts) {
-      if (state !== STATE.RETURNING) return;
-      var tt = clamp((ts - returnStart) / returnDuration, 0, 1);
-      var eased = tt * tt * tt; // acelera com a aproximação, como sugado
-      pos.x = lerp(returnFrom.x, target.x, eased);
-      pos.y = lerp(returnFrom.y, target.y, eased);
-      applyPos();
-      mascotSvg.style.transform = "rotate(" + tt * 1080 + "deg) scale(" + lerp(1, 0.2, eased) + ")";
-      if (tt > 0.72 && mascot.classList.contains("pm-out")) {
-        // Nos últimos instantes, derruba pro fundo (z-index da base,
-        // -1) pra parecer que ele mergulha por trás da âncora, não por
-        // cima.
-        mascot.classList.remove("pm-out");
-      }
-      if (tt >= 1) {
-        finishReturn();
-        return;
-      }
-      rafId = scheduleFrame(returnStep);
-    }
-    function finishReturn() {
-      ambientFx.stopArmWave();
-      clearTimeout(homesickTimer);
-      ambientFx.stopMirror();
-      clearTimeout(edgePeekTimer);
-      clearTimeout(cheekyLieTimer);
-      clearTimeout(hiccupTimer);
-      mirrorActive = false;
-      audio.stopMusic();
-      // ---- #item3-áudio: escondido = "dormindo" de novo, zera a
-      // contagem de tempo acordado e desliga a variação rítmica até o
-      // próximo emerge() reiniciar o timer. ----
-      clearTimeout(awakeVariationTimer);
-      audio.setLongSession(false);
-      stopIdleLook();
-      resting = false;
-      state = STATE.HIDDEN;
-      lastHiddenAt = performance.now();
-      mascotSvg.style.transform = "";
-      setEyesTransition("");
-      setEyesTransform("");
-      mascot.style.left = "";
-      mascot.style.top = "";
-      mascot.style.bottom = "";
-      mascot.style.marginLeft = "";
-      mascot.classList.remove("pm-resting", "pm-annoyed");
-      setMouth("neutral");
-      activeAnchor().wrapper.appendChild(mascot);
-      setClasses("pm-hidden");
-      emit("hide", {});
-      idle.schedulePeek();
-    }
+    var homesick = createHomesick({
+      mascot: mascot,
+      mascotSvg: mascotSvg,
+      getPos: function () {
+        return pos;
+      },
+      getSize: function () {
+        return size;
+      },
+      applyPos: applyPos,
+      clamp: clamp,
+      lerp: lerp,
+      STATE: STATE,
+      getState: getState,
+      setState: setState,
+      isResting: isResting,
+      setResting: setResting,
+      species: species,
+      getEdge: getEdge,
+      getPatrolTimer: getPatrolTimer,
+      setPatrolTimer: setPatrolTimer,
+      getRafId: getRafId,
+      setRafId: setRafId,
+      getJumpStart: getJumpStart,
+      setJumpStart: setJumpStart,
+      getJumpDuration: getJumpDuration,
+      setJumpDuration: setJumpDuration,
+      jumpFrom: jumpFrom,
+      getTarget: getTarget,
+      setTarget: setTarget,
+      getFeetOffset: getFeetOffset,
+      getLastHiddenAt: getLastHiddenAt,
+      setLastHiddenAt: setLastHiddenAt,
+      activeAnchor: activeAnchor,
+      rectPage: rectPage,
+      homeSpot: homeSpot,
+      bubble: bubble,
+      dict: dict,
+      randomFrom: randomFrom,
+      emit: emit,
+      setMouth: setMouth,
+      setClasses: setClasses,
+      setEyesTransition: setEyesTransition,
+      setEyesTransform: setEyesTransform,
+      trackCosmetic: trackCosmetic,
+      startPatrolSegment: startPatrolSegment,
+      startLoop: startLoop,
+      startJumpTo: startJumpTo,
+      audio: audio,
+      ambientFx: ambientFx,
+      setMirrorActive: setMirrorActive,
+      clearAwakeVariationTimer: function () {
+        clearTimeout(awakeVariationTimer);
+      },
+      stopIdleLook: stopIdleLook,
+      schedulePeek: idle.schedulePeek,
+      affection: affection,
+      goodbyeMessage: goodbyeMessage,
+      stats: stats,
+      isSulking: isSulking,
+      squareBeginSegment: squareBeginSegment,
+      circleSettleFlat: circleSettleFlat,
+      clearSpeciesVisual: clearSpeciesVisual,
+      advanceGroundMove: advanceGroundMove,
+      faceTowards: faceTowards,
+      updateDebug: updateDebug,
+      isSquareTumbleFlip: speciesMove.isSquareTumbleFlip,
+      cancelThrow: cancelThrow,
+      removeDragListeners: function () {
+        document.removeEventListener("mousemove", onDragMove);
+        document.removeEventListener("mouseup", onDragEnd);
+      },
+    });
 
     // ---- clicar (pulo) ou arrastar o bichinho ----
     // ---- #17: "modo foto" — clicar de novo rápido (duplo clique)
@@ -2840,11 +2676,9 @@ export function createMascot(triggers, opts) {
         }
       } else if (state === STATE.RETURNING) {
         if (mascot.classList.contains("pm-pipe")) {
-          jumpStart = performance.now();
-          rafId = scheduleFrame(pipeStep);
+          homesick.resumePipeStep();
         } else {
-          returnStart = performance.now();
-          rafId = scheduleFrame(returnStep);
+          homesick.resumeReturnStep();
         }
       }
     }
@@ -2854,11 +2688,8 @@ export function createMascot(triggers, opts) {
     // um recomeça sua própria janela aleatória do zero. ----
     function pauseAmbientTimers() {
       ambientFx.stopArmWave();
-      clearTimeout(homesickTimer);
       ambientFx.stopMirror();
-      clearTimeout(edgePeekTimer);
-      clearTimeout(cheekyLieTimer);
-      clearTimeout(hiccupTimer);
+      homesick.pause();
       ambientFx.stopPeriodCheck();
       ambientFx.stopLeaf();
       ambientFx.stopCarnivalConfetti();
@@ -2873,10 +2704,7 @@ export function createMascot(triggers, opts) {
     }
     function resumeAmbientTimersIfNeeded() {
       if (dormant || state !== STATE.WALKING) return;
-      scheduleHomesickCheck();
-      scheduleEdgePeek();
-      scheduleCheekyLie();
-      scheduleHiccup();
+      homesick.resume();
       ambientFx.scheduleArmWave();
       ambientFx.scheduleMirrorMoment();
       ambientFx.schedulePeriodCheck();
@@ -3242,7 +3070,7 @@ export function createMascot(triggers, opts) {
     // ---- clicar no(s) elemento(s) marcado(s): solta ou chama de volta ----
     function onTriggerClick() {
       if (state === STATE.HIDDEN || state === STATE.PEEKING) emerge();
-      else if (state === STATE.WALKING || state === STATE.JUMPING || state === STATE.DRAGGING) startReturn();
+      else if (state === STATE.WALKING || state === STATE.JUMPING || state === STATE.DRAGGING) homesick.startReturn();
     }
     // ---- #acessibilidade: Enter/Espaço fazem o mesmo que o clique —
     // sem isso, o tabindex="0" adicionado acima deixaria o elemento
@@ -3268,7 +3096,7 @@ export function createMascot(triggers, opts) {
         if (state === STATE.HIDDEN || state === STATE.PEEKING) emerge();
       },
       hide: function () {
-        if (state !== STATE.HIDDEN && state !== STATE.PEEKING) startReturn();
+        if (state !== STATE.HIDDEN && state !== STATE.PEEKING) homesick.startReturn();
       },
       getStats: function () {
         return {
@@ -3424,10 +3252,7 @@ export function createMascot(triggers, opts) {
         cosmeticTimers.forEach(clearTimeout);
         cosmeticTimers.length = 0;
         bubble.destroy();
-        clearTimeout(homesickTimer);
-        clearTimeout(edgePeekTimer);
-        clearTimeout(cheekyLieTimer);
-        clearTimeout(hiccupTimer);
+        homesick.destroy();
         clearTimeout(awakeVariationTimer);
         mood.destroy();
         audio.destroy();
