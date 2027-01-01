@@ -254,13 +254,22 @@ export function createAudioEngine(deps) {
   // limitam quantos contextos simultâneos existem (ex. ~6 no Chrome),
   // então algumas recriações bastam pra áudio de instâncias novas parar
   // de funcionar. close() é assíncrono (devolve Promise) — não há nada
-  // a fazer com o resultado aqui, só garantir que foi chamado. ----
+  // a fazer com o resultado aqui, só garantir que foi chamado.
+  //
+  // O guard de `state !== "closed"` não é garantia suficiente: o
+  // navegador pode fechar um AudioContext sozinho (ex. ao estourar o
+  // limite de contextos simultâneos) bem entre essa checagem e a
+  // chamada de close() logo abaixo, fazendo close() lançar uma
+  // exceção SÍNCRONA (InvalidStateError), não uma Promise rejeitada —
+  // só o catch() não pega isso, por isso o try/catch em volta. ----
   function destroy() {
     clearTimeout(musicTimer);
     musicTimer = null;
     musicPlaying = false;
     if (audioCtx && audioCtx.state !== "closed" && audioCtx.close) {
-      audioCtx.close().catch(function () {});
+      try {
+        audioCtx.close().catch(function () {});
+      } catch (e) {}
     }
     audioCtx = null;
     masterGain = null;
