@@ -38,11 +38,33 @@ function readChunks(buf) {
   var chunks = [];
   var offset = 8;
   while (offset < buf.length) {
+    // PNG truncado/corrompido: sem esta checagem, um "length" de chunk
+    // maior que o resto do arquivo faria buf.slice() devolver menos
+    // bytes do que o chunk diz ter, silenciosamente — o erro real só
+    // apareceria bem mais adiante (ex. zlib.inflateSync reclamando de
+    // dados inválidos), sem dizer que o problema é o PNG de entrada.
+    if (offset + 8 > buf.length) {
+      throw new Error("PNG corrompido ou truncado: chunk incompleto no offset " + offset + ".");
+    }
     var length = buf.readUInt32BE(offset);
     var type = buf.toString("ascii", offset + 4, offset + 8);
+    var chunkEnd = offset + 8 + length + 4; // dados + crc
+    if (chunkEnd > buf.length) {
+      throw new Error(
+        "PNG corrompido ou truncado: chunk '" +
+          type +
+          "' no offset " +
+          offset +
+          " declara " +
+          length +
+          " bytes de dados, mas o arquivo só tem " +
+          (buf.length - offset - 8) +
+          " restantes."
+      );
+    }
     var data = buf.slice(offset + 8, offset + 8 + length);
     chunks.push({ type: type, data: data });
-    offset += 8 + length + 4; // pula length + type + data + crc
+    offset = chunkEnd; // pula length + type + data + crc
   }
   return chunks;
 }

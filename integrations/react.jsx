@@ -17,6 +17,19 @@ import { useEffect, useRef } from "react";
 
 export function usePageMascot(triggerRef, options) {
   var instanceRef = useRef(null);
+  // JSON.stringify em vez de [triggerRef.current, options] direto: um
+  // objeto literal inline (o uso comum, ver exemplo acima) tem uma
+  // referência NOVA a cada render, então entrar com "options" puro no
+  // array de dependências recriaria a instância (destroy+init, perdendo
+  // afeição/estatísticas) a cada render do componente pai, independente
+  // de algo ter mudado de verdade. A versão serializada só muda quando o
+  // CONTEÚDO muda — é assim que a instância reage a "color"/"size"/etc.
+  // mudando entre renders (antes, options era só lido uma vez, no
+  // primeiro mount, e qualquer mudança depois era ignorada em silêncio).
+  // Funções (ex. onBeforeDestroy) são descartadas pelo JSON.stringify —
+  // aceitável: identidade de callback mudando a cada render não deveria
+  // por si só recriar o bichinho.
+  var optionsKey = JSON.stringify(options || {});
 
   useEffect(function () {
     if (!triggerRef.current || !window.PageMascot) return undefined;
@@ -28,7 +41,7 @@ export function usePageMascot(triggerRef, options) {
       instanceRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [triggerRef.current]);
+  }, [triggerRef.current, optionsKey]);
 
   return instanceRef;
 }

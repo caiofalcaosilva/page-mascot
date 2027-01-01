@@ -62,9 +62,14 @@ ambos já vêm prontos no repositório) e carregue os dois localmente:
 ```
 
 Tipos TypeScript (`page-mascot.d.ts`) também são anexados a cada Release.
-Hooks prontos para **React** e **Vue 3** (`integrations/react.jsx`,
+Hooks prontos para **React** e **Vue 3.3+** (`integrations/vue.js` usa
+`toValue()`, adicionado nessa versão) (`integrations/react.jsx`,
 `integrations/vue.js`) estão no repositório — clone ou copie esses dois
 arquivos pro seu projeto (eles não são anexados à Release, só o resto).
+Em ambos, mudar as `options` depois da montagem recria a instância
+(destroy+init, perde afeição/estatísticas acumuladas) — no Vue, só
+se `options` for passado como `ref`/`computed`/getter reativo (um
+objeto comum, como sempre, nunca muda e nunca recria nada).
 
 ## Uso
 

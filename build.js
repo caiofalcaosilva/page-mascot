@@ -24,6 +24,17 @@ var HEADER = fs.readFileSync(path.join(SRC, "header.txt"), "utf8");
 var IMPORT_NAMED_RE = /^import\s*\{[^}]*\}\s*from\s*"([^"]+)";?\s*$/;
 var IMPORT_SIDE_RE = /^import\s*"([^"]+)";?\s*$/;
 var EXPORT_RE = /^export (var|function) /;
+// ---- #build-robustez: qualquer linha que COMECE com "import"/"export"
+// (ignorando espaço à esquerda) mas não bata em nenhum dos 3 regexes
+// acima é sintaxe de módulo que este parser não entende — hoje isso só
+// aconteceria com um import quebrado em várias linhas (os regexes são
+// ancorados com $ numa linha só) ou um "export {...}"/"export default"
+// (não suportados, nenhum arquivo de src/ usa). Sem este guard, a linha
+// cairia direto no bundle como está, virando um "import"/"export"
+// léxico dentro da IIFE final — SyntaxError só na hora de carregar
+// page-mascot.js no navegador, sem nenhuma pista de qual arquivo/linha
+// causou. Falha aqui, na hora do build, com a linha exata. ----
+var UNRECOGNIZED_IMPORT_EXPORT_RE = /^\s*(import|export)\b/;
 
 var visiting = {};
 var visited = {};
@@ -43,6 +54,17 @@ function processFile(file) {
     if (m) {
       processFile(path.resolve(path.dirname(abs), m[1]));
       continue;
+    }
+    if (UNRECOGNIZED_IMPORT_EXPORT_RE.test(line) && !EXPORT_RE.test(line)) {
+      throw new Error(
+        "build.js não reconhece esta linha de import/export (provavelmente quebrada em " +
+          "várias linhas, ou uma forma de export não suportada) em " +
+          abs +
+          ":" +
+          (i + 1) +
+          ":\n  " +
+          line
+      );
     }
     outLines.push(line.replace(EXPORT_RE, "$1 "));
   }
