@@ -496,7 +496,7 @@
 
 
 
-  // Grade de pixels fiel a models/clowd.png (11×8), célula de 40 unidades:
+  // Grade de pixels fiel a sprites-ref/classic.png (11×8), célula de 40 unidades:
   // corpo arredondado (faixa dos braços na linha dos olhos, com 1 coluna
   // de folga nas linhas de cima/baixo) + 2 pés separados de cada lado.
   var MASCOT_SVG =
@@ -703,7 +703,7 @@
   };
 
 
-  // Grade de pixels fiel a models/ghost.png (10×12), célula de 40
+  // Grade de pixels fiel a sprites-ref/ghost.png (10×12), célula de 40
   // unidades. Duas camadas: "pm-ghost-outline" (contorno/máscara, cor
   // fixa --pm-eye-color — nunca recolorível) por baixo, "pm-px" (corpo
   // recolorível, --pm-color) por cima só onde a imagem mostra branco;
@@ -812,7 +812,7 @@
 
 
 
-  // Grade de pixels fiel a models/magnetic.png (16×16), célula de 25
+  // Grade de pixels fiel a sprites-ref/magnetic.png (16×16), célula de 25
   // unidades: cabeça, peito, 2 braços e 2 pernas bem definidos e
   // separados uns dos outros por um vão (em vez da "ferradura" confusa
   // da versão anterior). Cada parte é seu próprio grupo com flutuação
@@ -900,7 +900,7 @@
 
 
 
-  // Grade de pixels fiel a models/robot.png (16×16), célula de 25
+  // Grade de pixels fiel a sprites-ref/robot.png (16×16), célula de 25
   // unidades: cabeça quadrada com moldura ("pm-robot-outline", recolorível
   // como um tom mais escuro da cor principal — ver --pm-color-2 no CSS,
   // não mais presa ao preto) + 2 olhos quadrados, pescoço/corpo com 2
@@ -1009,7 +1009,7 @@
   };
 
 
-  // Grade de pixels fiel a models/baby-dino.png (16×16), célula de 25
+  // Grade de pixels fiel a sprites-ref/baby-dino.png (16×16), célula de 25
   // unidades: filhote de dino de perfil, olhando pra direita. Cabeça com
   // 1 olho (o "buraco" da imagem vira um pm-eye de verdade, igual nas
   // outras espécies), corpo arredondado, cauda fina à parte ("pm-tail",
@@ -1134,7 +1134,7 @@
   };
 
 
-  // Grade de pixels fiel a models/slime.png (16×16), célula de 25
+  // Grade de pixels fiel a sprites-ref/slime.png (16×16), célula de 25
   // unidades: blob gelatinoso, mais estreito no topo e com a "barriga"
   // larga embaixo. Os 2 olhos verticais e a bocarra já vêm marcados na
   // própria imagem de referência (branco sobre preto) — não inventados,
@@ -1224,7 +1224,7 @@
 
 
 
-  // Grade de pixels fiel a models/cacto.png (16×16), célula de 25
+  // Grade de pixels fiel a sprites-ref/cacto.png (16×16), célula de 25
   // unidades: tronco central (cols5-10) ocupando a altura inteira, braço
   // direito mais alto e fino (rows3-9) e braço esquerdo mais baixo e
   // largo (rows6-13) — um saguaro assimétrico clássico. A arte não marca
@@ -1311,7 +1311,7 @@
 
 
 
-  // Grade de pixels fiel a models/UFO.png (16×16), célula de 25
+  // Grade de pixels fiel a sprites-ref/ufo.png (16×16), célula de 25
   // unidades: domo (linhas 3-7) + casco largo (linhas 8-9) + franja de
   // luzes alternadas na borda (linha 10) + fundo fechando por baixo
   // (linha 11). Corpo inteiro (domo+casco+franja) é só pm-px (recolorível
@@ -1401,7 +1401,7 @@
 
 
 
-  // Grade de pixels fiel a models/fish-in-bubble.png (16×16), célula de
+  // Grade de pixels fiel a sprites-ref/fish-in-bubble.png (16×16), célula de
   // 25 unidades: uma bolha d'água circular (anel escuro + água azul,
   // linhas 0-15) com um peixinho de perfil boiando lá dentro (silhueta
   // escura sólida, cabeça pra esquerda — só 1 olho marcado na arte,
@@ -2356,7 +2356,7 @@
     var getSize = deps.getSize;
     var getSpeed = deps.getSpeed;
     var getEdgeY = deps.getEdgeY;
-    // #circle-marca-de-pneu: função opcional (ver effects.js) — os
+    // #circle-marca-de-pneu: função opcional (ver impact-effects.js) — os
     // testes puros deste módulo (test/species-movement.test.js) não a
     // injetam, por isso todo uso abaixo é condicional (if (spawnTireMark)).
     var spawnTireMark = deps.spawnTireMark;
@@ -2637,7 +2637,7 @@
     // verdade (não em linha reta de qualquer espécie — só enquanto
     // circleAdvance roda), deixa uma marquinha sutil na borda em que está
     // pisando (edge.y/pos.y, igual o resto da física do circle), que some
-    // sozinha via CSS (ver spawnTireMark em effects.js).
+    // sozinha via CSS (ver spawnTireMark em impact-effects.js).
     var circleDistSinceMark = 0;
     var CIRCLE_TIRE_MARK_DIST = 90; // px — ~2 voltas da rodinha no tamanho padrão (44px)
     function circleAdvance(dx, dist, dt) {
@@ -4205,11 +4205,11 @@
     var getLastPeriodBucket = deps.getLastPeriodBucket;
     var setLastPeriodBucket = deps.setLastPeriodBucket;
     // #carnaval: confete caindo ao redor enquanto a fantasia de Carnaval
-    // estiver ativa — reaproveita o mesmo spawnConfetti() de effects.js
+    // estiver ativa — reaproveita o mesmo spawnConfetti() de impact-effects.js
     // (já usado na dança do Konami Code e no react("happy")) em vez de
     // duplicar o sistema de partículas.
     var spawnConfetti = deps.spawnConfetti;
-    // #baby-dino-espirro: reaproveita spawnParticles (effects.js) pra uma
+    // #baby-dino-espirro: reaproveita spawnParticles (impact-effects.js) pra uma
     // partícula pequena na hora do espirro — ver scheduleDinoSneeze mais
     // abaixo.
     var spawnParticles = deps.spawnParticles;
@@ -4217,7 +4217,7 @@
     // direita/inferior da viewport conta pro scrollWidth/scrollHeight do
     // documento (a esquerda/acima de 0, não — o navegador não cria
     // "scroll negativo" — por isso só as duas abaixo precisam de clamp).
-    // Mesmo espírito do clampTravel em effects.js, mas pra uma posição
+    // Mesmo espírito do clampTravel em impact-effects.js, mas pra uma posição
     // ABSOLUTA de nascimento (poeira do magnetic, folha ambiente), não
     // um deslocamento relativo. ----
     function clampSpawnX(x) {
@@ -4478,7 +4478,7 @@
     // que escorrega pra baixo e some, sem afetar comportamento. Lê a cor
     // atual (--pm-color) e copia pro próprio elemento, já que ele vive
     // solto em document.body (fora da árvore de ".pm-mascot" que define
-    // essa variável), mesma técnica do rastro de voo em effects.js. ----
+    // essa variável), mesma técnica do rastro de voo em impact-effects.js. ----
     function spawnSlimeDrop() {
       if (getState() !== STATE.WALKING || isResting()) return;
       var size = getSize();
@@ -5018,7 +5018,7 @@
   // sessão) e nunca interfere no que está observando — só lê, nunca
   // bloqueia/transforma um evento real da página. Isolado do resto de
   // createMascot() pelo mesmo padrão de deps-injection de proximity.js/
-  // effects.js. ----
+  // impact-effects.js. ----
   function createAwarenessReactions(deps) {
     var mascot = deps.mascot;
     var STATE = deps.STATE;
@@ -5435,7 +5435,7 @@
   // físico real — tudo via Web API padrão, sempre feature-detectada (no
   // próprio navegador que não suportar, cada pedaço vira um no-op
   // silencioso, nunca um erro) e sem jamais pedir geolocalização. Mesmo
-  // padrão deps-injection de proximity.js/effects.js/awareness.js. ----
+  // padrão deps-injection de proximity.js/impact-effects.js/awareness.js. ----
   function createSensorReactions(deps) {
     var mascot = deps.mascot;
     var STATE = deps.STATE;
@@ -7483,7 +7483,7 @@
       var registerPoke = mood.registerPoke;
 
       // ---- efeitos de impacto sem estado próprio (partículas, confete,
-      // tropeço, susto de clique fora dele): isolados em effects.js ----
+      // tropeço, susto de clique fora dele): isolados em impact-effects.js ----
       function callWakeFromResting() {
         wakeFromResting();
       }
@@ -7962,7 +7962,7 @@
         getEdgeY: function () {
           return edge.y;
         },
-        // #circle-marca-de-pneu: ver spawnTireMark em effects.js.
+        // #circle-marca-de-pneu: ver spawnTireMark em impact-effects.js.
         spawnTireMark: effects.spawnTireMark,
       });
       var advanceGroundMove = speciesMove.advance;
@@ -9168,7 +9168,7 @@
         // nada neste quadro) — um a cada THROW_TRAIL_EVERY_N_FRAMES
         // quadros, nunca todo quadro, pra não sobrecarregar; o próprio
         // effects.spawnTrail cuida do teto de elementos vivos ao mesmo
-        // tempo e da limpeza (ver effects.js). ----
+        // tempo e da limpeza (ver impact-effects.js). ----
         throwTrailFrame++;
         if (throwTrailFrame % THROW_TRAIL_EVERY_N_FRAMES === 0) {
           effects.spawnTrail(pos.x, pos.y, size);
@@ -9377,7 +9377,7 @@
         getLastPeriodBucket: getLastPeriodBucket,
         setLastPeriodBucket: setLastPeriodBucket,
         spawnConfetti: spawnConfetti,
-        // #baby-dino-espirro: ver spawnParticles em effects.js.
+        // #baby-dino-espirro: ver spawnParticles em impact-effects.js.
         spawnParticles: spawnParticles,
       });
 

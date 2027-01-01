@@ -1,6 +1,6 @@
 import { gridNotes } from "./grid-notes.js";
 
-// Grade de pixels fiel a models/clowd.png (11×8), célula de 40 unidades:
+// Grade de pixels fiel a sprites-ref/classic.png (11×8), célula de 40 unidades:
 // corpo arredondado (faixa dos braços na linha dos olhos, com 1 coluna
 // de folga nas linhas de cima/baixo) + 2 pés separados de cada lado.
 var MASCOT_SVG =

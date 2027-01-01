@@ -1,4 +1,4 @@
-// Grade de pixels fiel a models/baby-dino.png (16×16), célula de 25
+// Grade de pixels fiel a sprites-ref/baby-dino.png (16×16), célula de 25
 // unidades: filhote de dino de perfil, olhando pra direita. Cabeça com
 // 1 olho (o "buraco" da imagem vira um pm-eye de verdade, igual nas
 // outras espécies), corpo arredondado, cauda fina à parte ("pm-tail",

@@ -11,7 +11,8 @@
     "build": "node build.js",
     "build:min": "node scripts/minify.js",
     "build:all": "npm run build && npm run build:min",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "scaffold": "node tools/scaffold-species.js"
   },
   "files": [
     "page-mascot.js",

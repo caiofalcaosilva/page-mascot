@@ -20,7 +20,7 @@ export function createSpeciesMovement(deps) {
   var getSize = deps.getSize;
   var getSpeed = deps.getSpeed;
   var getEdgeY = deps.getEdgeY;
-  // #circle-marca-de-pneu: função opcional (ver effects.js) — os
+  // #circle-marca-de-pneu: função opcional (ver impact-effects.js) — os
   // testes puros deste módulo (test/species-movement.test.js) não a
   // injetam, por isso todo uso abaixo é condicional (if (spawnTireMark)).
   var spawnTireMark = deps.spawnTireMark;
@@ -301,7 +301,7 @@ export function createSpeciesMovement(deps) {
   // verdade (não em linha reta de qualquer espécie — só enquanto
   // circleAdvance roda), deixa uma marquinha sutil na borda em que está
   // pisando (edge.y/pos.y, igual o resto da física do circle), que some
-  // sozinha via CSS (ver spawnTireMark em effects.js).
+  // sozinha via CSS (ver spawnTireMark em impact-effects.js).
   var circleDistSinceMark = 0;
   var CIRCLE_TIRE_MARK_DIST = 90; // px — ~2 voltas da rodinha no tamanho padrão (44px)
   function circleAdvance(dx, dist, dt) {

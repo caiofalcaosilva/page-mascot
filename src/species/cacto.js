@@ -1,6 +1,6 @@
 import { gridNotes } from "./grid-notes.js";
 
-// Grade de pixels fiel a models/cacto.png (16×16), célula de 25
+// Grade de pixels fiel a sprites-ref/cacto.png (16×16), célula de 25
 // unidades: tronco central (cols5-10) ocupando a altura inteira, braço
 // direito mais alto e fino (rows3-9) e braço esquerdo mais baixo e
 // largo (rows6-13) — um saguaro assimétrico clássico. A arte não marca

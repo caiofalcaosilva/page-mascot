@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Gera um esqueleto inicial de espécie (src/species/<nome>.js) a partir de
-// um PNG pixelado em models/. Automatiza só a parte mecânica e repetitiva:
+// um PNG pixelado em sprites-ref/. Automatiza só a parte mecânica e repetitiva:
 // ler a grade de pixels, agrupar retângulos por cor e escrever o módulo no
 // formato esperado por src/species/index.js — a física de locomoção e a
 // reclassificação semântica das partes (olhos, boca etc.) continuam sendo
@@ -8,14 +8,14 @@
 // no fim deste script).
 //
 // Uso:
-//   node tools/scaffold-species.js models/<arquivo>.png <nome-da-especie>
-//   node tools/scaffold-species.js models/<arquivo>.png <nome-da-especie> --cell=16
+//   node tools/scaffold-species.js sprites-ref/<arquivo>.png <nome-da-especie>
+//   node tools/scaffold-species.js sprites-ref/<arquivo>.png <nome-da-especie> --cell=16
 //
 // Zero dependências externas: o parser de PNG abaixo é mínimo e caseiro,
 // usando só o módulo "zlib" nativo do Node pra inflar os chunks IDAT (PNG é
 // só um container com DEFLATE por dentro). Suporta PNG não-interlaçado,
 // 8 bits por canal, nas variantes grayscale, grayscale+alfa, RGB, RGBA e
-// paleta (PLTE/tRNS) — que é o que os PNGs de referência em models/ já usam
+// paleta (PLTE/tRNS) — que é o que os PNGs de referência em sprites-ref/ já usam
 // hoje. Ver limitações completas no comentário no fim do arquivo.
 "use strict";
 
@@ -247,7 +247,7 @@ var TRANSPARENT_ALPHA_THRESHOLD = 16;
 
 // Constrói a grade lógica cols×rows, amostrando o pixel central de cada
 // célula (suficiente pra pixel art sem anti-aliasing, que é o caso de
-// todos os PNGs de referência em models/).
+// todos os PNGs de referência em sprites-ref/).
 function buildColorGrid(png, cellW, cellH) {
   var cols = Math.round(png.width / cellW);
   var rows = Math.round(png.height / cellH);

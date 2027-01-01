@@ -1,6 +1,6 @@
 import { gridNotes } from "./grid-notes.js";
 
-// Grade de pixels fiel a models/UFO.png (16×16), célula de 25
+// Grade de pixels fiel a sprites-ref/ufo.png (16×16), célula de 25
 // unidades: domo (linhas 3-7) + casco largo (linhas 8-9) + franja de
 // luzes alternadas na borda (linha 10) + fundo fechando por baixo
 // (linha 11). Corpo inteiro (domo+casco+franja) é só pm-px (recolorível

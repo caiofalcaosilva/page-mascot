@@ -1,6 +1,6 @@
 import { gridNotes } from "./grid-notes.js";
 
-// Grade de pixels fiel a models/robot.png (16×16), célula de 25
+// Grade de pixels fiel a sprites-ref/robot.png (16×16), célula de 25
 // unidades: cabeça quadrada com moldura ("pm-robot-outline", recolorível
 // como um tom mais escuro da cor principal — ver --pm-color-2 no CSS,
 // não mais presa ao preto) + 2 olhos quadrados, pescoço/corpo com 2

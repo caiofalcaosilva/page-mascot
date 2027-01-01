@@ -1,4 +1,4 @@
-// Grade de pixels fiel a models/slime.png (16×16), célula de 25
+// Grade de pixels fiel a sprites-ref/slime.png (16×16), célula de 25
 // unidades: blob gelatinoso, mais estreito no topo e com a "barriga"
 // larga embaixo. Os 2 olhos verticais e a bocarra já vêm marcados na
 // própria imagem de referência (branco sobre preto) — não inventados,

@@ -7,7 +7,7 @@
 // sessão) e nunca interfere no que está observando — só lê, nunca
 // bloqueia/transforma um evento real da página. Isolado do resto de
 // createMascot() pelo mesmo padrão de deps-injection de proximity.js/
-// effects.js. ----
+// impact-effects.js. ----
 export function createAwarenessReactions(deps) {
   var mascot = deps.mascot;
   var STATE = deps.STATE;

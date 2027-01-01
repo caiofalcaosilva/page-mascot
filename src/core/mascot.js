@@ -12,7 +12,7 @@ import { createInputHandling } from "./input.js";
 import { createIdleBehaviors } from "./idle.js";
 import { createPageEventReactions } from "./page-events.js";
 import { createAmbientFx } from "./ambient-fx.js";
-import { createEffects } from "./effects.js";
+import { createEffects } from "./impact-effects.js";
 import { createAwarenessReactions } from "./awareness.js";
 import { createSensorReactions } from "./sensors.js";
 import { createAppearance } from "./appearance.js";
@@ -952,7 +952,7 @@ export function createMascot(triggers, opts) {
     var registerPoke = mood.registerPoke;
 
     // ---- efeitos de impacto sem estado próprio (partículas, confete,
-    // tropeço, susto de clique fora dele): isolados em effects.js ----
+    // tropeço, susto de clique fora dele): isolados em impact-effects.js ----
     function callWakeFromResting() {
       wakeFromResting();
     }
@@ -1431,7 +1431,7 @@ export function createMascot(triggers, opts) {
       getEdgeY: function () {
         return edge.y;
       },
-      // #circle-marca-de-pneu: ver spawnTireMark em effects.js.
+      // #circle-marca-de-pneu: ver spawnTireMark em impact-effects.js.
       spawnTireMark: effects.spawnTireMark,
     });
     var advanceGroundMove = speciesMove.advance;
@@ -2637,7 +2637,7 @@ export function createMascot(triggers, opts) {
       // nada neste quadro) — um a cada THROW_TRAIL_EVERY_N_FRAMES
       // quadros, nunca todo quadro, pra não sobrecarregar; o próprio
       // effects.spawnTrail cuida do teto de elementos vivos ao mesmo
-      // tempo e da limpeza (ver effects.js). ----
+      // tempo e da limpeza (ver impact-effects.js). ----
       throwTrailFrame++;
       if (throwTrailFrame % THROW_TRAIL_EVERY_N_FRAMES === 0) {
         effects.spawnTrail(pos.x, pos.y, size);
@@ -2846,7 +2846,7 @@ export function createMascot(triggers, opts) {
       getLastPeriodBucket: getLastPeriodBucket,
       setLastPeriodBucket: setLastPeriodBucket,
       spawnConfetti: spawnConfetti,
-      // #baby-dino-espirro: ver spawnParticles em effects.js.
+      // #baby-dino-espirro: ver spawnParticles em impact-effects.js.
       spawnParticles: spawnParticles,
     });
 

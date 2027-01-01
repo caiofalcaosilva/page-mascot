@@ -1,6 +1,6 @@
 import { gridNotes } from "./grid-notes.js";
 
-// Grade de pixels fiel a models/magnetic.png (16×16), célula de 25
+// Grade de pixels fiel a sprites-ref/magnetic.png (16×16), célula de 25
 // unidades: cabeça, peito, 2 braços e 2 pernas bem definidos e
 // separados uns dos outros por um vão (em vez da "ferradura" confusa
 // da versão anterior). Cada parte é seu próprio grupo com flutuação

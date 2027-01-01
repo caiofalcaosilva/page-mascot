@@ -1,6 +1,6 @@
 import { gridNotes } from "./grid-notes.js";
 
-// Grade de pixels fiel a models/fish-in-bubble.png (16×16), célula de
+// Grade de pixels fiel a sprites-ref/fish-in-bubble.png (16×16), célula de
 // 25 unidades: uma bolha d'água circular (anel escuro + água azul,
 // linhas 0-15) com um peixinho de perfil boiando lá dentro (silhueta
 // escura sólida, cabeça pra esquerda — só 1 olho marcado na arte,

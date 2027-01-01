@@ -29,11 +29,11 @@ export function createAmbientFx(deps) {
   var getLastPeriodBucket = deps.getLastPeriodBucket;
   var setLastPeriodBucket = deps.setLastPeriodBucket;
   // #carnaval: confete caindo ao redor enquanto a fantasia de Carnaval
-  // estiver ativa — reaproveita o mesmo spawnConfetti() de effects.js
+  // estiver ativa — reaproveita o mesmo spawnConfetti() de impact-effects.js
   // (já usado na dança do Konami Code e no react("happy")) em vez de
   // duplicar o sistema de partículas.
   var spawnConfetti = deps.spawnConfetti;
-  // #baby-dino-espirro: reaproveita spawnParticles (effects.js) pra uma
+  // #baby-dino-espirro: reaproveita spawnParticles (impact-effects.js) pra uma
   // partícula pequena na hora do espirro — ver scheduleDinoSneeze mais
   // abaixo.
   var spawnParticles = deps.spawnParticles;
@@ -41,7 +41,7 @@ export function createAmbientFx(deps) {
   // direita/inferior da viewport conta pro scrollWidth/scrollHeight do
   // documento (a esquerda/acima de 0, não — o navegador não cria
   // "scroll negativo" — por isso só as duas abaixo precisam de clamp).
-  // Mesmo espírito do clampTravel em effects.js, mas pra uma posição
+  // Mesmo espírito do clampTravel em impact-effects.js, mas pra uma posição
   // ABSOLUTA de nascimento (poeira do magnetic, folha ambiente), não
   // um deslocamento relativo. ----
   function clampSpawnX(x) {
@@ -302,7 +302,7 @@ export function createAmbientFx(deps) {
   // que escorrega pra baixo e some, sem afetar comportamento. Lê a cor
   // atual (--pm-color) e copia pro próprio elemento, já que ele vive
   // solto em document.body (fora da árvore de ".pm-mascot" que define
-  // essa variável), mesma técnica do rastro de voo em effects.js. ----
+  // essa variável), mesma técnica do rastro de voo em impact-effects.js. ----
   function spawnSlimeDrop() {
     if (getState() !== STATE.WALKING || isResting()) return;
     var size = getSize();

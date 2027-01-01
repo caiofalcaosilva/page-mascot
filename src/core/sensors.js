@@ -2,7 +2,7 @@
 // físico real — tudo via Web API padrão, sempre feature-detectada (no
 // próprio navegador que não suportar, cada pedaço vira um no-op
 // silencioso, nunca um erro) e sem jamais pedir geolocalização. Mesmo
-// padrão deps-injection de proximity.js/effects.js/awareness.js. ----
+// padrão deps-injection de proximity.js/impact-effects.js/awareness.js. ----
 export function createSensorReactions(deps) {
   var mascot = deps.mascot;
   var STATE = deps.STATE;

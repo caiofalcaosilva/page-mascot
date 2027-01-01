@@ -1,4 +1,4 @@
-// Grade de pixels fiel a models/ghost.png (10×12), célula de 40
+// Grade de pixels fiel a sprites-ref/ghost.png (10×12), célula de 40
 // unidades. Duas camadas: "pm-ghost-outline" (contorno/máscara, cor
 // fixa --pm-eye-color — nunca recolorível) por baixo, "pm-px" (corpo
 // recolorível, --pm-color) por cima só onde a imagem mostra branco;
