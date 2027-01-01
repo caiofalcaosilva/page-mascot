@@ -56,8 +56,12 @@ function autoInit() {
       try {
         var parsed = JSON.parse(raw);
         for (var k in parsed) {
-          // hasOwnProperty: nunca copia uma chave herdada do protótipo
-          // (ex. um "__proto__" literal no JSON do usuário).
+          // "__proto__" pode ser chave própria e enumerável de um objeto
+          // vindo de JSON.parse (hasOwnProperty não pega isso) — copiá-la
+          // aciona o setter herdado e troca o protótipo de "options" pelo
+          // valor do JSON. hasOwnProperty ainda filtra qualquer outra
+          // chave herdada; "__proto__" precisa do bloqueio explícito.
+          if (k === "__proto__") continue;
           if (Object.prototype.hasOwnProperty.call(parsed, k)) options[k] = parsed[k];
         }
       } catch (e) {

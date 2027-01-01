@@ -102,13 +102,32 @@ export function createAwarenessReactions(deps) {
   // ---- #3: implicância com Comic Sans — varredura leve (amostra
   // limitada de elementos, não o DOM inteiro) uma vez por sessão ----
   var comicSansChecked = false;
+  // ---- #performance: antes, document.querySelectorAll("*") materializava
+  // TODO nó da página pra só então amostrar ~60 deles — com várias
+  // instâncias criadas perto uma da outra (cada uma roda esta checagem
+  // uma vez, ~2.2s depois de criada), isso virava um pico de centenas
+  // de milhares de nós percorridos de uma vez só, logo no começo da
+  // página. TreeWalker visita nó por nó sem nunca alocar essa lista
+  // inteira, e pára assim que junta COMIC_SANS_MAX_SAMPLES amostras —
+  // em página grande, isso examina só os primeiros ~COMIC_SANS_STRIDE *
+  // COMIC_SANS_MAX_SAMPLES nós em vez de um espalhamento uniforme pela
+  // página inteira; troca aceitável pra uma checagem que já era "leve"
+  // e puramente cosmética de propósito. ----
+  var COMIC_SANS_STRIDE = 37;
+  var COMIC_SANS_MAX_SAMPLES = 60;
   function checkComicSans() {
     if (comicSansChecked || !canReact()) return;
     comicSansChecked = true;
-    var all = document.querySelectorAll("*");
-    var step = Math.max(1, Math.floor(all.length / 60)); // amostra ~60 elementos no máximo
-    for (var i = 0; i < all.length; i += step) {
-      var el = all[i];
+    var root = document.body || document.documentElement;
+    if (!root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+    var seen = 0;
+    var samples = 0;
+    while (samples < COMIC_SANS_MAX_SAMPLES && walker.nextNode()) {
+      seen++;
+      if ((seen - 1) % COMIC_SANS_STRIDE !== 0) continue;
+      samples++;
+      var el = walker.currentNode;
       if (mascot.contains(el)) continue;
       var ff = window.getComputedStyle(el).fontFamily;
       if (ff && /comic sans/i.test(ff)) {

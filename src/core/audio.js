@@ -21,6 +21,16 @@ export function createAudioEngine(deps) {
   var musicPlaying = false;
   var musicTimer = null;
   var MUSIC_NOTE_DUR = SOUND.musicNoteDur || 0.16;
+  // ---- musicNotes é uma opção pública (array de frequências) — um
+  // array passado por engano com milhares de itens criaria um
+  // OscillatorNode síncrono por item em scheduleMusic(), travando a aba
+  // por vários segundos. Tamanho generoso o bastante pra qualquer
+  // composição real (a trilha própria de cada espécie usa algumas
+  // dezenas de notas), mas que corta o caso patológico. ----
+  var MAX_MUSIC_NOTES = 200;
+  if (musicNotes && musicNotes.length > MAX_MUSIC_NOTES) {
+    musicNotes = musicNotes.slice(0, MAX_MUSIC_NOTES);
+  }
   // ---- #item3-áudio: liga/desliga a variação rítmica sutil da trilha
   // depois de muito tempo de sessão acordada — ver setLongSession(),
   // chamada só por mascot.js (que é quem cronometra o "tempo acordado"). ----

@@ -545,7 +545,6 @@
   0%, 100% { transform: rotate(-6deg); }
   50%      { transform: rotate(6deg); }
 }
-.pm-mascot.pm-roaring .pm-mouth { transform: scale(1.3, 2.4) !important; }
 /* baby-dino: espirro raro (ver scheduleDinoSneeze em ambient-fx.js) —
    a cabeça recua de leve e "explode" pra frente rápido, puro charme. */
 .pm-mascot.pm-species-baby-dino.pm-sneezing .pm-torso { animation: pm-dino-sneeze 0.42s ease-out; }
@@ -892,7 +891,17 @@
    sempre venceria um transform de classe comum — !important força o
    squint mesmo assim, ao preço de pausar o rastreio fino de posição
    enquanto dura (mesma troca já aceita pelo #fainted/.pm-eyes acima —
-   combina com "sonolento", não é um bug). */
+   combina com "sonolento", não é um bug).
+   Empate de 3 vias: #9 (.pm-sulking) e #26 (.pm-melting), mais abaixo
+   neste arquivo, usam a mesma especificidade (2 classes) + !important
+   em ".pm-svg" — se mais de um desses 3 estados coexistir (ex. bateria
+   fraca + muitos pokes seguidos + DevTools aberto, tudo junto), só a
+   pose declarada por último no arquivo aparece, as outras somem por
+   inteiro enquanto isso durar. Ordem intencional, do menos ao mais
+   "chamativo": low-battery (pose sutil e pode durar a sessão toda) <
+   sulking (emoção temporária, ainda meio sutil) < melting (efeito raro
+   e dramático, feito pra ser notado quando acontece) — cada bloco abaixo
+   remete a esta nota em vez de repetir a explicação. */
 .pm-mascot.pm-low-battery .pm-svg { transform: scaleX(var(--pm-flip)) rotate(4deg) translateY(1px) !important; }
 .pm-mascot.pm-low-battery .pm-eyes { transform: scaleY(0.55) !important; }
 
@@ -901,7 +910,8 @@
    pra baixo (bico emburrado, não a mesma curva do #19 porque aqui é
    postura, não sono). Mesmo motivo do #19 acima pra usar .pm-svg em
    vez de .pm-torso: não perder pra pm-bob em specificidade enquanto
-   anda. */
+   anda. Empate de 3 vias com #19 (.pm-low-battery) e #26
+   (.pm-melting) — ver nota completa na nota do #19, acima. */
 .pm-mascot.pm-sulking .pm-svg { filter: saturate(0.45) brightness(0.88); transform: scaleX(var(--pm-flip)) rotate(-3deg) translateY(2px) !important; }
 
 /* #20: duas instâncias próximas "brigam" ou se "aconchegam" — reação
@@ -967,7 +977,10 @@
    empata em especificidade com ".pm-facing-left .pm-svg" (3 classes
    cada), que sem isso apagaria o esticão inteiro ao virar pra
    esquerda (o filter sozinho não empata com nada, por isso não
-   precisa do mesmo reforço). */
+   precisa do mesmo reforço). Empate de 3 vias com #9 (.pm-sulking) e
+   #19 (.pm-low-battery) — ver nota completa na nota do #19, acima:
+   melting é o mais "chamativo" dos 3 de propósito, sempre vence
+   enquanto durar. */
 .pm-mascot.pm-melting .pm-svg {
   filter: blur(1.8px);
   transform: scaleX(var(--pm-flip)) scaleY(1.22) !important;
@@ -1579,6 +1592,11 @@
   font-family: var(--pm-font);
   font-size: 11px;
   line-height: 1.35;
+  /* name/pokePhrases/dragPhrases/goodbyeMessage são strings livres da
+     API pública — uma palavra só sem espaço (ex. uma URL) estouraria
+     max-width sem quebrar; overflow-wrap força a quebra mesmo dentro de
+     uma "palavra" quando não há outro jeito de caber. */
+  overflow-wrap: break-word;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.12s ease, transform 0.12s ease;

@@ -24,6 +24,7 @@ export function createProximityReactions(deps) {
   var getEdge = deps.getEdge;
   var setEdge = deps.setEdge;
   var stopPatrol = deps.stopPatrol;
+  var getViewportCenter = deps.getViewportCenter;
 
   var nearMissCooldownUntil = 0;
   var shyNearSince = 0;
@@ -64,9 +65,9 @@ export function createProximityReactions(deps) {
     }
     var now = performance.now();
     if (now < shyCooldownUntil) return;
-    var r = mascot.getBoundingClientRect();
-    var cx = r.left + r.width / 2;
-    var cy = r.top + r.height / 2;
+    var c = getViewportCenter();
+    var cx = c.x;
+    var cy = c.y;
     var mouse = getMouseXY();
     var d = Math.hypot(mouse.x - cx, mouse.y - cy);
     if (d < 70) {
@@ -91,9 +92,9 @@ export function createProximityReactions(deps) {
     if (getState() !== STATE.WALKING || isResting()) return;
     var now = performance.now();
     if (now < nearMissCooldownUntil) return;
-    var r = mascot.getBoundingClientRect();
-    var cx = r.left + r.width / 2;
-    var cy = r.top + r.height / 2;
+    var c = getViewportCenter();
+    var cx = c.x;
+    var cy = c.y;
     var mouse = getMouseXY();
     var d = Math.hypot(mouse.x - cx, mouse.y - cy);
     if (d < 110 && d >= 70) {
@@ -110,8 +111,8 @@ export function createProximityReactions(deps) {
   function onWindowDragOver(e) {
     if (getState() !== STATE.WALKING || isResting()) return;
     if (performance.now() < nearMissCooldownUntil) return;
-    var r = mascot.getBoundingClientRect();
-    var d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    var c = getViewportCenter();
+    var d = Math.hypot(e.clientX - c.x, e.clientY - c.y);
     if (d < 90) {
       nearMissCooldownUntil = performance.now() + 3000;
       setMouseXY(e.clientX, e.clientY);

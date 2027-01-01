@@ -449,7 +449,7 @@
       ],
       sulkingReaction: ["...", "Ahora no.", "Prefiero estar solo un rato.", "Todavía estoy enojado, ¿eh?"],
       forgivenReaction: ["Está bien, te perdono.", "Eso sí es cariño de verdad.", "Ok, ya lo olvidé. Sigamos."],
-      wokeStartled: ["¡AH! Qué susto, ¡estaba desmayado!", "¿¡Qué?! ¿Dónde estoy?", "Me agarraste dormido, ¿eh?"],
+      wokeStartled: ["¡AH! ¡Qué susto, estaba desmayado!", "¿¡Qué?! ¿Dónde estoy?", "Me agarraste dormido, ¿eh?"],
       devModeComment: ["¿Localhost, eh? ¿Probando algo?", "Entorno de desarrollo, reconozco este ambiente.", "Shh, nadie más está viendo esta versión, solo tú."],
       darkEnvironmentComment: ["Está oscuro por ahí, voy a encender mi linterna.", "Modo nocturno activado, mucho mejor así."],
       camouflageComment: ["Combinando con el fondo, mira eso.", "¡Camuflaje activado!"],
@@ -1832,6 +1832,16 @@
     var musicPlaying = false;
     var musicTimer = null;
     var MUSIC_NOTE_DUR = SOUND.musicNoteDur || 0.16;
+    // ---- musicNotes é uma opção pública (array de frequências) — um
+    // array passado por engano com milhares de itens criaria um
+    // OscillatorNode síncrono por item em scheduleMusic(), travando a aba
+    // por vários segundos. Tamanho generoso o bastante pra qualquer
+    // composição real (a trilha própria de cada espécie usa algumas
+    // dezenas de notas), mas que corta o caso patológico. ----
+    var MAX_MUSIC_NOTES = 200;
+    if (musicNotes && musicNotes.length > MAX_MUSIC_NOTES) {
+      musicNotes = musicNotes.slice(0, MAX_MUSIC_NOTES);
+    }
     // ---- #item3-áudio: liga/desliga a variação rítmica sutil da trilha
     // depois de muito tempo de sessão acordada — ver setLongSession(),
     // chamada só por mascot.js (que é quem cronometra o "tempo acordado"). ----
@@ -5103,13 +5113,32 @@
     // ---- #3: implicância com Comic Sans — varredura leve (amostra
     // limitada de elementos, não o DOM inteiro) uma vez por sessão ----
     var comicSansChecked = false;
+    // ---- #performance: antes, document.querySelectorAll("*") materializava
+    // TODO nó da página pra só então amostrar ~60 deles — com várias
+    // instâncias criadas perto uma da outra (cada uma roda esta checagem
+    // uma vez, ~2.2s depois de criada), isso virava um pico de centenas
+    // de milhares de nós percorridos de uma vez só, logo no começo da
+    // página. TreeWalker visita nó por nó sem nunca alocar essa lista
+    // inteira, e pára assim que junta COMIC_SANS_MAX_SAMPLES amostras —
+    // em página grande, isso examina só os primeiros ~COMIC_SANS_STRIDE *
+    // COMIC_SANS_MAX_SAMPLES nós em vez de um espalhamento uniforme pela
+    // página inteira; troca aceitável pra uma checagem que já era "leve"
+    // e puramente cosmética de propósito. ----
+    var COMIC_SANS_STRIDE = 37;
+    var COMIC_SANS_MAX_SAMPLES = 60;
     function checkComicSans() {
       if (comicSansChecked || !canReact()) return;
       comicSansChecked = true;
-      var all = document.querySelectorAll("*");
-      var step = Math.max(1, Math.floor(all.length / 60)); // amostra ~60 elementos no máximo
-      for (var i = 0; i < all.length; i += step) {
-        var el = all[i];
+      var root = document.body || document.documentElement;
+      if (!root) return;
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+      var seen = 0;
+      var samples = 0;
+      while (samples < COMIC_SANS_MAX_SAMPLES && walker.nextNode()) {
+        seen++;
+        if ((seen - 1) % COMIC_SANS_STRIDE !== 0) continue;
+        samples++;
+        var el = walker.currentNode;
         if (mascot.contains(el)) continue;
         var ff = window.getComputedStyle(el).fontFamily;
         if (ff && /comic sans/i.test(ff)) {
@@ -5812,6 +5841,7 @@
     var getEdge = deps.getEdge;
     var setEdge = deps.setEdge;
     var stopPatrol = deps.stopPatrol;
+    var getViewportCenter = deps.getViewportCenter;
 
     var nearMissCooldownUntil = 0;
     var shyNearSince = 0;
@@ -5852,9 +5882,9 @@
       }
       var now = performance.now();
       if (now < shyCooldownUntil) return;
-      var r = mascot.getBoundingClientRect();
-      var cx = r.left + r.width / 2;
-      var cy = r.top + r.height / 2;
+      var c = getViewportCenter();
+      var cx = c.x;
+      var cy = c.y;
       var mouse = getMouseXY();
       var d = Math.hypot(mouse.x - cx, mouse.y - cy);
       if (d < 70) {
@@ -5879,9 +5909,9 @@
       if (getState() !== STATE.WALKING || isResting()) return;
       var now = performance.now();
       if (now < nearMissCooldownUntil) return;
-      var r = mascot.getBoundingClientRect();
-      var cx = r.left + r.width / 2;
-      var cy = r.top + r.height / 2;
+      var c = getViewportCenter();
+      var cx = c.x;
+      var cy = c.y;
       var mouse = getMouseXY();
       var d = Math.hypot(mouse.x - cx, mouse.y - cy);
       if (d < 110 && d >= 70) {
@@ -5898,8 +5928,8 @@
     function onWindowDragOver(e) {
       if (getState() !== STATE.WALKING || isResting()) return;
       if (performance.now() < nearMissCooldownUntil) return;
-      var r = mascot.getBoundingClientRect();
-      var d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+      var c = getViewportCenter();
+      var d = Math.hypot(e.clientX - c.x, e.clientY - c.y);
       if (d < 90) {
         nearMissCooldownUntil = performance.now() + 3000;
         setMouseXY(e.clientX, e.clientY);
@@ -6581,7 +6611,18 @@
   }
 
   function createMascot(triggers, opts) {
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // ---- #acessibilidade: só checado uma vez, aqui na criação — se o
+      // usuário ligar "reduzir movimento" no SO DEPOIS que a instância já
+      // existe, ela continuaria andando normalmente (só desliga ANTES de
+      // existir qualquer listener/timer). reducedMotionMql ouve essa
+      // mudança ao vivo: assim que a preferência vira "reduce" em pleno
+      // uso, a instância se destrói por completo (mesmo resultado final
+      // de nunca ter sido criada) — não tenta recriar a instância se a
+      // preferência for desligada de novo depois, pelo mesmo motivo que
+      // o README documenta isso como "desliga o recurso inteiro": uma vez
+      // desligado, fica desligado até a página recarregar. ----
+      var reducedMotionMql = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+      if (reducedMotionMql && reducedMotionMql.matches) {
         return {
           emerge: function () {},
           hide: function () {},
@@ -6679,11 +6720,37 @@
         typeof opts.throwIntensity === "number" && !isNaN(opts.throwIntensity) ? clamp(opts.throwIntensity, 0.25, 3) : 1;
 
       // ---- âncora(s): o(s) elemento(s) marcado(s) como gatilho ----
+      var NATIVE_INTERACTIVE_TAGS = { A: 1, BUTTON: 1, INPUT: 1, SELECT: 1, TEXTAREA: 1 };
       var anchors = triggers.map(function (el) {
         var wrapperEl = wrapAnchor(el);
         var originalCursor = el.style.cursor;
         el.style.cursor = "pointer";
-        return { triggerEl: el, wrapper: wrapperEl, originalCursor: originalCursor };
+        // ---- #acessibilidade: o README documenta qualquer elemento como
+        // gatilho válido (ex. <img>/<div>) — sem isso, só elementos já
+        // nativamente interativos (<a href>/<button>/...) seriam
+        // alcançáveis por teclado; o resto só reagia a clique de
+        // mouse/touch. <a>/<button>/<input>/<select>/<textarea>, e
+        // qualquer elemento que já tenha tabindex/role próprio (decisão
+        // do integrador), ficam como estão; os demais ganham
+        // tabindex="0" + role="button" (desfeito em destroy()) pra virar
+        // focável, e o keydown logo abaixo trata Enter/Espaço. ----
+        var isNativeInteractive =
+          NATIVE_INTERACTIVE_TAGS.hasOwnProperty(el.tagName) || el.hasAttribute("tabindex") || el.hasAttribute("role");
+        var addedTabIndex = false;
+        var addedRole = false;
+        if (!isNativeInteractive) {
+          el.setAttribute("tabindex", "0");
+          el.setAttribute("role", "button");
+          addedTabIndex = true;
+          addedRole = true;
+        }
+        return {
+          triggerEl: el,
+          wrapper: wrapperEl,
+          originalCursor: originalCursor,
+          addedTabIndex: addedTabIndex,
+          addedRole: addedRole,
+        };
       });
       function activeAnchor() {
         for (var i = 0; i < anchors.length; i++) {
@@ -6701,6 +6768,15 @@
       var mascot = document.createElement("div");
       mascot.className = "pm-mascot pm-hidden pm-species-" + species;
       mascot.setAttribute("aria-hidden", "true");
+      // ---- #acessibilidade: sem aria-live, um leitor de tela nunca
+      // percebe as mudanças de aria-label que updateAria()/say() fazem
+      // depois (o elemento não é focável, então nada o levaria a reler o
+      // label sozinho). role="status" + aria-live="polite" fazem o
+      // próprio navegador anunciar cada mudança, sem interromper o que o
+      // usuário estiver fazendo (equivalente a "assertive" seria
+      // agressivo demais pra um elemento puramente decorativo). ----
+      mascot.setAttribute("role", "status");
+      mascot.setAttribute("aria-live", "polite");
       mascot.style.setProperty("--pm-size", size + "px");
       // ---- #carnaval/#natal/#tesouro: acessórios extras além de
       // ".pm-costume" (hat genérico já existente) — a máscara de Carnaval
@@ -7264,6 +7340,20 @@
         mascot.style.left = pos.x + "px";
         mascot.style.top = pos.y + "px";
       }
+      // ---- #performance: centro do mascote em coordenadas de viewport,
+      // sem nenhum mascot.getBoundingClientRect() (que force layout —
+      // caro se chamado num setInterval fora de sincronia com o rAF que
+      // escreve applyPos(), especialmente com várias instâncias andando
+      // ao mesmo tempo). pos.x/pos.y já são coordenadas de página (ver
+      // rectPage() acima, mesma convenção); size é o próprio lado do
+      // elemento (sem borda/padding, ver --pm-size no CSS) — subtrair
+      // scrollX/scrollY dá exatamente o que getBoundingClientRect()
+      // devolveria, mas só é válido enquanto o mascote está direto sob
+      // <body> com left/top em pixel (ver emerge()/hide()), que é
+      // precisamente o único período em que proximity.js precisa disso. ----
+      function getViewportCenter() {
+        return { x: pos.x - window.scrollX + size / 2, y: pos.y - window.scrollY + size / 2 };
+      }
 
       function faceTowards(dx) {
         if (dx < -1) mascot.classList.add("pm-facing-left");
@@ -7438,6 +7528,7 @@
         getEdge: getEdge,
         setEdge: setEdge,
         stopPatrol: stopPatrol,
+        getViewportCenter: getViewportCenter,
       });
 
       // ---- #ideias-fora-da-caixa: reações passivas ao ambiente da
@@ -7608,18 +7699,47 @@
         }
       }
 
+      // ---- #performance: candidates() já mede getBoundingClientRect()
+      // de cada elemento só pra filtrar visibilidade; sem isso,
+      // pickNearestTarget() mediria de novo (via rectPage()) pra cada
+      // candidato, pra achar o mais próximo — dobrando o custo de layout
+      // por ciclo de decisão de movimento. Guarda aqui a versão em
+      // coordenadas de página (mesmo formato de rectPage()) de cada
+      // elemento aceito, pra pickNearestTarget() reusar em vez de medir
+      // nenhum de novo; resetado a cada chamada de candidates(). ----
+      var candidateRects = new Map();
       // ---- escolher elementos e pontos nas bordas deles ----
       function candidates() {
-        var all = document.querySelectorAll(landingSelectors);
+        // landingSelectors é opção pública (options.landingSelectors) — um
+        // seletor CSS malformado (erro de digitação do integrador) lançaria
+        // aqui, e como candidates() roda dentro de setTimeout/rAF em todo
+        // ciclo de movimento, a exceção nunca tratada congelaria a
+        // instância pra sempre sem erro visível. Cai pra lista vazia em vez
+        // de propagar.
+        var all;
+        try {
+          all = document.querySelectorAll(landingSelectors);
+        } catch (e) {
+          return [];
+        }
         var vw = window.innerWidth;
         var vh = window.innerHeight;
         var list = [];
+        candidateRects.clear();
         for (var i = 0; i < all.length; i++) {
           var elC = all[i];
           if (isOwnElement(elC)) continue;
           var r = elC.getBoundingClientRect();
           if (r.width > 20 && r.top < vh && r.bottom > 0 && r.left < vw && r.right > 0) {
             list.push(elC);
+            candidateRects.set(elC, {
+              left: r.left + window.scrollX,
+              top: r.top + window.scrollY,
+              right: r.right + window.scrollX,
+              bottom: r.bottom + window.scrollY,
+              width: r.width,
+              height: r.height,
+            });
           }
         }
         return list;
@@ -7774,7 +7894,9 @@
         var bestEl = null;
         var bestDist = Infinity;
         for (var i = 0; i < els.length; i++) {
-          var r = rectPage(els[i]);
+          // candidateRects sempre tem els[i]: foi populado pela mesmíssima
+          // chamada de candidates() que gerou "els", duas linhas acima.
+          var r = candidateRects.get(els[i]) || rectPage(els[i]);
           var cx = r.left + r.width / 2;
           var cy = r.top - FEET_OFFSET;
           var d = Math.hypot(cx - pos.x, cy - pos.y);
@@ -10158,8 +10280,19 @@
         if (state === STATE.HIDDEN || state === STATE.PEEKING) emerge();
         else if (state === STATE.WALKING || state === STATE.JUMPING || state === STATE.DRAGGING) startReturn();
       }
+      // ---- #acessibilidade: Enter/Espaço fazem o mesmo que o clique —
+      // sem isso, o tabindex="0" adicionado acima deixaria o elemento
+      // focável à toa, sem nenhuma forma de ativá-lo pelo teclado.
+      // preventDefault no Espaço evita rolar a página (comportamento
+      // nativo de Espaço em elementos focáveis genéricos). ----
+      function onTriggerKeydown(e) {
+        if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
+        e.preventDefault();
+        onTriggerClick();
+      }
       anchors.forEach(function (a) {
         a.triggerEl.addEventListener("click", onTriggerClick);
+        a.triggerEl.addEventListener("keydown", onTriggerKeydown);
       });
 
       setClasses("pm-hidden");
@@ -10381,6 +10514,9 @@
           if (debugLabelEl) debugLabelEl.remove();
           anchors.forEach(function (a) {
             a.triggerEl.removeEventListener("click", onTriggerClick);
+            a.triggerEl.removeEventListener("keydown", onTriggerKeydown);
+            if (a.addedTabIndex) a.triggerEl.removeAttribute("tabindex");
+            if (a.addedRole) a.triggerEl.removeAttribute("role");
             a.triggerEl.style.cursor = a.originalCursor;
             // Quando é a própria remoção do gatilho/wrapper que disparou
             // este destroy() (ver anchorWasRemoved acima), o wrapper já
@@ -10391,9 +10527,15 @@
             a.wrapper.remove();
           });
           mascot.remove();
+          if (reducedMotionMql) reducedMotionMql.removeEventListener("change", onReducedMotionChange);
         },
       };
+      if (reducedMotionMql) reducedMotionMql.addEventListener("change", onReducedMotionChange);
       return publicApi;
+
+      function onReducedMotionChange(e) {
+        if (e.matches) publicApi.destroy();
+      }
     }
 
 
@@ -10524,8 +10666,12 @@
         try {
           var parsed = JSON.parse(raw);
           for (var k in parsed) {
-            // hasOwnProperty: nunca copia uma chave herdada do protótipo
-            // (ex. um "__proto__" literal no JSON do usuário).
+            // "__proto__" pode ser chave própria e enumerável de um objeto
+            // vindo de JSON.parse (hasOwnProperty não pega isso) — copiá-la
+            // aciona o setter herdado e troca o protótipo de "options" pelo
+            // valor do JSON. hasOwnProperty ainda filtra qualquer outra
+            // chave herdada; "__proto__" precisa do bloqueio explícito.
+            if (k === "__proto__") continue;
             if (Object.prototype.hasOwnProperty.call(parsed, k)) options[k] = parsed[k];
           }
         } catch (e) {

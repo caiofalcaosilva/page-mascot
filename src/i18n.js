@@ -424,7 +424,7 @@ export var I18N = {
     ],
     sulkingReaction: ["...", "Ahora no.", "Prefiero estar solo un rato.", "Todavía estoy enojado, ¿eh?"],
     forgivenReaction: ["Está bien, te perdono.", "Eso sí es cariño de verdad.", "Ok, ya lo olvidé. Sigamos."],
-    wokeStartled: ["¡AH! Qué susto, ¡estaba desmayado!", "¿¡Qué?! ¿Dónde estoy?", "Me agarraste dormido, ¿eh?"],
+    wokeStartled: ["¡AH! ¡Qué susto, estaba desmayado!", "¿¡Qué?! ¿Dónde estoy?", "Me agarraste dormido, ¿eh?"],
     devModeComment: ["¿Localhost, eh? ¿Probando algo?", "Entorno de desarrollo, reconozco este ambiente.", "Shh, nadie más está viendo esta versión, solo tú."],
     darkEnvironmentComment: ["Está oscuro por ahí, voy a encender mi linterna.", "Modo nocturno activado, mucho mejor así."],
     camouflageComment: ["Combinando con el fondo, mira eso.", "¡Camuflaje activado!"],
