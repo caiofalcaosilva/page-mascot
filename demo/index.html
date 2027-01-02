@@ -94,12 +94,10 @@
   .screen {
     border: 3px solid var(--line-soft);
     background: var(--ink-2);
-    padding: 22px 24px;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 22px;
+    flex-direction: column;
     animation: pm-boot 0.5s steps(10, end);
+    overflow: hidden;
   }
   @keyframes pm-boot {
     0%   { filter: brightness(2.4) contrast(0.6); transform: scaleY(0.03); opacity: 0; }
@@ -107,15 +105,48 @@
     55%  { transform: scaleY(0.99); }
     100% { filter: none; transform: scaleY(1); opacity: 1; }
   }
-  .screen-copy { flex: 1; min-width: 240px; }
-  .screen-copy p { margin: 0; color: var(--muted); max-width: 52ch; }
+
+  .hero-select { padding: 20px 24px 24px; }
+  .hero-select-label {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 16px;
+    font-family: var(--font-display);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+  .hero-select-label::before { content: "▸"; color: var(--coral); }
+  .hero-select-count {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--teal);
+    border: 2px solid var(--line);
+    background: var(--ink);
+    padding: 2px 8px;
+  }
+
+  .screen-copy {
+    padding: 18px 24px 22px;
+    border-top: 3px dashed var(--line-soft);
+    background: var(--shell);
+  }
+  .screen-copy p { margin: 0; color: var(--muted); max-width: 58ch; }
   .screen-copy strong { color: var(--ink-text); }
 
-  .hero-avatars { display: flex; flex-wrap: wrap; gap: 14px; flex-shrink: 0; }
+  .hero-avatars { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
   .avatar {
+    /* quadrado de lado --pm-avatar-size, calculado em rebuildMascot() como
+       1.5x o "size" configurado: o bichinho escondido (ver page-mascot.css,
+       .pm-mascot) ocupa width:size centralizado e, em translateY(100%),
+       vai de size/2 até 1.5*size de altura — um quadrado de lado menor que
+       1.5*size deixa ele vazar por baixo da caixa que deveria escondê-lo. */
+    width: var(--pm-avatar-size, 66px);
+    height: var(--pm-avatar-size, 66px);
     position: relative;
-    width: 56px;
-    height: 56px;
     border: 3px solid var(--line);
     box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.4);
     cursor: pointer;
@@ -386,7 +417,10 @@
       <div class="shell-body">
         <section id="hero-section">
           <div class="screen">
-            <div class="hero-avatars" id="hero-avatars"></div>
+            <div class="hero-select">
+              <p class="hero-select-label"><span>Bichinhos nesta tela</span><span class="hero-select-count" id="hero-count">1</span></p>
+              <div class="hero-avatars" id="hero-avatars"></div>
+            </div>
             <div class="screen-copy">
               <p><strong>Cada bloco é o gatilho de um bichinho.</strong> Clique num pra trazê-lo, clique de novo pra ele voltar. Dá pra ter vários ao mesmo tempo — configure cada um numa aba do painel abaixo e clique em <strong>+</strong> pra adicionar mais um.
                 <span class="hint">Qualquer elemento serve de gatilho — uma foto, uma logo, um botão — aqui é só uma div marcada com <code>trigger</code>.</span></p>
@@ -709,11 +743,19 @@
           btn.disabled = count <= 1;
           btn.title = count <= 1 ? "Pelo menos um mascote precisa continuar existindo" : "";
         });
+        document.getElementById("hero-count").textContent = count;
       }
 
       function rebuildMascot(id) {
         if (instances[id].avatar) instances[id].avatar.destroy();
         var opts = readPanelOptions(id);
+        var avEl = document.getElementById("avatar-" + id);
+        if (avEl) {
+          // a caixa do avatar precisa cobrir o bichinho escondido atrás
+          // dela (ver comentário do .avatar acima) — quadrado de lado
+          // 1.5x size, senão ele vaza por baixo da caixa.
+          avEl.style.setProperty("--pm-avatar-size", Math.ceil(opts.size * 1.5) + "px");
+        }
         instances[id].avatar = PageMascot.init(opts);
         window.pmInstances = instances; // exposto só pra facilitar testar pelo console do devtools
         updateNameHint(id);
